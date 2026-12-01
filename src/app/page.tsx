@@ -1,5 +1,5 @@
-import { FoundationPreview } from "@/features/landing"
+import { LandingExperience } from "@/features/landing"
 
 export default function HomePage() {
-  return <FoundationPreview />
+  return <LandingExperience />
 }

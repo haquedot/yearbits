@@ -1,5 +1,17 @@
 /* Shared CSS motion utilities respecting user reduced-motion preference */
 
+@keyframes yearbits-indeterminate {
+  0% {
+    transform: translateX(-80%);
+  }
+  50% {
+    transform: translateX(95%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tactile-interactive {
     transition: none;
@@ -8,5 +20,10 @@
   .tactile-interactive:active:not(:disabled):not([aria-disabled="true"]) {
     transform: none;
   }
-}
 
+  [data-slot="progress-indicator"] {
+    animation: none !important;
+    transform: none !important;
+    width: 100% !important;
+  }
+}

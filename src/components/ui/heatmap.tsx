@@ -72,7 +72,11 @@ export function Heatmap({
       aria-label={label}
       className={cn("flex flex-col gap-3", className)}
     >
-      <div className="overflow-x-auto pb-1">
+      <div
+        tabIndex={0}
+        aria-label={`${label} scrollable grid`}
+        className="overflow-x-auto rounded-lg pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
         <div
           role="grid"
           aria-label={label}
@@ -98,11 +102,10 @@ export function Heatmap({
                   <div
                     key={point.x}
                     role="gridcell"
-                    tabIndex={0}
                     title={description}
                     aria-label={description}
                     className={cn(
-                      "size-3 rounded-[3px] transition-transform outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                      "size-3 rounded-[3px] transition-transform",
                       levelClassMap[level]
                     )}
                   />

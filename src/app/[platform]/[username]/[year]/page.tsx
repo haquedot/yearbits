@@ -1,0 +1,198 @@
+import type { Metadata } from "next"
+import { headers } from "next/headers"
+import { notFound, redirect } from "next/navigation"
+import crypto from "node:crypto"
+
+import { StoryErrorRetryView, StoryPlayer } from "@/features/story-player"
+import {
+  getPlatformMetadata,
+  isPlatformEnabled,
+  parseProfileUsernameInput,
+} from "@/features/wrapped"
+import { generateRecapWithMeta } from "@/features/wrapped/server/generate-recap"
+import { parseSupportedYear } from "@/lib/dates"
+import { isAppError, toPublicErrorPayload } from "@/lib/errors"
+import { extractClientIdentifier } from "@/lib/server/rate-limit"
+
+export const dynamic = "force-dynamic"
+
+type StoryPageProps = {
+  params: Promise<{
+    platform: string
+    username: string
+    year: string
+  }>
+}
+
+function safeDecodeSegment(value: string): string | null {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return null
+  }
+}
+
+export async function generateMetadata({
+  params,
+}: StoryPageProps): Promise<Metadata> {
+  const { platform, username, year } = await params
+  const decodedUsername = safeDecodeSegment(username) ?? username
+  const meta = getPlatformMetadata(platform.toLowerCase())
+  const label = meta?.name ?? platform
+
+  return {
+    title: `${decodedUsername} · ${year} ${label} Recap`,
+    description: `Public annual ${label} activity story for ${decodedUsername} in ${year} (UTC).`,
+    robots: {
+      index: false,
+      follow: false,
+      googleBot: {
+        index: false,
+        follow: false,
+      },
+    },
+  }
+}
+
+export default async function WrappedStoryPage({ params }: StoryPageProps) {
+  const { platform: rawPlatform, username: rawUsername, year: rawYear } =
+    await params
+
+  const normalizedPlatform = rawPlatform.toLowerCase()
+  const meta = getPlatformMetadata(normalizedPlatform)
+
+  if (!meta) {
+    notFound()
+  }
+
+  if (!isPlatformEnabled(meta.id)) {
+    return (
+      <StoryErrorRetryView
+        code="PLATFORM_DISABLED"
+        message={`${meta.name} is not enabled yet.`}
+        platform={meta.id}
+        username={rawUsername}
+        year={rawYear}
+        retryable={false}
+      />
+    )
+  }
+
+  const decodedUsername = safeDecodeSegment(rawUsername)
+  if (!decodedUsername) {
+    return (
+      <StoryErrorRetryView
+        code="INVALID_INPUT"
+        message="Invalid URL encoding in username parameter."
+        platform={meta.id}
+        year={rawYear}
+        retryable={false}
+      />
+    )
+  }
+
+  const parsedUser = parseProfileUsernameInput(decodedUsername)
+  if (!parsedUser.ok) {
+    return (
+      <StoryErrorRetryView
+        code="INVALID_INPUT"
+        message={parsedUser.message}
+        platform={meta.id}
+        username={decodedUsername}
+        year={rawYear}
+        retryable={false}
+      />
+    )
+  }
+
+  let parsedYear: number
+  try {
+    parsedYear = parseSupportedYear(rawYear, new Date(), meta.minYear)
+  } catch (error) {
+    const requestId = crypto.randomUUID()
+    const payload = toPublicErrorPayload(error, requestId).body.error
+    return (
+      <StoryErrorRetryView
+        code={payload.code}
+        message={payload.message}
+        platform={meta.id}
+        username={parsedUser.normalizedUsername}
+        year={rawYear}
+        retryable={payload.retryable}
+        requestId={payload.requestId}
+      />
+    )
+  }
+
+  const canonicalYearStr = String(parsedYear)
+  if (
+    rawPlatform !== meta.id ||
+    decodedUsername !== parsedUser.normalizedUsername ||
+    rawYear !== canonicalYearStr
+  ) {
+    redirect(
+      `/${meta.id}/${encodeURIComponent(parsedUser.normalizedUsername)}/${canonicalYearStr}`
+    )
+  }
+
+  const requestHeaders = await headers()
+  const clientKey = extractClientIdentifier(requestHeaders)
+  const correlationId = crypto.randomUUID()
+
+  let recapResult: Awaited<ReturnType<typeof generateRecapWithMeta>> | null = null
+  let errorPayload: {
+    code: ReturnType<typeof toPublicErrorPayload>["body"]["error"]["code"]
+    message: string
+    retryable: boolean
+    retryAfterSeconds?: number
+    requestId: string
+  } | null = null
+
+  try {
+    recapResult = await generateRecapWithMeta(
+      {
+        platform: meta.id,
+        username: parsedUser.normalizedUsername,
+        year: parsedYear,
+      },
+      {
+        correlationId,
+        enforceRateLimit: true,
+        clientKey,
+      }
+    )
+  } catch (error) {
+    const publicError = toPublicErrorPayload(error, correlationId).body.error
+    errorPayload = {
+      code: isAppError(error) ? error.code : publicError.code,
+      message: publicError.message,
+      retryable: publicError.retryable,
+      retryAfterSeconds: publicError.retryAfterSeconds,
+      requestId: publicError.requestId,
+    }
+  }
+
+  if (errorPayload || !recapResult) {
+    const err = errorPayload ?? {
+      code: "INTERNAL_ERROR" as const,
+      message: "Unable to generate recap right now.",
+      retryable: true,
+      requestId: correlationId,
+    }
+    return (
+      <StoryErrorRetryView
+        code={err.code}
+        message={err.message}
+        platform={meta.id}
+        username={parsedUser.normalizedUsername}
+        year={parsedYear}
+        retryable={err.retryable}
+        retryAfterSeconds={err.retryAfterSeconds}
+        requestId={err.requestId}
+      />
+    )
+  }
+
+  return <StoryPlayer recap={recapResult.recap} exitHref={`/${meta.id}`} />
+}
+

@@ -52,3 +52,50 @@ export function HeroSceneMedia({
   )
 }
 
+export interface ModalMediaProps {
+  className?: string
+  priority?: boolean
+}
+
+/**
+ * Renders the approved animated mountain, lake, and cherry blossom backdrop
+ * for centered loading and recap modals.
+ */
+export function ModalBackgroundMedia({
+  className,
+  priority = false,
+}: ModalMediaProps) {
+  return (
+    <Image
+      src="/assets/home/yearbits-modal-background.svg"
+      alt=""
+      aria-hidden="true"
+      fill
+      unoptimized
+      priority={priority}
+      sizes="(max-width: 768px) 100vw, 720px"
+      className={cn("object-cover object-right-top select-none", className)}
+    />
+  )
+}
+
+/**
+ * Renders the approved animated pixel-art developer vignette (laptop, mug, petals)
+ * used inside loading and progress cards.
+ */
+export function ModalDeveloperMedia({
+  className,
+  priority = false,
+}: ModalMediaProps) {
+  return (
+    <Image
+      src="/assets/home/yearbits-modal-developer.svg"
+      alt="Illustrated developer sitting with laptop and coffee mug under blossom petals"
+      width={260}
+      height={181}
+      unoptimized
+      priority={priority}
+      className={cn("h-auto w-full max-w-[220px] select-none object-contain", className)}
+    />
+  )
+}

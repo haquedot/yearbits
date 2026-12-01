@@ -1,3 +1,4 @@
+import { AppLink } from "@/components/ui/app-link"
 import { Container } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
 import { BrandLogo } from "@/components/ui/media"
@@ -32,11 +33,23 @@ export function AppFooter() {
             </Stack>
 
             <Stack gap="xs" className="sm:items-end">
+              <Flex gap="sm" wrap="wrap">
+                <AppLink href="/" variant="ghost" size="sm">
+                  Home
+                </AppLink>
+                <AppLink href="/github" variant="ghost" size="sm">
+                  GitHub Lookup
+                </AppLink>
+                <AppLink href="/#sample-story" variant="ghost" size="sm">
+                  Sample Story
+                </AppLink>
+                <AppLink href="/#faq" variant="ghost" size="sm">
+                  FAQ
+                </AppLink>
+              </Flex>
               <Text size="xs" tone="muted">
-                Phase 01 Foundation &amp; Design System Shell · Public GitHub MVP
-              </Text>
-              <Text size="xs" tone="muted">
-                No visitor login · UTC year boundaries · Independent of GitHub, Inc.
+                Public GitHub MVP · No visitor login · UTC year boundaries ·
+                Independent of GitHub, Inc.
               </Text>
             </Stack>
           </Flex>
@@ -45,4 +58,3 @@ export function AppFooter() {
     </Surface>
   )
 }
-
