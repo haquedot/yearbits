@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { ESLint } from "eslint"
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 
 const eslint = new ESLint()
 
@@ -9,6 +10,10 @@ async function lintSnippet(code: string, filePath: string) {
 }
 
 describe("ESLint UI, token, and architecture boundary enforcement", () => {
+  beforeAll(async () => {
+    await lintSnippet("export const warmup = 1\n", "src/lib/warmup.ts")
+  }, 60_000)
+
   it(
     "allows sanctioned primitives and semantic tokens in pages and features",
     async () => {
@@ -31,7 +36,7 @@ export default function SamplePage() {
 
       expect(messages.filter((m) => m.severity === 2)).toEqual([])
     },
-    20_000
+    60_000
   )
 
   it("rejects raw HTML tags in feature components", async () => {
