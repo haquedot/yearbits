@@ -1,0 +1,146 @@
+/* Brand anchors and semantic design tokens for Yearbits */
+:root {
+  --brand-cream: #eaebd0;
+  --brand-coral: #da6c6c;
+  --brand-red: #cd5656;
+  --brand-deep-red: #af3e3e;
+
+  --background: var(--brand-cream);
+  --foreground: #29251f;
+
+  --card: #f5f5e3;
+  --card-foreground: var(--foreground);
+
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+
+  --primary: var(--brand-deep-red);
+  --primary-foreground: #ffffff;
+
+  --secondary: #dedfc4;
+  --secondary-foreground: var(--foreground);
+
+  --muted: #e1e2c9;
+  --muted-foreground: #4a473b;
+
+  --accent: #f0d0c1;
+  --accent-foreground: #702626;
+
+  --destructive: #8e2929;
+  --destructive-foreground: #ffffff;
+
+  --border: #cacbb3;
+  --input: #aaa98e;
+  --ring: var(--brand-deep-red);
+
+  --chart-1: var(--brand-deep-red);
+  --chart-2: var(--brand-red);
+  --chart-3: var(--brand-coral);
+  --chart-4: #776b56;
+  --chart-5: #9a6c47;
+
+  --status-success: #2f6b3d;
+  --status-success-bg: #dce9d5;
+  --status-success-foreground: #1e4627;
+  --status-warning: #8a5610;
+  --status-warning-bg: #f3e4c3;
+  --status-warning-foreground: #5c3705;
+  --status-info: #2d5a7b;
+  --status-info-bg: #dce8ef;
+  --status-info-foreground: #1d3c52;
+
+  --heatmap-0: #e3e4cb;
+  --heatmap-1: #eeb5aa;
+  --heatmap-2: var(--brand-coral);
+  --heatmap-3: var(--brand-red);
+  --heatmap-4: var(--brand-deep-red);
+  --heatmap-unknown: #d4d4bd;
+  --heatmap-future: #ececd9;
+
+  --sidebar: #f0f0dc;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  --radius: 0.75rem;
+
+  --shadow-light: rgb(255 255 255 / 0.6);
+  --shadow-dark: rgb(58 37 27 / 0.16);
+  --shadow-elevation: rgb(58 37 27 / 0.12);
+  --shadow-brand-light: rgb(255 255 255 / 0.24);
+  --shadow-brand-dark: rgb(65 10 10 / 0.32);
+}
+
+.dark {
+  --background: #231d1c;
+  --foreground: #f3eddf;
+
+  --card: #302625;
+  --card-foreground: var(--foreground);
+
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+
+  --primary: var(--brand-coral);
+  --primary-foreground: #251b1b;
+
+  --secondary: #3c302e;
+  --secondary-foreground: var(--foreground);
+
+  --muted: #3a302d;
+  --muted-foreground: #c6b9ad;
+
+  --accent: #513433;
+  --accent-foreground: #f5d7d2;
+
+  --destructive: #e78989;
+  --destructive-foreground: #251b1b;
+
+  --border: #5c4945;
+  --input: #88716a;
+  --ring: var(--brand-coral);
+
+  --chart-1: #ed8f8f;
+  --chart-2: #d87777;
+  --chart-3: #f1b7ae;
+  --chart-4: #c5b39a;
+  --chart-5: #cba282;
+
+  --status-success: #8ac496;
+  --status-success-bg: #26392a;
+  --status-success-foreground: #d8efdc;
+  --status-warning: #e5b76b;
+  --status-warning-bg: #3c301c;
+  --status-warning-foreground: #f7e4c1;
+  --status-info: #8bbad9;
+  --status-info-bg: #213441;
+  --status-info-foreground: #d6ebf7;
+
+  --heatmap-0: #382e2c;
+  --heatmap-1: #6b3f3e;
+  --heatmap-2: #9d5150;
+  --heatmap-3: var(--brand-red);
+  --heatmap-4: #ed8f8f;
+  --heatmap-unknown: #4a3f3d;
+  --heatmap-future: #2b2322;
+
+  --sidebar: #2a2120;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+
+  --shadow-light: rgb(255 255 255 / 0.08);
+  --shadow-dark: rgb(0 0 0 / 0.34);
+  --shadow-elevation: rgb(0 0 0 / 0.28);
+  --shadow-brand-light: rgb(255 255 255 / 0.16);
+  --shadow-brand-dark: rgb(0 0 0 / 0.42);
+}
+

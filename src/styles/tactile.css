@@ -1,0 +1,45 @@
+/* Tactile depth utilities: dual interior light/dark shadows and subtle elevation */
+
+@utility shadow-tactile {
+  box-shadow:
+    inset 0 1px 1px var(--shadow-light),
+    inset 0 -2px 2px var(--shadow-dark),
+    0 2px 5px var(--shadow-elevation);
+}
+
+@utility shadow-tactile-sm {
+  box-shadow:
+    inset 0 1px 0 var(--shadow-light),
+    inset 0 -1px 1px var(--shadow-dark),
+    0 1px 3px var(--shadow-elevation);
+}
+
+@utility shadow-tactile-inset {
+  box-shadow:
+    inset 0 2px 3px var(--shadow-dark),
+    inset 0 -1px 1px var(--shadow-light);
+}
+
+@utility shadow-tactile-primary {
+  box-shadow:
+    inset 0 1px 1px var(--shadow-brand-light),
+    inset 0 -2px 2px var(--shadow-brand-dark),
+    0 2px 5px var(--shadow-elevation);
+}
+
+@utility shadow-tactile-flat {
+  box-shadow: none;
+}
+
+@utility tactile-interactive {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease;
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translateY(1px);
+  }
+}
+
