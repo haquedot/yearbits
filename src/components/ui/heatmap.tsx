@@ -1,0 +1,132 @@
+import * as React from "react"
+
+import type { SeriesPoint } from "@/features/wrapped/contracts/recap"
+import { cn } from "@/lib/utils"
+
+export interface HeatmapProps {
+  points: readonly SeriesPoint[]
+  label: string
+  summaryText: string
+  className?: string
+}
+
+const levelClassMap: Record<
+  NonNullable<SeriesPoint["level"]>,
+  string
+> = {
+  0: "bg-heatmap-0",
+  1: "bg-heatmap-1",
+  2: "bg-heatmap-2",
+  3: "bg-heatmap-3",
+  4: "bg-heatmap-4",
+  unknown: "bg-heatmap-unknown border border-dashed border-border",
+  future: "bg-heatmap-future opacity-55",
+}
+
+function resolveLevel(point: SeriesPoint): NonNullable<SeriesPoint["level"]> {
+  if (point.level !== undefined) {
+    return point.level
+  }
+  if (point.y === null) {
+    return "unknown"
+  }
+  if (point.y <= 0) {
+    return 0
+  }
+  if (point.y <= 2) {
+    return 1
+  }
+  if (point.y <= 5) {
+    return 2
+  }
+  if (point.y <= 9) {
+    return 3
+  }
+  return 4
+}
+
+function chunkIntoWeeks(points: readonly SeriesPoint[]): SeriesPoint[][] {
+  const weeks: SeriesPoint[][] = []
+  for (let i = 0; i < points.length; i += 7) {
+    weeks.push(points.slice(i, i + 7))
+  }
+  return weeks
+}
+
+/**
+ * Shared accessible contribution/activity heatmap primitive.
+ * Distinguishes explicit zero, intensity levels 1-4, unknown coverage, and future dates.
+ */
+export function Heatmap({
+  points,
+  label,
+  summaryText,
+  className,
+}: HeatmapProps) {
+  const weeks = chunkIntoWeeks(points)
+
+  return (
+    <div
+      data-slot="heatmap"
+      role="region"
+      aria-label={label}
+      className={cn("flex flex-col gap-3", className)}
+    >
+      <div className="overflow-x-auto pb-1">
+        <div
+          role="grid"
+          aria-label={label}
+          className="flex w-max flex-row gap-1"
+        >
+          {weeks.map((week, weekIndex) => (
+            <div
+              key={week[0]?.x ?? `week-${weekIndex}`}
+              role="row"
+              className="flex flex-col gap-1"
+            >
+              {week.map((point) => {
+                const level = resolveLevel(point)
+                const description =
+                  point.label ??
+                  (level === "unknown"
+                    ? `${point.x}: coverage unknown`
+                    : level === "future"
+                      ? `${point.x}: upcoming date`
+                      : `${point.x}: ${point.y ?? 0} contributions`)
+
+                return (
+                  <div
+                    key={point.x}
+                    role="gridcell"
+                    tabIndex={0}
+                    title={description}
+                    aria-label={description}
+                    className={cn(
+                      "size-3 rounded-[3px] transition-transform outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                      levelClassMap[level]
+                    )}
+                  />
+                )
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <p>{summaryText}</p>
+        <div className="flex items-center gap-1.5" aria-hidden="true">
+          <span>Less</span>
+          <span className="size-2.5 rounded-[2px] bg-heatmap-0" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-1" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-2" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-3" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-4" />
+          <span>More</span>
+          <span className="ml-2 size-2.5 rounded-[2px] border border-dashed border-border bg-heatmap-unknown" />
+          <span>Unknown</span>
+        </div>
+      </div>
+    </div>
+  )
+}
