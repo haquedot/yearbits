@@ -6,10 +6,11 @@ const VIEWPORTS = [
   { name: "mobile-360", width: 360, height: 780 },
   { name: "tablet-768", width: 768, height: 1024 },
   { name: "desktop-1440", width: 1440, height: 900 },
+  { name: "short-landscape-667x375", width: 667, height: 375 },
 ] as const
 
-test.describe("Phase 01 Foundation Shell", () => {
-  test("renders Yearbits shell, tabs, dialog, and heatmap preview cleanly", async ({
+test.describe("Yearbits Landing & Platform Shell Accessibility", () => {
+  test("renders landing hero, validation errors, sample story modal, and platform routes", async ({
     page,
   }) => {
     await page.goto("/")
@@ -19,36 +20,31 @@ test.describe("Phase 01 Foundation Shell", () => {
       page.getByRole("heading", { level: 1, name: /Your GitHub, bit by bit/i })
     ).toBeVisible()
 
-    // Platform registry shows GitHub enabled and others coming soon
-    await expect(page.getByText("MVP Enabled")).toBeVisible()
+    // Platform cards distinguish enabled GitHub from coming-soon platforms
+    await expect(page.getByText("Enabled").first()).toBeVisible()
     await expect(page.getByText("Coming Soon").first()).toBeVisible()
 
-    // Switch to Heatmap Fixture tab and confirm accessible grid
-    const heatmapTab = page.getByRole("tab", { name: "Heatmap Fixture" })
-    await expect(async () => {
-      await heatmapTab.click()
-      await expect(heatmapTab).toHaveAttribute("aria-selected", "true")
-    }).toPass()
-    await expect(
-      page.getByRole("grid", {
-        name: "Two-week design system fixture heatmap",
-      })
-    ).toBeVisible()
+    // Client-side validation rejects repository URLs cleanly
+    await page
+      .getByLabel(/GitHub username or profile URL/i)
+      .fill("https://github.com/octocat/Spoon-Knife")
+    await page.getByRole("button", { name: /Yearbits/i }).click()
+    await expect(page.getByText(/not a repository or subpath/i)).toBeVisible()
 
-    // Switch to Feedback & Dialogs tab and verify modal dialog opens and closes
-    const feedbackTab = page.getByRole("tab", { name: "Feedback & Dialogs" })
-    await expect(async () => {
-      await feedbackTab.click()
-      await expect(feedbackTab).toHaveAttribute("aria-selected", "true")
-    }).toPass()
-    await page.getByRole("button", { name: "Open Tactile Dialog" }).click()
+    // Sample story dialog opens, steps through scenes, and closes on Escape
+    await page.getByRole("button", { name: /Launch Sample Story/i }).click()
     await expect(
-      page.getByRole("heading", { name: "Phase 01 Accessibility Check" })
+      page.getByText(/Sample Demo Showcase/i)
     ).toBeVisible()
     await page.keyboard.press("Escape")
+    await expect(page.getByText(/Sample Demo Showcase/i)).not.toBeVisible()
+
+    // Coming soon platform route shows honest status with no crash
+    await page.goto("/leetcode")
     await expect(
-      page.getByRole("heading", { name: "Phase 01 Accessibility Check" })
-    ).not.toBeVisible()
+      page.getByRole("heading", { level: 1, name: /LeetCode Yearbits/i })
+    ).toBeVisible()
+    await expect(page.getByText("Coming Soon", { exact: true })).toBeVisible()
   })
 
   for (const viewport of VIEWPORTS) {
@@ -76,21 +72,18 @@ test.describe("Phase 01 Foundation Shell", () => {
   }) => {
     await page.goto("/")
 
-    // Keyboard navigation reaches theme toggle
     await page.keyboard.press("Tab")
     await page.keyboard.press("Tab")
     const activeTag = await page.evaluate(
       () => document.activeElement?.tagName ?? ""
     )
-    expect(["A", "BUTTON"]).toContain(activeTag)
+    expect(["A", "BUTTON", "INPUT"]).toContain(activeTag)
 
-    // Light theme accessibility audit
     const lightResults = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze()
     expect(lightResults.violations).toEqual([])
 
-    // Toggle to dark mode and re-audit contrast & accessibility
     await page.getByRole("button", { name: /Switch to dark theme/i }).click()
     await expect(page.locator("html")).toHaveClass(/dark/)
 
@@ -100,4 +93,3 @@ test.describe("Phase 01 Foundation Shell", () => {
     expect(darkResults.violations).toEqual([])
   })
 })
-
