@@ -288,7 +288,7 @@ git log -1 --oneline
 - [ ] PR merged by authorized maintainer; merged main verified; closeout recorded.
 - [ ] Owner explicitly authorizes Phase 02.
 
-**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `115cf49` · PR: Pending owner PR · Test SHA/results: `ea6d83c` (`lint`, `typecheck`, `test:unit` 14/14, `test:integration` 10/10, `build`, `test:e2e` 6/6 passed) · Reviewer: Pending · Merge SHA/date: — · Blockers/deferrals: GitHub repository branch protection rulesets require owner setup in GitHub Settings · Next authorization: Pending Phase 01 PR merge & explicit Phase 02 authorization
+**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `115cf49` · PR: Pending owner PR · Test SHA/results: `280edc5` (`lint`, `typecheck`, `test:unit` 14/14, `test:integration` 10/10, `build`, `test:e2e` 6/6 passed) · Reviewer: Pending · Merge SHA/date: — · Blockers/deferrals: GitHub repository branch protection rulesets require owner setup in GitHub Settings · Next authorization: Pending Phase 01 PR merge & explicit Phase 02 authorization
 
 ---
 
@@ -629,12 +629,12 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 
 | Phase | Commit SHA | Command / check | Result (PASS / FAIL / BLOCKED / N/A) | Evidence / notes |
 |---|---|---|---|---|
-| 01 | ea6d83c | `npm run lint` | PASS | 0 errors, 0 warnings; includes UI, token, icon, and boundary rules |
-| 01 | ea6d83c | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
-| 01 | ea6d83c | `npm run test:unit` | PASS | 5 files, 14 tests passed (`dates`, `errors`, `env`, `contracts`, `primitives`) |
-| 01 | ea6d83c | `npm run test:integration` | PASS | 2 files, 10 tests passed (`registry.integration`, `eslint-boundaries.integration`) |
-| 01 | ea6d83c | `npm run build` | PASS | Next.js 16.4.6 production build compiled and prerendered `/`, `/_not-found` |
-| 01 | ea6d83c | `npm run test:e2e` | PASS | 6/6 Playwright Chromium tests passed (320/360/768/1440px overflow + WCAG 2.2 AA axe in light & dark) |
+| 01 | 280edc5 | `npm run lint` | PASS | 0 errors, 0 warnings; includes UI, token, icon, and boundary rules |
+| 01 | 280edc5 | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
+| 01 | 280edc5 | `npm run test:unit` | PASS | 5 files, 14 tests passed (`dates`, `errors`, `env`, `contracts`, `primitives`) |
+| 01 | 280edc5 | `npm run test:integration` | PASS | 2 files, 10 tests passed (`registry.integration`, `eslint-boundaries.integration`) |
+| 01 | 280edc5 | `npm run build` | PASS | Next.js 16.4.6 production build compiled and prerendered `/`, `/_not-found` |
+| 01 | 280edc5 | `npm run test:e2e` | PASS | 6/6 Playwright Chromium tests passed (320/360/768/1440px overflow + WCAG 2.2 AA axe in light & dark) |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
