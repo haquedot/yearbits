@@ -32,6 +32,13 @@ export {
   validateRecap,
 } from "@/features/wrapped/contracts/schemas"
 export {
+  createProfileLookupSchema,
+  getSupportedYearsDescending,
+  parseProfileUsernameInput,
+  type ProfileLookupFormValues,
+} from "@/features/wrapped/contracts/profile-form"
+export { SAMPLE_DEMO_RECAP } from "@/features/wrapped/fixtures/sample-recap"
+export {
   getEnabledPlatforms,
   getPlatformMetadata,
   isPlatformEnabled,
@@ -40,4 +47,3 @@ export {
   type PlatformIconName,
   type PlatformMetadata,
 } from "@/features/wrapped/registry/platforms"
-
