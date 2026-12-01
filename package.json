@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --exclude \"src/**/*.integration.test.{ts,tsx}\"",
     "test:integration": "vitest run integration.test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "smoke:github": "node scripts/smoke-github.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
