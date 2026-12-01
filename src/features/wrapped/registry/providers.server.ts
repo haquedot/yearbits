@@ -1,5 +1,6 @@
 import "server-only"
 
+import { githubProvider } from "@/features/github/server/github.provider"
 import type {
   PlatformId,
   RecapRequest,
@@ -75,7 +76,9 @@ export function createProviderRegistry(): ProviderRegistry {
 }
 
 /**
- * Default server registry. Concrete providers are wired in their respective implementation phases.
+ * Default server registry wired with enabled MVP providers.
  */
-export const defaultProviderRegistry = createProviderRegistry()
+export const defaultProviderRegistry = createProviderRegistry().register(
+  githubProvider
+)
 
