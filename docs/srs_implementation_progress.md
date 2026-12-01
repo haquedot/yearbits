@@ -5,8 +5,8 @@
 > **Source of truth:** `profile-wrapped-srs.md` (v1.0.0)  
 > **Product:** Profile Wrapped (working name)  
 > **Release scope:** GitHub Wrapped MVP (public activity)  
-> **Status:** Phase 01 implemented and verified; awaiting PR review and merge  
-> **Active phase:** Phase 01 (`phase/01-foundation`) — `READY_FOR_REVIEW`  
+> **Status:** Phase 01 merged (`137540f`); Phase 02 in progress  
+> **Active phase:** Phase 02 (`phase/02-github-engine`) — `IN_PROGRESS`  
 > **Workflow:** One phase → one branch → incremental commits → one PR → manual review → merge → next phase
 
 ---
@@ -46,8 +46,8 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 
 | Phase | Deliverable | Branch | State | PR |
 |---|---|---|---|---|
-| 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | READY_FOR_REVIEW | Pending owner PR |
-| 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | NOT_STARTED | — |
+| 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | COMPLETED | PR #1 (`137540f`) |
+| 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | IN_PROGRESS | — |
 | 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | NOT_STARTED | — |
 | 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | NOT_STARTED | — |
 | 05 | Hardening, staging and production readiness | `phase/05-production-readiness` | NOT_STARTED | — |
@@ -56,7 +56,7 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 
 ### 2.1 Phase completion checklist
 
-- [ ] Phase 01 — Foundation approved, merged and verified.
+- [x] Phase 01 — Foundation approved, merged and verified.
 - [ ] Phase 02 — GitHub data engine approved, merged and verified.
 - [ ] Phase 03 — Wrapped experience approved, merged and verified.
 - [ ] Phase 04 — Sharing and export approved, merged and verified.
@@ -283,12 +283,12 @@ git log -1 --oneline
 ### 4.3 Phase 01 gate
 
 - [x] Implementation and verification complete; optional work resolved.
-- [ ] Phase tracker updated; branch pushed; PR raised to `main`.
-- [ ] Human approval received; checks green; conversations resolved.
-- [ ] PR merged by authorized maintainer; merged main verified; closeout recorded.
-- [ ] Owner explicitly authorizes Phase 02.
+- [x] Phase tracker updated; branch pushed; PR raised to `main`.
+- [x] Human approval received; checks green; conversations resolved.
+- [x] PR merged by authorized maintainer; merged main verified; closeout recorded.
+- [x] Owner explicitly authorizes Phase 02.
 
-**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `115cf49` · PR: Pending owner PR · Test SHA/results: `280edc5` (`lint`, `typecheck`, `test:unit` 14/14, `test:integration` 10/10, `build`, `test:e2e` 6/6 passed) · Reviewer: Pending · Merge SHA/date: — · Blockers/deferrals: GitHub repository branch protection rulesets require owner setup in GitHub Settings · Next authorization: Pending Phase 01 PR merge & explicit Phase 02 authorization
+**Evidence / notes:** State: COMPLETED · Base SHA: `115cf49` · PR: #1 (`haquedot/phase/01-foundation`) · Test SHA/results: `280edc5` / `ba37402` (`lint`, `typecheck`, `test:unit` 14/14, `test:integration` 10/10, `build`, `test:e2e` 6/6 passed); skill docs added `97c2baf` · Reviewer: Merajul Haque (`haquedot`) · Merge SHA/date: `137540f` (2026-12-01) · Blockers/deferrals: GitHub repository branch protection rulesets require manual owner setup in GitHub Settings · Next authorization: Owner authorized Phase 02 ("start phase 02", 2026-12-01)
 
 ---
 
@@ -301,22 +301,22 @@ git log -1 --oneline
 
 ### 5.1 Tasks
 
-- [ ] **P02-01 — Input parsing.** Accept username or canonical HTTPS GitHub profile URL; reject repository URLs, other hosts, arbitrary URLs and invalid usernames. Normalize cache casing and validate year range/future years server-side. Canonical login comes from provider.
-- [ ] **P02-02 — UTC period.** Build January 1 to end-exclusive January 1 periods, current-year cutoff, inclusive GraphQL end conversion, leap years, account creation eligibility and pre-account year handling. Inject clock for deterministic tests.
-- [ ] **P02-03 — GitHub credential/client.** Dedicated least-privilege public-query credential, `server-only` module, fixed GraphQL URL, timeouts/abort, query and response limits. No private-repo scopes, no scraping, no annual REST Events substitution. Obtain credential through owner-secure channel; never request it in source control or PR.
-- [ ] **P02-04 — GraphQL query and schema.** Profile identity, creation date, contribution collection totals, daily weeks/calendar, rate-limit data. Validate upstream schema (including HTTP 200 `errors`, null user and partial responses) and handle safe range splits if required; no overlap double counting. Run schema validation and record opt-in live-query evidence when credential available.
-- [ ] **P02-05 — Normalization.** Filter selected period, deduplicate dates, detect missing/invalid data and discrepancy between calendar total and observed sum. Preserve unknown dates distinctly from explicit zero; exclude future dates. Verify public visibility and do not leak private repo data or restricted metadata.
-- [ ] **P02-06 — Core counts.** Calendar total authoritative; commits, PRs opened (not merged), issues, PR reviews and repository contributions accurately labeled; never add restricted counts twice or reconstruct total from categories.
-- [ ] **P02-07 — Calendar analytics.** Active days, longest streak + span, ending streak, eligibility/consistency denominator, missing-date uncertainty. Suppress exact consistency when coverage incomplete. Pure, versioned functions.
-- [ ] **P02-08 — Monthly/day analytics.** Monthly distribution, busiest month/day, favorite weekday, deterministic earliest tie handling, all-zero and partial coverage semantics. No fake rankings, time coded or annual follower/star growth.
-- [ ] **P02-09 — Recap builder.** Implement GitHub provider adapter and `build-scenes.ts`; return normalized public profile, period, metrics, series, scenes, coverage, warnings and generated time. Include zero-activity, pre-account and partial stories; skip unavailable optional scenes. Validate shared recap schema before returning.
-- [ ] **P02-10 — Shared orchestration.** Registry lookup and `generate-recap` service with injected provider; route/page consumers call same service directly. Server/client boundaries enforced; unsupported provider returns typed error, not fake data.
-- [ ] **P02-11 — Error contracts.** Map invalid input 400, missing/disabled 404, known access denial 403, throttling 429, upstream malformed/failure 502, temporary 503, timeout 504; structured safe code/message/retryable/requestId and Retry-After where available. Partial usable results 200 with warnings.
-- [ ] **P02-12 — Cache service.** Redis-compatible production store; memory adapter for local/tests only. Versioned key `wrapped:v1:{algorithmVersion}:{platform}:{normalizedUsername}:{year}:public`. Suggested current TTL 3600s, historical 86400s, negative 300s; configurable. Cache sanitized recap, not raw payloads or secrets. Define purge path and stale disclosure.
-- [ ] **P02-13 — Concurrency and quota.** Coalesce identical requests, bound distributed locks, safe unlock, jitter/bounded retries for transient failures, respect rate reset and retry headers. Configure per-client and global generation limits; trusted client identity; no blind retry of invalid input or exhausted quota.
-- [ ] **P02-14 — API route.** `GET /api/v1/wrapped/[platform]/[username]/[year]` calls shared service, validates parameters, safe cache/HTTP headers, typed errors and public-safe response. No API credential in client response. Keep SSR paths subject to same limits.
-- [ ] **P02-15 — Observability.** Redacted structured logs, correlation ID, duration, cache hit/miss, provider cost/status, error class. No tokens, raw upstream payloads, private IDs or unnecessary personal data.
-- [ ] **P02-16 — Unit and integration fixtures.** Mock successful/null/partial GraphQL, errors, malformed payloads, timeout, 429, quota, cache failure/concurrency and date scenarios; document metric methodology and current API limitations.
+- [x] **P02-01 — Input parsing.** Accept username or canonical HTTPS GitHub profile URL; reject repository URLs, other hosts, arbitrary URLs and invalid usernames. Normalize cache casing and validate year range/future years server-side. Canonical login comes from provider.
+- [x] **P02-02 — UTC period.** Build January 1 to end-exclusive January 1 periods, current-year cutoff, inclusive GraphQL end conversion, leap years, account creation eligibility and pre-account year handling. Inject clock for deterministic tests.
+- [x] **P02-03 — GitHub credential/client.** Dedicated least-privilege public-query credential, `server-only` module, fixed GraphQL URL, timeouts/abort, query and response limits. No private-repo scopes, no scraping, no annual REST Events substitution. Obtain credential through owner-secure channel; never request it in source control or PR.
+- [x] **P02-04 — GraphQL query and schema.** Profile identity, creation date, contribution collection totals, daily weeks/calendar, rate-limit data. Validate upstream schema (including HTTP 200 `errors`, null user and partial responses) and handle safe range splits if required; no overlap double counting. Run schema validation and record opt-in live-query evidence when credential available.
+- [x] **P02-05 — Normalization.** Filter selected period, deduplicate dates, detect missing/invalid data and discrepancy between calendar total and observed sum. Preserve unknown dates distinctly from explicit zero; exclude future dates. Verify public visibility and do not leak private repo data or restricted metadata.
+- [x] **P02-06 — Core counts.** Calendar total authoritative; commits, PRs opened (not merged), issues, PR reviews and repository contributions accurately labeled; never add restricted counts twice or reconstruct total from categories.
+- [x] **P02-07 — Calendar analytics.** Active days, longest streak + span, ending streak, eligibility/consistency denominator, missing-date uncertainty. Suppress exact consistency when coverage incomplete. Pure, versioned functions.
+- [x] **P02-08 — Monthly/day analytics.** Monthly distribution, busiest month/day, favorite weekday, deterministic earliest tie handling, all-zero and partial coverage semantics. No fake rankings, time coded or annual follower/star growth.
+- [x] **P02-09 — Recap builder.** Implement GitHub provider adapter and `build-scenes.ts`; return normalized public profile, period, metrics, series, scenes, coverage, warnings and generated time. Include zero-activity, pre-account and partial stories; skip unavailable optional scenes. Validate shared recap schema before returning.
+- [x] **P02-10 — Shared orchestration.** Registry lookup and `generate-recap` service with injected provider; route/page consumers call same service directly. Server/client boundaries enforced; unsupported provider returns typed error, not fake data.
+- [x] **P02-11 — Error contracts.** Map invalid input 400, missing/disabled 404, known access denial 403, throttling 429, upstream malformed/failure 502, temporary 503, timeout 504; structured safe code/message/retryable/requestId and Retry-After where available. Partial usable results 200 with warnings.
+- [x] **P02-12 — Cache service.** Redis-compatible production store; memory adapter for local/tests only. Versioned key `wrapped:v1:{algorithmVersion}:{platform}:{normalizedUsername}:{year}:public`. Suggested current TTL 3600s, historical 86400s, negative 300s; configurable. Cache sanitized recap, not raw payloads or secrets. Define purge path and stale disclosure.
+- [x] **P02-13 — Concurrency and quota.** Coalesce identical requests, bound distributed locks, safe unlock, jitter/bounded retries for transient failures, respect rate reset and retry headers. Configure per-client and global generation limits; trusted client identity; no blind retry of invalid input or exhausted quota.
+- [x] **P02-14 — API route.** `GET /api/v1/wrapped/[platform]/[username]/[year]` calls shared service, validates parameters, safe cache/HTTP headers, typed errors and public-safe response. No API credential in client response. Keep SSR paths subject to same limits.
+- [x] **P02-15 — Observability.** Redacted structured logs, correlation ID, duration, cache hit/miss, provider cost/status, error class. No tokens, raw upstream payloads, private IDs or unnecessary personal data.
+- [x] **P02-16 — Unit and integration fixtures.** Mock successful/null/partial GraphQL, errors, malformed payloads, timeout, 429, quota, cache failure/concurrency and date scenarios; document metric methodology and current API limitations.
 
 **Optional P1 (separate enrichment request; cannot block core):**
 - [ ] **P02-O1 — Repository spotlight.** Bound sampled `commitContributionsByRepository`; filter public only; label sample and incomplete coverage.
@@ -325,25 +325,25 @@ git log -1 --oneline
 
 ### 5.2 Verification / acceptance
 
-- [ ] **V02-01** Username and URL rejection tests, unsupported years, UTC boundaries, leap day, pre-account year and current-year cutoff pass.
-- [ ] **V02-02** Explicit zero vs missing dates, duplicates, tie-breaking, partial streak/consistency and calendar discrepancies pass golden fixture tests.
-- [ ] **V02-03** API success/error contract, schema validation, retry/timeout/429 and optional failure paths pass; no synthetic successful zero on failure.
-- [ ] **V02-04** Cache TTL, stale labeling, negative cache, concurrent misses, rate limits and store unavailable behavior verified.
-- [ ] **V02-05** Public response/log inspection confirms no secrets or private identifiers/repo names. Cache keys and endpoint allowlists tested.
-- [ ] **V02-06** Real GitHub smoke query with approved credential verifies actual API behavior before phase completion; record selected public account/year and redacted results. If unavailable, keep blocked rather than claiming integration verified.
-- [ ] **V02-07** Lint, typecheck, build and applicable tests pass. Core recap is serializable and independent of UI.
+- [x] **V02-01** Username and URL rejection tests, unsupported years, UTC boundaries, leap day, pre-account year and current-year cutoff pass.
+- [x] **V02-02** Explicit zero vs missing dates, duplicates, tie-breaking, partial streak/consistency and calendar discrepancies pass golden fixture tests.
+- [x] **V02-03** API success/error contract, schema validation, retry/timeout/429 and optional failure paths pass; no synthetic successful zero on failure.
+- [x] **V02-04** Cache TTL, stale labeling, negative cache, concurrent misses, rate limits and store unavailable behavior verified.
+- [x] **V02-05** Public response/log inspection confirms no secrets or private identifiers/repo names. Cache keys and endpoint allowlists tested.
+- [ ] **V02-06** Real GitHub smoke query with approved credential verifies actual API behavior before phase completion; record selected public account/year and redacted results. If unavailable, keep blocked rather than claiming integration verified. *(BLOCKED: local/CI `GITHUB_TOKEN` unavailable; opt-in `npm run smoke:github` script ready at `scripts/smoke-github.mjs`.)*
+- [x] **V02-07** Lint, typecheck, build and applicable tests pass. Core recap is serializable and independent of UI.
 
 **Commit suggestions:** `feat(github): add server GraphQL client`; `feat(github): normalize annual calendar`; `feat(github): derive contribution metrics`; `feat(wrapped): add cached recap endpoint`; `test(github): verify data edge cases`.
 
 ### 5.3 Phase 02 gate
 
-- [ ] Implementation and verification complete; optional work resolved.
+- [ ] Implementation and verification complete; optional work resolved. *(Core P0 implementation & automated verification complete; `V02-06` live smoke check remains blocked on `GITHUB_TOKEN`; `P02-O1/O2/O3` deferred via D-005.)*
 - [ ] Tracker updated; branch pushed; PR raised to `main`.
 - [ ] Human approval received; checks green; conversations resolved.
 - [ ] PR merged; merged main verified; closeout recorded.
 - [ ] Owner explicitly authorizes Phase 03.
 
-**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+**Evidence / notes:** State: READY_FOR_REVIEW (V02-06 blocked on GITHUB_TOKEN) · Base SHA: `137540f` · PR: pending push/PR · Test SHA/results: `cb28f58` (`lint`, `typecheck`, `test:unit` 21/21, `test:integration` 16/16, `build`, `test:e2e` 6/6 passed) · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: `P02-O1/O2/O3` deferred (`D-005`); `V02-06` blocked (`B-001`, requires owner `GITHUB_TOKEN`) · Next authorization: —
 
 ---
 ## 6. Phase 03 — Wrapped User Experience & Story Player
@@ -399,7 +399,7 @@ git log -1 --oneline
 - [ ] PR merged; merged main verified; closeout recorded.
 - [ ] Owner explicitly authorizes Phase 04.
 
-**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+**Evidence / notes:** State: IN_PROGRESS · Base SHA: `137540f` · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: P02-O1/O2/O3 (Optional P1 enrichment) deferred unless approved; V02-06 requires local/CI GITHUB_TOKEN · Next authorization: —
 
 ---
 
@@ -447,7 +447,7 @@ git log -1 --oneline
 - [ ] PR merged; merged main verified; closeout recorded.
 - [ ] Owner explicitly authorizes Phase 05.
 
-**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+**Evidence / notes:** State: IN_PROGRESS · Base SHA: `137540f` · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: P02-O1/O2/O3 (Optional P1 enrichment) deferred unless approved; V02-06 requires local/CI GITHUB_TOKEN · Next authorization: —
 
 ---
 
@@ -569,30 +569,30 @@ Maintain links to actual code/tests/PRs in the Evidence column during implementa
 | SRS requirement | Planned implementation / verification | Evidence |
 |---|---|---|
 | FR-001 landing / platform selection | P03-01/02, V03-01 | — |
-| FR-002 username / canonical URL | P02-01, P03-03/04, V02-01 | — |
-| FR-003 validation | P02-01/02, P03-03, V03-02 | — |
-| FR-004 UTC default / supported years | P02-02, P03-03, V02-01 | — |
-| FR-005 generation / loading / retry | P02-10/14, P03-04/05, V03-01/02 | — |
-| FR-006 distinct errors | P02-11, P03-05, V02-03 | — |
-| FR-007 deterministic metrics / scenes | P02-05–09, V02-02/07 | — |
+| FR-002 username / canonical URL | P02-01, P03-03/04, V02-01 | `src/features/github/domain/github.schema.ts`, `input-and-dates.test.ts` (Phase 02 engine complete) |
+| FR-003 validation | P02-01/02, P03-03, V03-02 | `src/features/github/domain/github.schema.ts`, `src/lib/dates.ts`, `route.ts` (Phase 02 validation complete) |
+| FR-004 UTC default / supported years | P02-02, P03-03, V02-01 | `src/lib/dates.ts`, `input-and-dates.test.ts` |
+| FR-005 generation / loading / retry | P02-10/14, P03-04/05, V03-01/02 | `src/features/wrapped/server/generate-recap.ts`, `cache-recap.ts`, `route.ts` (Phase 02 backend complete) |
+| FR-006 distinct errors | P02-11, P03-05, V02-03 | `src/lib/errors.ts`, `github-client.server.ts`, `route.ts`, `route.integration.test.ts` |
+| FR-007 deterministic metrics / scenes | P02-05–09, V02-02/07 | `src/features/github/domain/normalize-github.ts`, `analytics/*`, `scenes/build-scenes.ts`, `normalize-and-analytics.test.ts` |
 | FR-008 story controls | P03-06–09, V03-03 | — |
-| FR-009 summary / methodology | P04-01/02/09, V04-01/05 | — |
+| FR-009 summary / methodology | P04-01/02/09, V04-01/05 | `docs/github-methodology.md` (Phase 02 methodology baseline) |
 | FR-010 share / copy | P04-03/04, V04-02 | — |
 | FR-011 PNG export | P04-05–08, V04-03/04 | — |
-| FR-012 zero / partial | P02-05/09, P03-15, V03-04 | — |
-| FR-013 provider contract / registry | P01-05/12/13, P02-10, V03-07 | `src/features/wrapped/contracts/*`, `registry/*`, `registry.integration.test.ts` (Phase 01 partial) |
+| FR-012 zero / partial | P02-05/09, P03-15, V03-04 | `normalize-github.ts`, `build-scenes.ts`, `normalize-and-analytics.test.ts` (Phase 02 engine complete) |
+| FR-013 provider contract / registry | P01-05/12/13, P02-10, V03-07 | `src/features/wrapped/contracts/*`, `registry/*`, `github.provider.ts`, `registry.integration.test.ts` |
 | FR-014 reduced motion | P01-10, P03-08/09/17, V03-03/06 | `src/config/motion.ts`, `MotionProvider`, `MotionBox` (Phase 01 foundation) |
-| FR-015 optional enrichment (P1) | P02-O1/O2, P03-O1 if approved | — |
+| FR-015 optional enrichment (P1) | P02-O1/O2, P03-O1 if approved | Deferred (`D-005`) |
 | FR-016 private mode (P2) | Future dedicated owner-approved phase | — |
 | NFR-01 responsive | V01-05, V03-05, P05-10 | — |
 | NFR-02 accessibility | V03-06, V04-06, P05-09 | — |
 | NFR-03 Web Vitals | P05-11, V05-05 | — |
-| NFR-04 API latency / deadlines | P02-03/12/13, P05-11 | — |
+| NFR-04 API latency / deadlines | P02-03/12/13, P05-11 | `github-client.server.ts`, `cache.ts`, `cache-recap.ts`, `rate-limit.ts` |
 | NFR-05 performance | P03-18, P05-11 | — |
-| NFR-06 deterministic / typed | P01-12, P02-05–09, V02-07 | — |
-| NFR-07 redacted logs | P02-15, P05-12 | — |
+| NFR-06 deterministic / typed | P01-12, P02-05–09, V02-07 | `contracts/schemas.ts`, `github/analytics/*`, `normalize-and-analytics.test.ts` |
+| NFR-07 redacted logs | P02-15, P05-12 | `src/lib/server/logger.ts`, `github-pipeline.integration.test.ts` |
 | NFR-08 browser support / fallbacks | P04-03/07, P05-10 | — |
-| NFR-09 safe failure | P02-11/13/16, P05-05 | — |
+| NFR-09 safe failure | P02-11/13/16, P05-05 | `github-client.server.ts`, `generate-recap.ts`, `github-pipeline.integration.test.ts` |
 | NFR-10 architecture/UI enforcement | P01-05/09, V03-07, P05-02 | `eslint.config.mjs`, `eslint-boundaries.integration.test.ts` |
 
 ---
@@ -623,7 +623,8 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | Date/time (timezone) | Phase/task | Action / result | Commit SHA / PR / evidence | Author |
 |---|---|---|---|---|
 | — | — | Tracker initialized; no code verification claimed | — | — |
-| 2026-12-01T21:55+05:30 | Phase 01 (P01-01..P01-16, P01-O1) | Created `phase/01-foundation` from `115cf49`; scaffolded `src/` architecture, tokens, tactile shadcn variants, sanctioned primitives, ESLint enforcement, contracts/registry, Vitest/Playwright/axe/CI, and docs; all checks green | `phase/01-foundation` | Coding agent |
+| 2026-12-01T21:55+05:30 | Phase 01 (P01-01..P01-16, P01-O1) | Created `phase/01-foundation` from `115cf49`; scaffolded `src/` architecture, tokens, tactile shadcn variants, sanctioned primitives, ESLint enforcement, contracts/registry, Vitest/Playwright/axe/CI, and docs; merged via PR #1 | `137540f` (PR #1) | Coding agent |
+| 2026-12-01T23:16+05:30 | Phase 02 (P02-01..P02-16) | Branched `phase/02-github-engine` from `137540f`; built GitHub input/UTC period validation, server GraphQL client, calendar normalization, core/streak/monthly analytics, scene builder, cached recap pipeline, rate limits, redacted logs, `GET /api/v1/wrapped/[platform]/[username]/[year]`, tests, and methodology docs; deferred P1 enrichment; `V02-06` blocked on `GITHUB_TOKEN` | `62fb0f6`..`cb28f58` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
@@ -635,6 +636,13 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 01 | 280edc5 | `npm run test:integration` | PASS | 2 files, 10 tests passed (`registry.integration`, `eslint-boundaries.integration`) |
 | 01 | 280edc5 | `npm run build` | PASS | Next.js 16.4.6 production build compiled and prerendered `/`, `/_not-found` |
 | 01 | 280edc5 | `npm run test:e2e` | PASS | 6/6 Playwright Chromium tests passed (320/360/768/1440px overflow + WCAG 2.2 AA axe in light & dark) |
+| 02 | cb28f58 | `npm run lint` | PASS | 0 errors, 0 warnings across Phase 01 & Phase 02 files |
+| 02 | cb28f58 | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
+| 02 | cb28f58 | `npm run test:unit` | PASS | 7 files, 21 tests passed (includes GitHub input/dates, normalization/analytics) |
+| 02 | cb28f58 | `npm run test:integration` | PASS | 4 files, 16 tests passed (`route.integration`, `github-pipeline.integration`, `registry.integration`, `eslint-boundaries.integration`) |
+| 02 | cb28f58 | `npm run build` | PASS | Next.js 16.4.6 Turbopack built `/`, `/_not-found`, and dynamic `ƒ /api/v1/wrapped/[platform]/[username]/[year]` |
+| 02 | cb28f58 | `npm run test:e2e` | PASS | 6/6 Playwright Chromium tests passed |
+| 02 | cb28f58 | `npm run smoke:github` (`V02-06`) | BLOCKED | Exited 1 cleanly (`GITHUB_TOKEN` not configured in environment) |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
@@ -642,7 +650,7 @@ Use actual run links, sanitized output summaries, screenshots or local evidence 
 
 | ID | Phase/task | Severity | Description | Owner | Next action | Status |
 |---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — |
+| B-001 | 02 / V02-06 | High (gate) | Live GitHub GraphQL smoke query cannot run because `GITHUB_TOKEN` is not set in local environment or `.env.local` | Project owner | Provide read-only public-scope `GITHUB_TOKEN` in local/CI env and run `npm run smoke:github` | Open (BLOCKED) |
 
 Severity: critical/high = release blocker; medium/low assessed by owner. An unavailable mandatory API credential or absent human approval is a blocker, not a completed task.
 
@@ -651,9 +659,10 @@ Severity: critical/high = release blocker; medium/low assessed by owner. An unav
 | ID | Date | Decision / reason | Affected SRS / task IDs | Approved by | Evidence |
 |---|---|---|---|---|---|
 | D-001 | — | Proposed one phase branch, one implementation PR, mandatory manual approval + post-merge verification; squash merge preferred | Workflow | Pending owner adoption | This tracker |
-| D-002 | 2026-12-01 | Adopted `npm` (`package-lock.json`) and Node `24.x` (`.nvmrc`); preserved existing `base-nova` shadcn preset; branch protection ruleset requested for owner setup in GitHub Settings | P01-01/02/15 | Pending PR review | `package.json`, `.nvmrc`, `.github/workflows/ci.yml` |
+| D-002 | 2026-12-01 | Adopted `npm` (`package-lock.json`) and Node `24.x` (`.nvmrc`); preserved existing `base-nova` shadcn preset; branch protection ruleset requested for owner setup in GitHub Settings | P01-01/02/15 | Approved via PR #1 | `package.json`, `.nvmrc`, `.github/workflows/ci.yml` |
 | D-003 | — | Proposed docs location and closeout PR approach | Workflow | Pending | — |
-| D-004 | 2026-12-01 | Kept `ThemeProvider` (`next-themes`) from starter template with `defaultTheme="light"` and added accessible `.dark` brand tokens + `ThemeToggle` (`P01-O1`), verified with axe-core WCAG 2.2 AA contrast checks | P01-O1, V01-04 | Pending PR review | `src/styles/tokens.css`, `src/components/layout/theme-toggle.tsx` |
+| D-004 | 2026-12-01 | Kept `ThemeProvider` (`next-themes`) from starter template with `defaultTheme="light"` and added accessible `.dark` brand tokens + `ThemeToggle` (`P01-O1`), verified with axe-core WCAG 2.2 AA contrast checks | P01-O1, V01-04 | Approved via PR #1 | `src/styles/tokens.css`, `src/components/layout/theme-toggle.tsx` |
+| D-005 | 2026-12-01 | Deferred optional P1 enrichment (`P02-O1` Repository spotlight, `P02-O2` Language spotlight, `P02-O3` Coding identity) so Phase 02 ships deterministic core P0 analytics cleanly without unapproved scope expansion | P02-O1/O2/O3, FR-015 | Pending PR #2 review | `docs/srs_implementation_progress.md` §5.1 |
 
 Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
 
