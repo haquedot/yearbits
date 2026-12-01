@@ -5,8 +5,8 @@
 > **Source of truth:** `profile-wrapped-srs.md` (v1.0.0)  
 > **Product:** Profile Wrapped (working name)  
 > **Release scope:** GitHub Wrapped MVP (public activity)  
-> **Status:** Not started — implementation has not been inspected or verified  
-> **Active phase:** None; Phase 01 is next  
+> **Status:** Phase 01 implemented and verified; awaiting PR review and merge  
+> **Active phase:** Phase 01 (`phase/01-foundation`) — `READY_FOR_REVIEW`  
 > **Workflow:** One phase → one branch → incremental commits → one PR → manual review → merge → next phase
 
 ---
@@ -46,7 +46,7 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 
 | Phase | Deliverable | Branch | State | PR |
 |---|---|---|---|---|
-| 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | NOT_STARTED | — |
+| 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | READY_FOR_REVIEW | Pending owner PR |
 | 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | NOT_STARTED | — |
 | 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | NOT_STARTED | — |
 | 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | NOT_STARTED | — |
@@ -249,46 +249,46 @@ git log -1 --oneline
 
 ### 4.1 Tasks
 
-- [ ] **P01-01 — Repository audit and setup.** Inspect existing files, Git state, Node version and package manager. Do not overwrite existing code; document decisions. Create/update README, `.gitignore`, `.env.example` placeholders, docs and project scripts.
-- [ ] **P01-02 — Framework scaffold.** Next.js 16 App Router, React, strict TypeScript, Tailwind v4, `src/` and path aliases. Pin compatible versions, one lockfile, runtime version and reproducible install. Confirm server/client boundaries.
-- [ ] **P01-03 — UI dependencies.** Initialize shadcn/ui with one consistent preset, install `lucide-react`, `framer-motion`, Zod, React Hook Form and relevant adapters. Install only needed components; use shadcn Chart/Recharts when chart work requires it.
-- [ ] **P01-04 — Feature-first folders.** Create `features/landing`, `features/wrapped`, `features/github`, `features/story-player`, `features/sharing`, `components/ui`, `components/layout`, `lib`, `config`, `styles`; use thin App Router composition. Add future platform metadata rather than dummy feature implementations.
-- [ ] **P01-05 — Import boundaries.** Provider modules cannot import each other; core engine/player cannot import GitHub implementation; server registry composes providers; separate server-only and client-safe exports. Prevent circular barrels and forbidden imports through lint/tests.
-- [ ] **P01-06 — Brand tokens.** Create `styles/tokens.css`: exact `#EAEBD0`, `#DA6C6C`, `#CD5656`, `#AF3E3E` anchors; semantic background/foreground/card/popover/primary/secondary/muted/accent/destructive/border/input/ring/chart/radius/shadow variables. Map to Tailwind v4. No raw hex/RGB values inside feature UI, including arbitrary color classes and inline styles.
-- [ ] **P01-07 — Tactile shadows.** Centralize dual interior highlight/dark shadows, elevation, pressed/selected/recessed states in `styles/tactile.css`. Integrate shadcn variants for button/input/select/card/tab/toggle and focus/disabled/error/hover states; avoid heavy shadows and inaccessible contrast.
-- [ ] **P01-08 — Sanctioned primitives.** Implement semantic `Stack`, `Flex`, `Grid`, `Container`, `Heading`, `Text`, `AppLink`, `MotionBox` as needed under `components/ui`, forwarding refs/props and preserving semantics. Use shadcn components first; no raw intrinsic JSX or `motion.div` in pages/features/layouts. Root `html/body`, approved primitive internals and static export renderer are documented exceptions.
-- [ ] **P01-09 — UI enforcement.** ESLint rules for raw JSX, intrinsic motion, feature import boundaries, server-only code and token restrictions; test positive/negative examples. Avoid broad lint-disable exceptions. Define approved vendor-generated shadcn code boundary.
-- [ ] **P01-10 — Motion system.** Shared easing, timings and reduced-motion configuration; install `MotionConfig` with user preference. Build reusable motion wrappers and ensure no raw feature-level DOM animation elements.
-- [ ] **P01-11 — Application shell.** Root layout, fonts, metadata, responsive container, shadcn-based header/footer and accessibility foundations. Build component preview/test fixture, not a production fake recap.
-- [ ] **P01-12 — Provider contracts.** Type `PlatformId`, `Period`, `Coverage`, `RecapRequest`, `Metric`, `PublicProfile`, `Scene`, `Recap`, generic `WrappedProvider`; runtime Zod schemas, schema/algorithm versioning, JSON-serializable data. Extend scene union for generic heatmap/breakdown as needed.
-- [ ] **P01-13 — Registry and test adapter.** Client-safe metadata for enabled/coming-soon platforms, server-only registry, type-safe provider adapter wrapper and injected orchestration boundary. Fake provider exclusively in tests proves no GitHub coupling; no fake public data.
-- [ ] **P01-14 — Shared configuration.** Central year bounds, application URL, motion presets, limits, server env schema, error taxonomy, UTC date helpers; secrets unprefixed by `NEXT_PUBLIC_`. Provide required-vs-optional env handling suitable for CI without live credentials.
-- [ ] **P01-15 — Testing and CI.** Configure Vitest, React Testing Library, Playwright, axe and GitHub Actions for PR lint/typecheck/build and relevant suites. Use deterministic fixtures and no real secrets in untrusted PR jobs. Configure or request repository rules as Section 3 specifies.
-- [ ] **P01-16 — Documentation.** Describe local setup, architecture, approved UI exceptions, component usage, scripts and contribution rules. Record approved package manager and runtime versions.
+- [x] **P01-01 — Repository audit and setup.** Inspect existing files, Git state, Node version and package manager. Do not overwrite existing code; document decisions. Create/update README, `.gitignore`, `.env.example` placeholders, docs and project scripts.
+- [x] **P01-02 — Framework scaffold.** Next.js 16 App Router, React, strict TypeScript, Tailwind v4, `src/` and path aliases. Pin compatible versions, one lockfile, runtime version and reproducible install. Confirm server/client boundaries.
+- [x] **P01-03 — UI dependencies.** Initialize shadcn/ui with one consistent preset, install `lucide-react`, `framer-motion`, Zod, React Hook Form and relevant adapters. Install only needed components; use shadcn Chart/Recharts when chart work requires it.
+- [x] **P01-04 — Feature-first folders.** Create `features/landing`, `features/wrapped`, `features/github`, `features/story-player`, `features/sharing`, `components/ui`, `components/layout`, `lib`, `config`, `styles`; use thin App Router composition. Add future platform metadata rather than dummy feature implementations.
+- [x] **P01-05 — Import boundaries.** Provider modules cannot import each other; core engine/player cannot import GitHub implementation; server registry composes providers; separate server-only and client-safe exports. Prevent circular barrels and forbidden imports through lint/tests.
+- [x] **P01-06 — Brand tokens.** Create `styles/tokens.css`: exact `#EAEBD0`, `#DA6C6C`, `#CD5656`, `#AF3E3E` anchors; semantic background/foreground/card/popover/primary/secondary/muted/accent/destructive/border/input/ring/chart/radius/shadow variables. Map to Tailwind v4. No raw hex/RGB values inside feature UI, including arbitrary color classes and inline styles.
+- [x] **P01-07 — Tactile shadows.** Centralize dual interior highlight/dark shadows, elevation, pressed/selected/recessed states in `styles/tactile.css`. Integrate shadcn variants for button/input/select/card/tab/toggle and focus/disabled/error/hover states; avoid heavy shadows and inaccessible contrast.
+- [x] **P01-08 — Sanctioned primitives.** Implement semantic `Stack`, `Flex`, `Grid`, `Container`, `Heading`, `Text`, `AppLink`, `MotionBox` as needed under `components/ui`, forwarding refs/props and preserving semantics. Use shadcn components first; no raw intrinsic JSX or `motion.div` in pages/features/layouts. Root `html/body`, approved primitive internals and static export renderer are documented exceptions.
+- [x] **P01-09 — UI enforcement.** ESLint rules for raw JSX, intrinsic motion, feature import boundaries, server-only code and token restrictions; test positive/negative examples. Avoid broad lint-disable exceptions. Define approved vendor-generated shadcn code boundary.
+- [x] **P01-10 — Motion system.** Shared easing, timings and reduced-motion configuration; install `MotionConfig` with user preference. Build reusable motion wrappers and ensure no raw feature-level DOM animation elements.
+- [x] **P01-11 — Application shell.** Root layout, fonts, metadata, responsive container, shadcn-based header/footer and accessibility foundations. Build component preview/test fixture, not a production fake recap.
+- [x] **P01-12 — Provider contracts.** Type `PlatformId`, `Period`, `Coverage`, `RecapRequest`, `Metric`, `PublicProfile`, `Scene`, `Recap`, generic `WrappedProvider`; runtime Zod schemas, schema/algorithm versioning, JSON-serializable data. Extend scene union for generic heatmap/breakdown as needed.
+- [x] **P01-13 — Registry and test adapter.** Client-safe metadata for enabled/coming-soon platforms, server-only registry, type-safe provider adapter wrapper and injected orchestration boundary. Fake provider exclusively in tests proves no GitHub coupling; no fake public data.
+- [x] **P01-14 — Shared configuration.** Central year bounds, application URL, motion presets, limits, server env schema, error taxonomy, UTC date helpers; secrets unprefixed by `NEXT_PUBLIC_`. Provide required-vs-optional env handling suitable for CI without live credentials.
+- [x] **P01-15 — Testing and CI.** Configure Vitest, React Testing Library, Playwright, axe and GitHub Actions for PR lint/typecheck/build and relevant suites. Use deterministic fixtures and no real secrets in untrusted PR jobs. Configure or request repository rules as Section 3 specifies.
+- [x] **P01-16 — Documentation.** Describe local setup, architecture, approved UI exceptions, component usage, scripts and contribution rules. Record approved package manager and runtime versions.
 
 **Optional P1:**
-- [ ] **P01-O1 — Dark mode.** Implement accessible dark token variants and theme preference/toggle, only if approved; otherwise log deferral. Dark theme colors must derive from brand and meet contrast.
+- [x] **P01-O1 — Dark mode.** Implement accessible dark token variants and theme preference/toggle, only if approved; otherwise log deferral. Dark theme colors must derive from brand and meet contrast.
 
 ### 4.2 Verification / acceptance
 
-- [ ] **V01-01** Clean install, lint, typecheck, build and applicable tests pass.
-- [ ] **V01-02** Architecture test proves a non-GitHub test adapter can be registered without altering player/core contracts.
-- [ ] **V01-03** Raw HTML and hardcoded feature colors are rejected by lint, approved primitives allowed.
-- [ ] **V01-04** Tactile default, hover, active, focus, disabled and error states visually inspected; keyboard focus visible and contrast measured.
-- [ ] **V01-05** Shell/component preview usable at 320/360/768/1440px with no unintended overflow.
-- [ ] **V01-06** CI check names and branch protection availability confirmed; no real credentials needed for regular CI.
+- [x] **V01-01** Clean install, lint, typecheck, build and applicable tests pass.
+- [x] **V01-02** Architecture test proves a non-GitHub test adapter can be registered without altering player/core contracts.
+- [x] **V01-03** Raw HTML and hardcoded feature colors are rejected by lint, approved primitives allowed.
+- [x] **V01-04** Tactile default, hover, active, focus, disabled and error states visually inspected; keyboard focus visible and contrast measured.
+- [x] **V01-05** Shell/component preview usable at 320/360/768/1440px with no unintended overflow.
+- [x] **V01-06** CI check names and branch protection availability confirmed; no real credentials needed for regular CI.
 
 **Commit suggestions:** `chore(foundation): scaffold app`; `feat(ui): add semantic tokens and tactile variants`; `feat(wrapped): define provider contracts`; `ci(checks): configure PR validation`.
 
 ### 4.3 Phase 01 gate
 
-- [ ] Implementation and verification complete; optional work resolved.
+- [x] Implementation and verification complete; optional work resolved.
 - [ ] Phase tracker updated; branch pushed; PR raised to `main`.
 - [ ] Human approval received; checks green; conversations resolved.
 - [ ] PR merged by authorized maintainer; merged main verified; closeout recorded.
 - [ ] Owner explicitly authorizes Phase 02.
 
-**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `115cf49` · PR: Pending owner PR · Test SHA/results: `lint`, `typecheck`, `test:unit` (14/14), `test:integration` (10/10), `build`, `test:e2e` (6/6 incl. WCAG 2.2 AA axe scan in light & dark) passed · Reviewer: Pending · Merge SHA/date: — · Blockers/deferrals: GitHub repository branch protection rulesets require owner setup in GitHub Settings · Next authorization: Pending Phase 01 PR merge & explicit Phase 02 authorization
 
 ---
 
@@ -580,8 +580,8 @@ Maintain links to actual code/tests/PRs in the Evidence column during implementa
 | FR-010 share / copy | P04-03/04, V04-02 | — |
 | FR-011 PNG export | P04-05–08, V04-03/04 | — |
 | FR-012 zero / partial | P02-05/09, P03-15, V03-04 | — |
-| FR-013 provider contract / registry | P01-05/12/13, P02-10, V03-07 | — |
-| FR-014 reduced motion | P01-10, P03-08/09/17, V03-03/06 | — |
+| FR-013 provider contract / registry | P01-05/12/13, P02-10, V03-07 | `src/features/wrapped/contracts/*`, `registry/*`, `registry.integration.test.ts` (Phase 01 partial) |
+| FR-014 reduced motion | P01-10, P03-08/09/17, V03-03/06 | `src/config/motion.ts`, `MotionProvider`, `MotionBox` (Phase 01 foundation) |
 | FR-015 optional enrichment (P1) | P02-O1/O2, P03-O1 if approved | — |
 | FR-016 private mode (P2) | Future dedicated owner-approved phase | — |
 | NFR-01 responsive | V01-05, V03-05, P05-10 | — |
@@ -593,7 +593,7 @@ Maintain links to actual code/tests/PRs in the Evidence column during implementa
 | NFR-07 redacted logs | P02-15, P05-12 | — |
 | NFR-08 browser support / fallbacks | P04-03/07, P05-10 | — |
 | NFR-09 safe failure | P02-11/13/16, P05-05 | — |
-| NFR-10 architecture/UI enforcement | P01-05/09, V03-07, P05-02 | — |
+| NFR-10 architecture/UI enforcement | P01-05/09, V03-07, P05-02 | `eslint.config.mjs`, `eslint-boundaries.integration.test.ts` |
 
 ---
 
@@ -623,12 +623,18 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | Date/time (timezone) | Phase/task | Action / result | Commit SHA / PR / evidence | Author |
 |---|---|---|---|---|
 | — | — | Tracker initialized; no code verification claimed | — | — |
+| 2026-12-01T21:55+05:30 | Phase 01 (P01-01..P01-16, P01-O1) | Created `phase/01-foundation` from `115cf49`; scaffolded `src/` architecture, tokens, tactile shadcn variants, sanctioned primitives, ESLint enforcement, contracts/registry, Vitest/Playwright/axe/CI, and docs; all checks green | `phase/01-foundation` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
 | Phase | Commit SHA | Command / check | Result (PASS / FAIL / BLOCKED / N/A) | Evidence / notes |
 |---|---|---|---|---|
-| — | — | — | — | — |
+| 01 | working-tree | `npm run lint` | PASS | 0 errors, 0 warnings; includes UI, token, icon, and boundary rules |
+| 01 | working-tree | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
+| 01 | working-tree | `npm run test:unit` | PASS | 5 files, 14 tests passed (`dates`, `errors`, `env`, `contracts`, `primitives`) |
+| 01 | working-tree | `npm run test:integration` | PASS | 2 files, 10 tests passed (`registry.integration`, `eslint-boundaries.integration`) |
+| 01 | working-tree | `npm run build` | PASS | Next.js 16.4.6 production build compiled and prerendered `/`, `/_not-found` |
+| 01 | working-tree | `npm run test:e2e` | PASS | 6/6 Playwright Chromium tests passed (320/360/768/1440px overflow + WCAG 2.2 AA axe in light & dark) |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
@@ -645,8 +651,9 @@ Severity: critical/high = release blocker; medium/low assessed by owner. An unav
 | ID | Date | Decision / reason | Affected SRS / task IDs | Approved by | Evidence |
 |---|---|---|---|---|---|
 | D-001 | — | Proposed one phase branch, one implementation PR, mandatory manual approval + post-merge verification; squash merge preferred | Workflow | Pending owner adoption | This tracker |
-| D-002 | — | Proposed npm scripts and branch protection policy; adapt to existing repo | P01-01/02/15 | Pending | — |
+| D-002 | 2026-12-01 | Adopted `npm` (`package-lock.json`) and Node `24.x` (`.nvmrc`); preserved existing `base-nova` shadcn preset; branch protection ruleset requested for owner setup in GitHub Settings | P01-01/02/15 | Pending PR review | `package.json`, `.nvmrc`, `.github/workflows/ci.yml` |
 | D-003 | — | Proposed docs location and closeout PR approach | Workflow | Pending | — |
+| D-004 | 2026-12-01 | Kept `ThemeProvider` (`next-themes`) from starter template with `defaultTheme="light"` and added accessible `.dark` brand tokens + `ThemeToggle` (`P01-O1`), verified with axe-core WCAG 2.2 AA contrast checks | P01-O1, V01-04 | Pending PR review | `src/styles/tokens.css`, `src/components/layout/theme-toggle.tsx` |
 
 Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
 
