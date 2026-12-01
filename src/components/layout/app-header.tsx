@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { usePathname } from "next/navigation"
 import { ChevronDown, Menu, Sparkles } from "lucide-react"
 
 import { ThemeToggle } from "@/components/layout/theme-toggle"
@@ -34,7 +35,11 @@ import { Text } from "@/components/ui/text"
 import { PLATFORMS } from "@/features/wrapped"
 
 export function AppHeader() {
+  const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = React.useState(false)
+
+  const isHome = pathname === "/"
+  const isGitHub = pathname.startsWith("/github")
 
   return (
     <Surface as="header" className="sticky top-0 z-40 py-3 sm:py-4">
@@ -67,7 +72,7 @@ export function AppHeader() {
               className="hidden md:flex"
               aria-label="Desktop navigation links"
             >
-              <AppLink href="/" variant="navActive">
+              <AppLink href="/" variant={isHome ? "navActive" : "nav"}>
                 Home
               </AppLink>
 
@@ -93,33 +98,41 @@ export function AppHeader() {
                       <DropdownMenuItem
                         key={platform.id}
                         disabled={!platform.enabled}
-                        className="flex items-center justify-between gap-2"
+                        className="p-0"
                       >
-                        <Flex gap="sm" align="center">
-                          <PlatformIcon
-                            name={platform.iconName}
-                            className="size-4 text-primary"
-                          />
-                          <Text as="span" size="sm" weight="medium">
-                            {platform.name}
-                          </Text>
-                        </Flex>
-                        <Badge
-                          variant={platform.enabled ? "default" : "secondary"}
+                        <AppLink
+                          href={`/${platform.id}`}
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-between px-2.5 py-1.5"
                         >
-                          {platform.enabled ? "Ready" : "Soon"}
-                        </Badge>
+                          <Flex gap="sm" align="center">
+                            <PlatformIcon
+                              name={platform.iconName}
+                              className="size-4 text-primary"
+                            />
+                            <Text as="span" size="sm" weight="medium">
+                              {platform.name}
+                            </Text>
+                          </Flex>
+                          <Badge
+                            variant={platform.enabled ? "default" : "secondary"}
+                          >
+                            {platform.enabled ? "Ready" : "Soon"}
+                          </Badge>
+                        </AppLink>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <AppLink href="/#tokens" variant="nav">
-                Tokens
+              <AppLink href="/#sample-story" variant="nav">
+                Sample Story
               </AppLink>
-              <AppLink href="/#components" variant="nav">
-                Primitives
+
+              <AppLink href="/#faq" variant="nav">
+                FAQ
               </AppLink>
             </Flex>
 
@@ -127,7 +140,7 @@ export function AppHeader() {
               <ThemeToggle />
 
               <AppLink
-                href="/#preview-shell"
+                href={isGitHub ? "/github#generate" : "/#generate"}
                 variant="primary"
                 size="sm"
                 className="hidden sm:inline-flex"
@@ -161,35 +174,35 @@ export function AppHeader() {
                     <Stack gap="xs">
                       <AppLink
                         href="/"
-                        variant="navActive"
+                        variant={isHome ? "navActive" : "nav"}
                         className="justify-start"
                         onClick={() => setMobileOpen(false)}
                       >
                         Home
                       </AppLink>
                       <AppLink
-                        href="/#platforms"
-                        variant="nav"
+                        href="/github"
+                        variant={isGitHub ? "navActive" : "nav"}
                         className="justify-start"
                         onClick={() => setMobileOpen(false)}
                       >
-                        Platforms
+                        GitHub Wrapped
                       </AppLink>
                       <AppLink
-                        href="/#tokens"
+                        href="/#sample-story"
                         variant="nav"
                         className="justify-start"
                         onClick={() => setMobileOpen(false)}
                       >
-                        Tokens
+                        Sample Story
                       </AppLink>
                       <AppLink
-                        href="/#components"
+                        href="/#faq"
                         variant="nav"
                         className="justify-start"
                         onClick={() => setMobileOpen(false)}
                       >
-                        Primitives
+                        FAQ
                       </AppLink>
                     </Stack>
 
@@ -198,30 +211,28 @@ export function AppHeader() {
                         PLATFORMS
                       </Text>
                       {PLATFORMS.map((platform) => (
-                        <Surface
+                        <AppLink
                           key={platform.id}
-                          variant={platform.enabled ? "card" : "muted"}
-                          padding="xs"
+                          href={`/${platform.id}`}
+                          variant="ghost"
+                          className="h-auto w-full justify-between rounded-xl border border-border/70 bg-card px-3 py-2"
+                          onClick={() => setMobileOpen(false)}
                         >
-                          <Flex justify="between" gap="sm">
-                            <Flex gap="sm" align="center">
-                              <PlatformIcon
-                                name={platform.iconName}
-                                className="size-4 text-primary"
-                              />
-                              <Text as="span" size="sm" weight="medium">
-                                {platform.name}
-                              </Text>
-                            </Flex>
-                            <Badge
-                              variant={
-                                platform.enabled ? "default" : "secondary"
-                              }
-                            >
-                              {platform.enabled ? "MVP" : "Soon"}
-                            </Badge>
+                          <Flex gap="sm" align="center">
+                            <PlatformIcon
+                              name={platform.iconName}
+                              className="size-4 text-primary"
+                            />
+                            <Text as="span" size="sm" weight="medium">
+                              {platform.name}
+                            </Text>
                           </Flex>
-                        </Surface>
+                          <Badge
+                            variant={platform.enabled ? "default" : "secondary"}
+                          >
+                            {platform.enabled ? "Ready" : "Soon"}
+                          </Badge>
+                        </AppLink>
                       ))}
                     </Stack>
                   </Stack>
@@ -234,4 +245,3 @@ export function AppHeader() {
     </Surface>
   )
 }
-
