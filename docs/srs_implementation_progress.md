@@ -1,0 +1,703 @@
+# Profile Wrapped — SRS Implementation Progress
+
+> **Document:** `srs_implementation_progress.md`  
+> **Version:** 1.0.0  
+> **Source of truth:** `profile-wrapped-srs.md` (v1.0.0)  
+> **Product:** Profile Wrapped (working name)  
+> **Release scope:** GitHub Wrapped MVP (public activity)  
+> **Status:** Not started — implementation has not been inspected or verified  
+> **Active phase:** None; Phase 01 is next  
+> **Workflow:** One phase → one branch → incremental commits → one PR → manual review → merge → next phase
+
+---
+
+## 1. How to use this document
+
+This is a living implementation checklist for developers and coding agents. Keep it in the repository alongside the SRS (recommended: `docs/`). Update it on the active phase branch as work is completed. The SRS governs requirements; this tracker governs execution, evidence, Git discipline, and review gates. Do not silently reinterpret the SRS to make a checkbox pass.
+
+### 1.1 Checkbox rules
+
+- `[ ]` means not complete, not verified, or awaiting approval.
+- `[x]` means the task has been implemented **and** verified against its acceptance criteria. A placeholder, TODO comment, generated component, or passing build alone is not sufficient.
+- A partially implemented task remains unchecked; record details in the phase notes.
+- A blocked task remains unchecked with the blocker, owner, and next action recorded.
+- For conditional or optional work, record an explicit decision to implement or defer. Do not mark deferred implementation as done. A deferred P1/P2 task is not a release blocker unless promoted by the owner.
+- Never mark a phase complete just because its code is implemented or its PR is open. Completion requires human approval, merge into `main`, and post-merge verification.
+- Do not mark manual review, merge, deployment, or test items as complete without evidence. Do not invent test output, dates, commit SHAs, PR links or reviewer names.
+- Update this file in the same phase branch as the implementation, not in a separate unreviewed commit to `main`.
+
+### 1.2 Phase lifecycle
+
+`NOT_STARTED → IN_PROGRESS → READY_FOR_REVIEW → IN_REVIEW → APPROVED → MERGED → COMPLETED`
+
+`BLOCKED` and `CHANGES_REQUESTED` are alternate states; after resolution return to `IN_PROGRESS`. A new PR commit invalidates previous approval when the branch protection setting requires it; always seek fresh review of material changes. `APPROVED` does not mean merged. `COMPLETED` is a record of verified merge and post-merge checks, not a prediction.
+
+### 1.3 Priorities and scope
+
+| Priority | Meaning |
+|---|---|
+| P0 | Mandatory for MVP; no phase exit with unresolved mandatory tasks for that phase |
+| P1 | Optional follow-up; implement only when approved or record explicit deferral |
+| P2 | Future scope; do not implement as part of MVP without an approved scope change |
+
+All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP, requires separate owner authorization, and has independently gated provider subphases. No database, visitor login, AI, scraping, subscriptions, or video-render infrastructure is required for MVP.
+
+## 2. Master phase tracker
+
+| Phase | Deliverable | Branch | State | PR |
+|---|---|---|---|---|
+| 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | NOT_STARTED | — |
+| 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | NOT_STARTED | — |
+| 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | NOT_STARTED | — |
+| 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | NOT_STARTED | — |
+| 05 | Hardening, staging and production readiness | `phase/05-production-readiness` | NOT_STARTED | — |
+| 06A | Next provider feasibility and architecture review | `phase/06a-provider-feasibility` | NOT_STARTED | — |
+| 06B+ | Approved provider implementation(s), one at a time | `phase/06b-<provider>` | NOT_STARTED | — |
+
+### 2.1 Phase completion checklist
+
+- [ ] Phase 01 — Foundation approved, merged and verified.
+- [ ] Phase 02 — GitHub data engine approved, merged and verified.
+- [ ] Phase 03 — Wrapped experience approved, merged and verified.
+- [ ] Phase 04 — Sharing and export approved, merged and verified.
+- [ ] Phase 05 — Production readiness approved, merged and verified.
+- [ ] MVP release explicitly authorized and production smoke tests verified.
+- [ ] Phase 06A — Future-provider feasibility approved, merged and verified (post-MVP).
+- [ ] Phase 06B+ — Each separately authorized provider phase approved, merged and verified (post-MVP; update list once scope is fixed).
+
+Do not compute misleading progress from unchecked optional tasks. Report mandatory verified tasks / mandatory tasks in the current phase separately from overall approved-and-merged phase count. The master table must reflect actual state, not planned state.
+
+---
+
+## 3. Git workflow — mandatory rules
+
+### 3.1 Branching and repository protection
+
+- `main` is the stable, protected branch. No direct development or pushes to it.
+- Create a **new branch from the latest merged `origin/main` for each phase**. Do not branch Phase 02 from an unmerged Phase 01 branch.
+- Do not use one branch or one PR for the entire project. Do not stack future phase PRs.
+- Use `phase/NN-short-name` exactly as listed in the master tracker. For future providers use a unique sequential suffix and approved provider ID. For an emergency or unrelated correction use `fix/<issue>` or `hotfix/<issue>` with a separately approved PR.
+- One active implementation phase at a time. Do not implement next-phase code during current-phase review, including in another branch or hidden local changes.
+- Keep changes within phase scope. Record discovered out-of-scope work in the backlog; ask for approval if a prerequisite forces a scope change.
+- Configure GitHub branch protection/rulesets where supported: require pull requests, at least one human approval (not the PR author), required CI status checks, resolved review conversations, and up-to-date branch/merge queue as appropriate. Dismiss stale approvals or require approval of the latest reviewable push. Block force pushes and deletion of `main`; apply rules to administrators where feasible. Disable auto-merge for this workflow.
+- If repo permissions/plan do not allow enforcement, record the blocker and follow the same rules manually; do not claim protection is enabled. The owner must decide whether this is acceptable before proceeding.
+- Never force-push `main`, use destructive reset/clean, bypass checks, modify protection settings without authorization, or merge on behalf of the human reviewer without express authorization.
+- If there is no repository or initial `main` commit, have the owner authorize/create the minimal bootstrap baseline (README, ignore rules, docs as appropriate). Phase 01 implementation still goes through its own PR. Do not assume a remote, GitHub authentication, or admin access exists.
+
+### 3.2 Starting an approved phase (Git Bash)
+
+Prerequisites: previous phase merged, verified and owner explicitly authorizes the next phase (Phase 01 needs initial authorization only). Inspect repository and working tree; do not overwrite existing work.
+
+```bash
+# Inspect first; stop if there are unexpected changes or remote configuration.
+git status --short
+git remote -v
+git fetch origin --prune
+git switch main
+git pull --ff-only origin main
+
+# Example: Phase 01 only. Use the exact authorized phase branch name.
+git switch -c phase/01-foundation
+
+git status -sb
+git log -1 --oneline
+```
+
+If the branch already exists, inspect it and resume rather than recreating it. If pull is not fast-forward, stop and ask the maintainer; never reset away local changes. Record starting base SHA in the phase notes. Set state to `IN_PROGRESS`.
+
+### 3.3 Commit discipline
+
+- Commit after a small coherent, tested unit of work. Do not wait until the entire phase is finished.
+- Conventional Commits: `type(scope): imperative description`.
+- Allowed types: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `build`, `ci`, `perf`. Use `style` for formatting-only changes, not UI behavior.
+- Prefer feature scope names: `foundation`, `ui`, `wrapped`, `github`, `story`, `sharing`, `security`, `ci`, `docs`.
+- Add task IDs in the commit body when helpful (e.g. `Refs: P02-07, P02-08`). Use separate commits for independent concerns; commit code and its tests together or in clearly linked commits.
+- Inspect `git diff`, stage specific files, inspect `git diff --cached`, and avoid accidentally committing unrelated local changes.
+- Never commit secrets, tokens, populated `.env*`, build output, `node_modules`, local cache, unredacted logs, or private data. `.env.example` with placeholders is allowed.
+- Keep one lockfile and commit dependency/lockfile changes together. Do not add dependencies without a reason and compatibility check.
+- Do not use `--no-verify`, amend published reviewed commits, or rewrite shared history without owner approval. Fix review issues with new commits.
+
+Examples:
+
+```text
+chore(foundation): scaffold Next.js application
+feat(ui): add tactile button and input variants
+feat(wrapped): define provider-neutral recap contracts
+feat(github): calculate calendar-based contribution streaks
+fix(github): preserve unknown contribution dates
+feat(story): add accessible playback controls
+test(github): cover leap years and partial calendars
+docs(progress): record phase verification evidence
+ci(checks): enforce lint and type checks
+```
+
+```bash
+# Example only; stage actual relevant files.
+git status --short
+git diff
+git add src/features/github/analytics/ tests/
+git diff --cached
+git commit -m "feat(github): derive annual contribution metrics" -m "Refs: P02-07, P02-08"
+git push -u origin phase/02-github-engine
+```
+
+### 3.4 Required validation commands
+
+Proposed npm convention (choose one package manager during P01; adapt commands consistently if existing project uses another). Scripts must actually exist and execute relevant checks; do not use placeholder commands that exit successfully without testing.
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm run test:unit
+npm run test:integration
+npm run build
+npm run test:e2e
+```
+
+Phase 01 must establish lint, typecheck, build and the relevant test harnesses. Run all applicable suites for every phase and the entire suite from Phase 05; a suite with no applicable cases must be explicitly marked N/A with reason and reviewer acknowledgment, not reported as passed. E2E should use a controlled test server/fixtures. Real GitHub smoke testing is opt-in, credential-dependent, and separate from deterministic CI. Use `npm run lint` mapped to ESLint, not assumptions about deprecated framework commands.
+
+### 3.5 Opening a phase PR
+
+Before opening the review-ready PR:
+
+- [ ] All mandatory phase implementation tasks and applicable acceptance tests are verified.
+- [ ] Optional items are implemented or explicitly deferred with owner decision.
+- [ ] Relevant commands pass; outputs and evidence are recorded.
+- [ ] No secrets, debug artifacts, unrelated changes, or phase scope violations.
+- [ ] Tracker and documentation are updated, including unresolved limitations.
+- [ ] Branch pushed to remote and diff reviewed against `origin/main`.
+
+Open a PR **from the active phase branch into `main`** using GitHub's web interface (no GitHub CLI installation required). A draft PR is allowed earlier for visibility but is not a review gate until ready. If the agent has no permission/tool to create a PR, provide the branch, compare URL if known, and exact title/body; request the human to open it and stop. Do not pretend a PR was raised.
+
+PR title: `Phase 01 — Foundation & Design System` (adapt number and title).
+
+PR body template:
+
+```markdown
+## Phase and scope
+- Phase:
+- Branch:
+- Base: main
+- Source SRS version:
+
+## Implementation
+- Summary of changes:
+- Completed task IDs:
+- Deferred items / approved scope changes:
+
+## Verification
+- Lint:
+- Typecheck:
+- Unit tests:
+- Integration tests:
+- Build:
+- E2E:
+- Manual checks / screenshots / preview URL:
+- Tested commit SHA:
+
+## Architecture and security
+- Provider isolation / shadcn / tokens verified:
+- Secrets and public-data checks:
+- Known limitations / risks:
+- Rollback considerations:
+
+## Review gate
+- [ ] Required CI checks pass
+- [ ] Human reviewer approves latest changes
+- [ ] Review conversations resolved
+- [ ] Merge authorized
+
+Next phase is blocked until this PR is manually approved, merged,
+post-merge checks are verified, and the owner authorizes the next phase.
+```
+
+### 3.6 Manual review is a hard stop
+
+After opening the PR, set `READY_FOR_REVIEW` or `IN_REVIEW` and report the PR link, branch, tested SHA, completed task IDs, test results, screenshots if relevant, and blockers. **End the current implementation run.** Do not poll continuously, merge automatically, start the next phase, or infer consent from silence or passing CI.
+
+If changes are requested, work only on the same phase branch, update tests and tracker, push fix commits and request a fresh review. If the reviewer approves, the designated human maintainer merges (or expressly authorizes the agent to merge). Recommended merge method: squash merge, preserving phase task IDs and PR link in the final commit; original incremental commits remain in PR history. If the owner prefers merge commits, use that consistently. Never use merge as a substitute for approval.
+
+**Post-merge bookkeeping:** A PR cannot truthfully contain its own future merge status. The phase PR tracker marks implementation complete and review pending; the authoritative proof is GitHub approval/merge metadata. After merge, verify `origin/main`, merged PR SHA, and checks, then update the tracker via a small reviewed `docs/progress-phase-NN-closeout` PR (documentation only; no next-phase implementation). The closeout PR is itself reviewed and merged by the maintainer; no recursive closeout is required. Alternatively, the owner may explicitly approve recording the previous phase closure in the next phase's initial tracker commit, after external approval/merge evidence is verified. Do not bypass protected `main` for bookkeeping. No next phase begins until prior implementation merge and post-merge verification are confirmed and the owner explicitly authorizes it.
+
+```bash
+# Run only after the human confirms merge.
+git fetch origin --prune
+git switch main
+git pull --ff-only origin main
+git status -sb
+git log -1 --oneline
+# Verify merged PR metadata on GitHub and run applicable smoke checks.
+# Do not create the next phase branch until explicit authorization.
+```
+
+### 3.7 Conflict, rollback and failure policy
+
+- If CI fails, keep the phase open, diagnose and fix it in its branch. Do not weaken tests to obtain a green check.
+- If `main` moves during review, synchronize according to repository policy (merge latest `origin/main` into branch by default; no history rewriting without approval), resolve conflicts carefully, rerun checks and seek renewed review.
+- If a merged phase introduces regression, halt progression and open a separately approved fix/revert PR. Prefer `git revert` of the relevant merged commit (merge commits require the correct parent); never reset shared history.
+- Production incident: use the hosting provider's approved rollback to known-good deployment and document incident; code fixes still go through PR review.
+
+---
+
+## 4. Phase 01 — Foundation & Design System
+
+**Branch:** `phase/01-foundation`  
+**Dependencies:** repository baseline and owner authorization  
+**Scope:** SRS §§2, 5, 6, 8, 10, 11; FR-013 foundation; NFR-06/10  
+**Goal:** Establish the architecture and UI system before connecting real data.
+
+### 4.1 Tasks
+
+- [ ] **P01-01 — Repository audit and setup.** Inspect existing files, Git state, Node version and package manager. Do not overwrite existing code; document decisions. Create/update README, `.gitignore`, `.env.example` placeholders, docs and project scripts.
+- [ ] **P01-02 — Framework scaffold.** Next.js 16 App Router, React, strict TypeScript, Tailwind v4, `src/` and path aliases. Pin compatible versions, one lockfile, runtime version and reproducible install. Confirm server/client boundaries.
+- [ ] **P01-03 — UI dependencies.** Initialize shadcn/ui with one consistent preset, install `lucide-react`, `framer-motion`, Zod, React Hook Form and relevant adapters. Install only needed components; use shadcn Chart/Recharts when chart work requires it.
+- [ ] **P01-04 — Feature-first folders.** Create `features/landing`, `features/wrapped`, `features/github`, `features/story-player`, `features/sharing`, `components/ui`, `components/layout`, `lib`, `config`, `styles`; use thin App Router composition. Add future platform metadata rather than dummy feature implementations.
+- [ ] **P01-05 — Import boundaries.** Provider modules cannot import each other; core engine/player cannot import GitHub implementation; server registry composes providers; separate server-only and client-safe exports. Prevent circular barrels and forbidden imports through lint/tests.
+- [ ] **P01-06 — Brand tokens.** Create `styles/tokens.css`: exact `#EAEBD0`, `#DA6C6C`, `#CD5656`, `#AF3E3E` anchors; semantic background/foreground/card/popover/primary/secondary/muted/accent/destructive/border/input/ring/chart/radius/shadow variables. Map to Tailwind v4. No raw hex/RGB values inside feature UI, including arbitrary color classes and inline styles.
+- [ ] **P01-07 — Tactile shadows.** Centralize dual interior highlight/dark shadows, elevation, pressed/selected/recessed states in `styles/tactile.css`. Integrate shadcn variants for button/input/select/card/tab/toggle and focus/disabled/error/hover states; avoid heavy shadows and inaccessible contrast.
+- [ ] **P01-08 — Sanctioned primitives.** Implement semantic `Stack`, `Flex`, `Grid`, `Container`, `Heading`, `Text`, `AppLink`, `MotionBox` as needed under `components/ui`, forwarding refs/props and preserving semantics. Use shadcn components first; no raw intrinsic JSX or `motion.div` in pages/features/layouts. Root `html/body`, approved primitive internals and static export renderer are documented exceptions.
+- [ ] **P01-09 — UI enforcement.** ESLint rules for raw JSX, intrinsic motion, feature import boundaries, server-only code and token restrictions; test positive/negative examples. Avoid broad lint-disable exceptions. Define approved vendor-generated shadcn code boundary.
+- [ ] **P01-10 — Motion system.** Shared easing, timings and reduced-motion configuration; install `MotionConfig` with user preference. Build reusable motion wrappers and ensure no raw feature-level DOM animation elements.
+- [ ] **P01-11 — Application shell.** Root layout, fonts, metadata, responsive container, shadcn-based header/footer and accessibility foundations. Build component preview/test fixture, not a production fake recap.
+- [ ] **P01-12 — Provider contracts.** Type `PlatformId`, `Period`, `Coverage`, `RecapRequest`, `Metric`, `PublicProfile`, `Scene`, `Recap`, generic `WrappedProvider`; runtime Zod schemas, schema/algorithm versioning, JSON-serializable data. Extend scene union for generic heatmap/breakdown as needed.
+- [ ] **P01-13 — Registry and test adapter.** Client-safe metadata for enabled/coming-soon platforms, server-only registry, type-safe provider adapter wrapper and injected orchestration boundary. Fake provider exclusively in tests proves no GitHub coupling; no fake public data.
+- [ ] **P01-14 — Shared configuration.** Central year bounds, application URL, motion presets, limits, server env schema, error taxonomy, UTC date helpers; secrets unprefixed by `NEXT_PUBLIC_`. Provide required-vs-optional env handling suitable for CI without live credentials.
+- [ ] **P01-15 — Testing and CI.** Configure Vitest, React Testing Library, Playwright, axe and GitHub Actions for PR lint/typecheck/build and relevant suites. Use deterministic fixtures and no real secrets in untrusted PR jobs. Configure or request repository rules as Section 3 specifies.
+- [ ] **P01-16 — Documentation.** Describe local setup, architecture, approved UI exceptions, component usage, scripts and contribution rules. Record approved package manager and runtime versions.
+
+**Optional P1:**
+- [ ] **P01-O1 — Dark mode.** Implement accessible dark token variants and theme preference/toggle, only if approved; otherwise log deferral. Dark theme colors must derive from brand and meet contrast.
+
+### 4.2 Verification / acceptance
+
+- [ ] **V01-01** Clean install, lint, typecheck, build and applicable tests pass.
+- [ ] **V01-02** Architecture test proves a non-GitHub test adapter can be registered without altering player/core contracts.
+- [ ] **V01-03** Raw HTML and hardcoded feature colors are rejected by lint, approved primitives allowed.
+- [ ] **V01-04** Tactile default, hover, active, focus, disabled and error states visually inspected; keyboard focus visible and contrast measured.
+- [ ] **V01-05** Shell/component preview usable at 320/360/768/1440px with no unintended overflow.
+- [ ] **V01-06** CI check names and branch protection availability confirmed; no real credentials needed for regular CI.
+
+**Commit suggestions:** `chore(foundation): scaffold app`; `feat(ui): add semantic tokens and tactile variants`; `feat(wrapped): define provider contracts`; `ci(checks): configure PR validation`.
+
+### 4.3 Phase 01 gate
+
+- [ ] Implementation and verification complete; optional work resolved.
+- [ ] Phase tracker updated; branch pushed; PR raised to `main`.
+- [ ] Human approval received; checks green; conversations resolved.
+- [ ] PR merged by authorized maintainer; merged main verified; closeout recorded.
+- [ ] Owner explicitly authorizes Phase 02.
+
+**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+
+---
+
+## 5. Phase 02 — GitHub Provider & Analytics Engine
+
+**Branch:** `phase/02-github-engine`  
+**Dependencies:** Phase 01 completed and Phase 02 explicitly authorized  
+**Scope:** SRS §§3–7, 10–11; FR-002–007, FR-012–013 (data layer), NFR-04/06/07/09/10  
+**Goal:** Generate a validated, deterministic, public-safe annual recap from GitHub.
+
+### 5.1 Tasks
+
+- [ ] **P02-01 — Input parsing.** Accept username or canonical HTTPS GitHub profile URL; reject repository URLs, other hosts, arbitrary URLs and invalid usernames. Normalize cache casing and validate year range/future years server-side. Canonical login comes from provider.
+- [ ] **P02-02 — UTC period.** Build January 1 to end-exclusive January 1 periods, current-year cutoff, inclusive GraphQL end conversion, leap years, account creation eligibility and pre-account year handling. Inject clock for deterministic tests.
+- [ ] **P02-03 — GitHub credential/client.** Dedicated least-privilege public-query credential, `server-only` module, fixed GraphQL URL, timeouts/abort, query and response limits. No private-repo scopes, no scraping, no annual REST Events substitution. Obtain credential through owner-secure channel; never request it in source control or PR.
+- [ ] **P02-04 — GraphQL query and schema.** Profile identity, creation date, contribution collection totals, daily weeks/calendar, rate-limit data. Validate upstream schema (including HTTP 200 `errors`, null user and partial responses) and handle safe range splits if required; no overlap double counting. Run schema validation and record opt-in live-query evidence when credential available.
+- [ ] **P02-05 — Normalization.** Filter selected period, deduplicate dates, detect missing/invalid data and discrepancy between calendar total and observed sum. Preserve unknown dates distinctly from explicit zero; exclude future dates. Verify public visibility and do not leak private repo data or restricted metadata.
+- [ ] **P02-06 — Core counts.** Calendar total authoritative; commits, PRs opened (not merged), issues, PR reviews and repository contributions accurately labeled; never add restricted counts twice or reconstruct total from categories.
+- [ ] **P02-07 — Calendar analytics.** Active days, longest streak + span, ending streak, eligibility/consistency denominator, missing-date uncertainty. Suppress exact consistency when coverage incomplete. Pure, versioned functions.
+- [ ] **P02-08 — Monthly/day analytics.** Monthly distribution, busiest month/day, favorite weekday, deterministic earliest tie handling, all-zero and partial coverage semantics. No fake rankings, time coded or annual follower/star growth.
+- [ ] **P02-09 — Recap builder.** Implement GitHub provider adapter and `build-scenes.ts`; return normalized public profile, period, metrics, series, scenes, coverage, warnings and generated time. Include zero-activity, pre-account and partial stories; skip unavailable optional scenes. Validate shared recap schema before returning.
+- [ ] **P02-10 — Shared orchestration.** Registry lookup and `generate-recap` service with injected provider; route/page consumers call same service directly. Server/client boundaries enforced; unsupported provider returns typed error, not fake data.
+- [ ] **P02-11 — Error contracts.** Map invalid input 400, missing/disabled 404, known access denial 403, throttling 429, upstream malformed/failure 502, temporary 503, timeout 504; structured safe code/message/retryable/requestId and Retry-After where available. Partial usable results 200 with warnings.
+- [ ] **P02-12 — Cache service.** Redis-compatible production store; memory adapter for local/tests only. Versioned key `wrapped:v1:{algorithmVersion}:{platform}:{normalizedUsername}:{year}:public`. Suggested current TTL 3600s, historical 86400s, negative 300s; configurable. Cache sanitized recap, not raw payloads or secrets. Define purge path and stale disclosure.
+- [ ] **P02-13 — Concurrency and quota.** Coalesce identical requests, bound distributed locks, safe unlock, jitter/bounded retries for transient failures, respect rate reset and retry headers. Configure per-client and global generation limits; trusted client identity; no blind retry of invalid input or exhausted quota.
+- [ ] **P02-14 — API route.** `GET /api/v1/wrapped/[platform]/[username]/[year]` calls shared service, validates parameters, safe cache/HTTP headers, typed errors and public-safe response. No API credential in client response. Keep SSR paths subject to same limits.
+- [ ] **P02-15 — Observability.** Redacted structured logs, correlation ID, duration, cache hit/miss, provider cost/status, error class. No tokens, raw upstream payloads, private IDs or unnecessary personal data.
+- [ ] **P02-16 — Unit and integration fixtures.** Mock successful/null/partial GraphQL, errors, malformed payloads, timeout, 429, quota, cache failure/concurrency and date scenarios; document metric methodology and current API limitations.
+
+**Optional P1 (separate enrichment request; cannot block core):**
+- [ ] **P02-O1 — Repository spotlight.** Bound sampled `commitContributionsByRepository`; filter public only; label sample and incomplete coverage.
+- [ ] **P02-O2 — Language spotlight.** Weighted primary-language proxy of sampled public repositories; explicitly not lines or coding time.
+- [ ] **P02-O3 — Coding identity.** Deterministic, positive, versioned playful labels; not skill evaluation or AI inference; omit when not justified.
+
+### 5.2 Verification / acceptance
+
+- [ ] **V02-01** Username and URL rejection tests, unsupported years, UTC boundaries, leap day, pre-account year and current-year cutoff pass.
+- [ ] **V02-02** Explicit zero vs missing dates, duplicates, tie-breaking, partial streak/consistency and calendar discrepancies pass golden fixture tests.
+- [ ] **V02-03** API success/error contract, schema validation, retry/timeout/429 and optional failure paths pass; no synthetic successful zero on failure.
+- [ ] **V02-04** Cache TTL, stale labeling, negative cache, concurrent misses, rate limits and store unavailable behavior verified.
+- [ ] **V02-05** Public response/log inspection confirms no secrets or private identifiers/repo names. Cache keys and endpoint allowlists tested.
+- [ ] **V02-06** Real GitHub smoke query with approved credential verifies actual API behavior before phase completion; record selected public account/year and redacted results. If unavailable, keep blocked rather than claiming integration verified.
+- [ ] **V02-07** Lint, typecheck, build and applicable tests pass. Core recap is serializable and independent of UI.
+
+**Commit suggestions:** `feat(github): add server GraphQL client`; `feat(github): normalize annual calendar`; `feat(github): derive contribution metrics`; `feat(wrapped): add cached recap endpoint`; `test(github): verify data edge cases`.
+
+### 5.3 Phase 02 gate
+
+- [ ] Implementation and verification complete; optional work resolved.
+- [ ] Tracker updated; branch pushed; PR raised to `main`.
+- [ ] Human approval received; checks green; conversations resolved.
+- [ ] PR merged; merged main verified; closeout recorded.
+- [ ] Owner explicitly authorizes Phase 03.
+
+**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+
+---
+## 6. Phase 03 — Wrapped User Experience & Story Player
+
+**Branch:** `phase/03-wrapped-experience`  
+**Dependencies:** Phase 02 completed and Phase 03 explicitly authorized  
+**Scope:** SRS §§3, 4.4, 5–6, 8, 10–11; FR-001–008, FR-012–014 (UI); NFR-01/02/05/08/10  
+**Goal:** Deliver a complete responsive journey from the landing page to an animated GitHub recap.
+
+### 6.1 Tasks
+
+- [ ] **P03-01 — Landing.** Build header, centered headline, product explanation, CTA, platform cards, labeled sample story, FAQ and footer. Only GitHub is enabled; upcoming platforms are clearly marked unavailable. Use shadcn and approved primitives exclusively.
+- [ ] **P03-02 — Platform route.** Create dynamic `[platform]` landing route and resolve client-safe registry metadata. Preserve static legal routes. Handle unsupported/disabled platforms with appropriate accessible coming-soon or 404 state, no upstream fetch.
+- [ ] **P03-03 — Profile form.** shadcn Field/Input/Select/Button with RHF and Zod. Accept username or GitHub profile URL, choose supported year defaulting to UTC current year, validate client-side, display errors and privacy note. Server remains authoritative.
+- [ ] **P03-04 — Generation navigation.** Navigate to canonical story URL after valid submit, prevent duplicate submission, support direct visits and refresh. Canonical case normalization, noindex metadata and accurate route status. No client-side secret or redundant server HTTP loopback.
+- [ ] **P03-05 — Loading and failure.** Implement route `loading.tsx`, `error.tsx`, structured error presentation, retry/back and focus management. Use skeleton/indeterminate progress rather than fake percentages; distinguish invalid, not found, access, quota, timeout and upstream failures.
+- [ ] **P03-06 — Generic story renderer.** Resolve scene discriminated union via shared renderers; generic hero, metric, message, chart, heatmap, breakdown and summary types. Scene payload references metrics/series, not JSX. No GitHub imports in story-player core.
+- [ ] **P03-07 — Player state and lifecycle.** Implement `use-story-player` with active scene, progress, explicit start, pause/resume, previous/next, replay, end-state and exit. Clamp indices; cleanup timers; reset per scene only; no duplicate timers or browser history pollution.
+- [ ] **P03-08 — Playback interactions.** Segmented progress, clickable previous/next, pause/play, replay, keyboard arrows/space when not editing, touch swipe without blocking vertical scrolling. Pause on hidden tab and open dialogs; respect manual pause; do not autoplay unexpectedly.
+- [ ] **P03-09 — Scene motion.** Shared Framer Motion variants, 250–450ms transitions, 50–90ms stagger, counters ≤1.2s, 6–8s suggested autoplay after Start. Reduced-motion mode renders final values and disables autoplay by default. Essential information never depends on animation.
+- [ ] **P03-10 — Welcome and impact scenes.** Avatar, username, year, UTC period coverage and explicit Start; annual contribution count with honest label and animated/static fallback. Handle long/unusual display names.
+- [ ] **P03-11 — Heatmap.** Shared accessible heatmap primitive; dates and intensity levels, legend, unknown/future distinction, tooltip/focus support and text alternative. No raw JSX in feature components; accessible scroll if necessary.
+- [ ] **P03-12 — Consistency and streak scenes.** Active days, eligible period, coverage-aware consistency, longest streak and span. Incomplete data must not appear as exact annual achievement.
+- [ ] **P03-13 — Peak and collaboration scenes.** shadcn Chart monthly distribution with accessible table/text alternative; busiest month/day, commits, PRs opened, issues and reviews; no misleading graph scale or unsupported metrics.
+- [ ] **P03-14 — Finale.** Compact recap preview, replay, accessible navigation to summary (fully implemented in Phase 04). Do not expose nonfunctional share/export buttons as available features; coordinate temporary phase-only UI with reviewer.
+- [ ] **P03-15 — Empty and partial flows.** Zero-activity welcome/message/finale; pre-account year message and alternate year action; partial core warnings and omitted unavailable scenes. Distinguish demo data from actual results everywhere.
+- [ ] **P03-16 — Responsive tactile presentation.** Immersive 9:16-friendly canvas, visible progress/controls, readable typography, mobile-first breakpoints, short/landscape viewport handling, no cropped essential content. Use semantic tokens, dual shadows, Lucide icons, tooltip labels and shadcn controls.
+- [ ] **P03-17 — Accessibility.** Semantic headings/landmarks, focus-visible controls, keyboard order, screen-reader labels and meaningful status announcements. Avoid announcing every animation frame; maintain accessible static text.
+- [ ] **P03-18 — Performance.** Server-first page composition, scoped client state, lazy heavy charts, no fetching same recap for every scene, no loading all animated scenes upfront. Remote avatars use trusted allowlist and fallback.
+- [ ] **P03-19 — Tests and documentation.** Player timer tests, pause semantics, reduced motion, renderer contract, validation, route and error flow tests; document scene extension pattern and screenshots for review.
+
+**Optional P1:**
+- [ ] **P03-O1 — Repository, language and identity scenes.** Only if corresponding P02 optional analytics are approved and implemented; render coverage labels and omit missing data. Use generic renderers where possible.
+- [ ] **P03-O2 — Theme toggle integration.** Only if P01 dark mode approved and implemented; verify all scenes in both themes.
+
+### 6.2 Verification / acceptance
+
+- [ ] **V03-01** Home → GitHub form → canonical story → complete playback/replay works with deterministic fixtures and opt-in public smoke data.
+- [ ] **V03-02** Direct URL, refresh, invalid username/year, missing account, disabled platform, upstream failure and retry work without a broken or false success state.
+- [ ] **V03-03** Player timer cleanup, hidden tab, keyboard, swipe, dialog pause and reduced-motion tests pass. No unexpected autoplay on reduced-motion preference.
+- [ ] **V03-04** Zero, partial, full, long name and current-year scenarios visually verified; future dates excluded and unknown data clearly distinguishable.
+- [ ] **V03-05** Responsive screenshots at 320/360/768/1440px plus short landscape; no overflow or clipped controls, except accessible intentional chart scrolling.
+- [ ] **V03-06** axe and manual keyboard/focus checks pass; text alternatives for charts and heatmap available.
+- [ ] **V03-07** Story renderer accepts fake provider recap without GitHub-specific changes; lint, typecheck, build and applicable suites pass.
+
+**Commit suggestions:** `feat(landing): add platform selection`; `feat(wrapped): add profile generation flow`; `feat(story): implement playback state`; `feat(story): render annual recap scenes`; `test(story): cover accessibility and playback`.
+
+### 6.3 Phase 03 gate
+
+- [ ] Implementation and verification complete; optional work resolved.
+- [ ] Tracker updated; screenshots attached; branch pushed; PR raised to `main`.
+- [ ] Human approval received; checks green; conversations resolved.
+- [ ] PR merged; merged main verified; closeout recorded.
+- [ ] Owner explicitly authorizes Phase 04.
+
+**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+
+---
+
+## 7. Phase 04 — Summary, Sharing & PNG Export
+
+**Branch:** `phase/04-sharing-export`  
+**Dependencies:** Phase 03 completed and Phase 04 explicitly authorized  
+**Scope:** SRS §§3, 7, 8.4, 10–11; FR-009–011; NFR-01/02/07/08/09/10  
+**Goal:** Make the recap independently accessible, reproducibly shareable and downloadable.
+
+### 7.1 Tasks
+
+- [ ] **P04-01 — Summary route.** Implement `/[platform]/[username]/[year]/summary` using same sanitized recap service, metadata, loading/error states, noindex and canonical URLs. No separate calculation path or inconsistent data.
+- [ ] **P04-02 — Summary UI.** Profile header, year/coverage/generation timestamp, responsive metric cards, monthly chart, heatmap, methodology, warnings, replay and share/download controls. Text-based fallback works with reduced motion and without story autoplay.
+- [ ] **P04-03 — Shared actions.** Implement copy-link with actual clipboard feedback and failure fallback, native share capability detection, accessible dialog/dropdown if necessary, canceled-share handling and replay/navigation. Use shadcn Button, Tooltip, Sonner and other sanctioned components.
+- [ ] **P04-04 — Canonical links.** Share only normalized public recap URL built from trusted `APP_URL`; direct link and casing redirects work. Explain live URL may update over time, especially current year; no claim of permanent immutable snapshot.
+- [ ] **P04-05 — Static image template.** Dedicated server-only ImageResponse renderer with 1080×1080 square PNG, brand tokens, safe profile identity, key metrics, year/coverage and timestamp/attribution where applicable. Static markup isolated per SRS exception; do not screenshot arbitrary DOM or attempt to execute Framer Motion in ImageResponse.
+- [ ] **P04-06 — Export endpoint.** `GET /api/v1/export/[platform]/[username]/[year]?format=png&size=square`; allowlist format/size, validate input, consume same recap service, apply export budget (initial 5/minute configurable), safe content type/disposition and bounded render resources. No arbitrary remote image fetch or private metadata.
+- [ ] **P04-07 — Download UX.** Accessible action, real loading and success/error feedback, sanitized filename, retry and no duplicate generation. Handle unsupported native share and failed export without losing recap.
+- [ ] **P04-08 — Export edge cases.** Long usernames, non-ASCII names, unavailable avatar, large numbers, no activity, partial/unknown metrics, current-year cutoff. Font loading and fallback controlled; image text readable, no clipping or fabricated values.
+- [ ] **P04-09 — About/methodology.** Explain recognized GitHub contributions, UTC boundaries, public scope, missing-data policy, optional sampling and metric definitions. Attribute provider without implying affiliation.
+- [ ] **P04-10 — Privacy and terms.** Document actual collection, cache TTL/retention, public visibility, removal/contact process and acceptable use. Owner reviews wording/contact details; do not invent policy commitments, contact address or consent claims. No visitor login or private publishing in MVP.
+- [ ] **P04-11 — End-to-end sharing integration.** Activate final story share/download/summary controls, verify output from live URL and summary consistently uses same metric definitions. Ensure optional features have truthful states.
+- [ ] **P04-12 — Tests and docs.** Export validation, MIME/dimensions, rate limit/error paths, no private fields, share fallback, canonical URLs and download flows. Record sample PNGs and summary screenshots in PR evidence.
+
+**Optional P1:**
+- [ ] **P04-O1 — Portrait export.** 1080×1920 PNG with separately tested template and allowed size; omit if not approved. Video export is P2, not part of this phase.
+
+### 7.2 Verification / acceptance
+
+- [ ] **V04-01** Story and summary expose consistent metrics, period, coverage and warnings; direct URL and replay work.
+- [ ] **V04-02** Copy/native share (where supported) and fallback tested; cancellation or denied permissions do not falsely report success.
+- [ ] **V04-03** Actual PNG response has valid signature, `image/png`, correct 1080×1080 dimensions and safe filename; visual check for edge cases.
+- [ ] **V04-04** Malformed export parameters, rate limit, upstream failure and unsafe avatar input fail safely; no secrets/private repo names in PNG or API response.
+- [ ] **V04-05** Privacy/terms/methodology reviewed for factual alignment with implementation; noindex and public link caveat confirmed.
+- [ ] **V04-06** Mobile, keyboard, reduced-motion and accessibility checks pass; full applicable test suite green.
+
+**Commit suggestions:** `feat(sharing): add static recap summary`; `feat(sharing): support canonical links and native sharing`; `feat(export): render branded PNG`; `docs(privacy): disclose data coverage and retention`; `test(export): validate image outputs`.
+
+### 7.3 Phase 04 gate
+
+- [ ] Implementation and verification complete; optional work resolved.
+- [ ] Tracker updated; PNG samples/screenshots attached; branch pushed; PR raised to `main`.
+- [ ] Human approval received; checks green; conversations resolved.
+- [ ] PR merged; merged main verified; closeout recorded.
+- [ ] Owner explicitly authorizes Phase 05.
+
+**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: —
+
+---
+
+## 8. Phase 05 — Quality, Security & Production Readiness
+
+**Branch:** `phase/05-production-readiness`  
+**Dependencies:** Phase 04 completed and Phase 05 explicitly authorized  
+**Scope:** All P0 FRs; SRS §§7, 10–11; NFR-01 through NFR-10  
+**Goal:** Prove the MVP is safe, accessible, reliable and deployable before public release.
+
+### 8.1 Tasks
+
+- [ ] **P05-01 — Requirements audit.** Map every P0 FR/NFR to implementation and passing test/manual evidence. Resolve blockers, stale placeholders, broken paths and fake data. Owner confirms scope and approved P1 deferrals.
+- [ ] **P05-02 — Architecture and UI audit.** Verify thin routes, feature boundaries, registry extensibility, server-only modules, no raw feature JSX, no hardcoded feature color values, no unapproved component libraries or motion patterns. Test adapter proves platform neutrality.
+- [ ] **P05-03 — Credential/data security.** Audit least-privilege GitHub token, environment validation, secret scanning, server-only bundles, safe logging and response schemas. No private activity or repository details. Rotate/revoke any exposed credentials through authorized owner process.
+- [ ] **P05-04 — Request hardening.** Validate parameters, fixed upstream endpoints, avatar allowlist/redirect behavior, response size and timeout budgets, cache poisoning/SSRF/injection prevention. Configure production HTTPS and CSP/security headers compatible with the app; verify headers.
+- [ ] **P05-05 — Cache and abuse controls.** Verify shared Redis configured in production, bounded retries/locks, cache invalidation/removal, stale behavior, per-client/global budgets across API and SSR paths. Test concurrent traffic and quota exhaustion; fail safely on dependency outage.
+- [ ] **P05-06 — Dependency audit.** Inspect lockfile and security scan results; fix high-severity issues or block release pending remediation. Do not run unsafe automatic major-version upgrades. Record any accepted lower-severity risks with owner approval.
+- [ ] **P05-07 — Full unit/integration suite.** Cover parser, year/leap/cutoff, date gaps/ties, analytics, provider registry, upstream errors, cache concurrency, rate limits, export contracts and redaction. No network dependence for regular CI.
+- [ ] **P05-08 — Full E2E suite.** Landing → generation → story → summary → copy/download, direct/reload, invalid/missing/zero/partial/pre-account, disabled providers, retry/timeout, responsive and reduced motion; run controlled fixtures in CI.
+- [ ] **P05-09 — Accessibility audit.** WCAG 2.2 AA target, axe scan and manual keyboard/screen reader review. Check normal text contrast ≥4.5:1, large text ≥3:1, essential graphics/focus ≥3:1 where applicable. Test chart alternatives, focus recovery, dialogs, animation controls and no motion dependency.
+- [ ] **P05-10 — Browser/device matrix.** Chrome, Edge, Firefox, Safari desktop/mobile; 320px minimum overflow check, 360px mobile target, tablet/desktop, short landscape, zoom and touch. Record unavailable physical/browser coverage as a blocker or explicitly approved limitation, not a pass.
+- [ ] **P05-11 — Performance measurement.** Define deployment region, representative load, test environment and dataset; measure landing LCP/INP/CLS proxies and cache-hit/cold API p95. Optimize heavy bundles, lazy charts, duplicate requests and font loading. Targets: field p75 LCP ≤2.5s, INP ≤200ms, CLS ≤0.1; cache-hit p95 ≤500ms, cold-core p95 ≤5s under stated normal load; bounded ~12s request deadline. Pre-release lab measurements are not field p75; collect actual field evidence post-launch when sufficient traffic exists.
+- [ ] **P05-12 — Observability and operations.** Verify correlation IDs, provider duration/cost, cache hit/miss, errors and redaction. Document quota/dependency outage runbook, cache purge, credential rotation and rollback procedure. Configure monitoring with owner-approved tooling and access.
+- [ ] **P05-13 — SEO and metadata.** Landing metadata and canonical URL, accurate titles/descriptions, social preview, noindex individual recaps, sitemap only intended indexable public pages, robots behavior and accessible 404. Do not expose usernames in public sitemap.
+- [ ] **P05-14 — Staging deployment.** Configure approved Next.js host and preview/staging environment, separate least-privilege credentials, Redis, APP_URL and limits. Keep production secrets out of untrusted PR previews. Validate build/runtime and provider API from staging.
+- [ ] **P05-15 — Real-provider smoke tests.** Approved public accounts/years: ordinary active, low/no activity, current-year and past leap year where appropriate; verify visible calendar/category definitions and honest partial results. Redact evidence and document API limitations. No actual private test data.
+- [ ] **P05-16 — Release documentation.** Final README, setup/env/scripts, architecture, provider onboarding, metric definitions, privacy and cache removal procedure, known issues, test matrix, deployment/rollback instructions and release notes. Confirm owner-provided contact and hosting details.
+- [ ] **P05-17 — Staging UAT.** Human reviews preview, visual palette/tactile style, responsive screenshots, story content and export. Resolve change requests; no high-severity issues or unverified mandatory items.
+
+### 8.2 Verification / acceptance
+
+- [ ] **V05-01** Every P0 functional requirement has evidence, and all mandatory phase checklists completed or formally reconciled via approved SRS change.
+- [ ] **V05-02** Clean install, lint, typecheck, unit, integration, build and E2E pass on tested PR SHA; required CI checks pass on latest reviewed changes.
+- [ ] **V05-03** No unresolved high-severity security findings; public-safety review, production env/scopes and rate-limit/cache behavior verified.
+- [ ] **V05-04** Accessibility and cross-browser/device evidence reviewed; no unresolved release-blocking defects.
+- [ ] **V05-05** Performance measurements documented honestly, targets met in defined test conditions or owner-approved documented exception/SRS revision; field measurements identified as post-launch follow-up.
+- [ ] **V05-06** Staging smoke and real GitHub integration pass; staging and rollback procedures verified. Human UAT sign-off recorded.
+- [ ] **V05-07** All P1/P2 deferrals recorded, legal disclosures and removal contact approved, release artifacts ready.
+
+**Commit suggestions:** `fix(security): harden upstream and export requests`; `test(e2e): cover full recap journey`; `perf(story): reduce initial client bundle`; `ci(release): validate production build`; `docs(release): add deployment and rollback runbook`.
+
+### 8.3 Phase 05 gate and MVP release
+
+- [ ] Implementation and verification complete; staging UAT approved.
+- [ ] Tracker updated; PR raised to `main` with release evidence and known limitations.
+- [ ] Human approval received; checks green; conversations resolved.
+- [ ] PR merged; merged main verified; closeout recorded.
+- [ ] **Owner explicitly authorizes public production deployment** (phase approval is not automatic release authorization).
+- [ ] Authorized production deployment of reviewed merged SHA completed; live URL and deployment ID recorded.
+- [ ] Production smoke tests: landing, real public generation, summary, PNG, cache/rate limits, health/logs and correct environment verified; record any rollback.
+- [ ] MVP release recorded; tag/release notes published only with owner authorization (proposed `v1.0.0`, or use agreed version).
+- [ ] Owner explicitly authorizes Phase 06A, or project stops at MVP.
+
+**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Staging URL: — · Production URL/deployment SHA: — · Release authorization: — · Blockers/deferrals: — · Next authorization: —
+
+---
+
+## 9. Phase 06 — Future Platform Expansion (Post-MVP)
+
+No future platform is assumed to support public username lookup or full-year data. Do not implement any live provider until official access, terms, history, cost and authorization are verified and a separate owner-approved provider spec exists. The following is a reusable gated process, not a commitment to launch every platform.
+
+### 9.1 Phase 06A — Provider feasibility
+
+**Branch:** `phase/06a-provider-feasibility`  
+**Dependencies:** MVP production verified and separate owner authorization  
+**Scope:** SRS §9 and FR-013/016 future capability design
+
+- [ ] **P06A-01** Choose exactly one next provider with owner (LeetCode, LinkedIn, X or Instagram).
+- [ ] **P06A-02** Verify official supported APIs, annual historical coverage, rate limits, access tier/pricing, terms, retention and redistribution restrictions using dated source links.
+- [ ] **P06A-03** Define acquisition mode: public lookup, authorized OAuth, approved user archive import, or unsupported. Do not use scraping or unofficial endpoints without an explicit compliant design and owner approval.
+- [ ] **P06A-04** Document supported metrics, definitions, coverage gaps and impossible claims. Verify sample data with approved credentials/consent only.
+- [ ] **P06A-05** Draft provider-specific requirements and test fixtures; design consent, least scopes, token encryption/revocation, private cache namespace, explicit sharing confirmation and removal if authorized data is needed. For import, define schema, file-size limits, consent and retention/local-processing policy.
+- [ ] **P06A-06** Assess core contract changes, public/private security boundary, migration, cost and performance. Avoid speculative changes to existing GitHub modules.
+- [ ] **V06A-01** Owner reviews go/no-go decision with evidence, scope, API costs and data risks. A no-go is a valid feasibility outcome; no implementation follows it.
+- [ ] **V06A-02** Docs-only PR raised, manually approved and merged; closeout recorded.
+- [ ] Owner authorizes exactly one provider implementation phase if decision is go.
+
+**Evidence / notes:** Selected provider: — · Access mode: — · Sources/date: — · Go/no-go: — · PR/reviewer/merge: — · Blockers: — · Authorization: —
+
+### 9.2 Phase 06B+ — Provider implementation template
+
+**Branch:** `phase/06b-<provider>` for first approved provider, `phase/06c-<provider>` for subsequent provider, etc.  
+**Dependencies:** Approved feasibility review for this provider and prior phase completed  
+**Rule:** Copy this checklist with a unique phase ID for each provider; do not bundle multiple integrations. If later provider feasibility has not been reviewed, conduct a new separately gated feasibility phase first.
+
+- [ ] **P06B-01** Create provider-specific folder `features/<provider>` with API/domain/analytics/server/scenes/tests; no cross-provider imports.
+- [ ] **P06B-02** Implement approved input parser, access mechanism, provider client and response schemas; server-only credentials; documented quota/consent limits.
+- [ ] **P06B-03** Normalize historical coverage and implement versioned pure metric functions; distinguish null/zero/partial data; provider-specific fixture tests.
+- [ ] **P06B-04** Implement `WrappedProvider` adapter and map data to generic recap/scene contracts; register disabled-by-default metadata and server adapter.
+- [ ] **P06B-05** Implement required approved auth/import controls only if included in provider-specific spec; separate security review for private data before any sharing/export. Public and private caches never mix.
+- [ ] **P06B-06** Provider landing/form/error states, recap story, summary and export with tactile shadcn UI; reuse player and shared components. No rewrite of GitHub engine.
+- [ ] **P06B-07** Configure provider-specific quotas/cache/retention and disclosures; safe logs, schema validation, error mapping and removal controls.
+- [ ] **P06B-08** Add unit/integration/E2E, real approved API smoke, privacy tests and GitHub regression tests; provider-neutral architecture maintained.
+- [ ] **P06B-09** Obtain security/UAT approval; enable provider only when acceptance criteria are satisfied and owner explicitly approves availability.
+- [ ] **V06B-01** Approved provider-specific SRS mapped to verification, existing GitHub flow passes unchanged, no unsupported metrics or unauthorized access.
+- [ ] **V06B-02** Phase PR raised, CI green, human approval, conversations resolved, merged main and closeout verified.
+- [ ] Owner separately authorizes deployment and next provider feasibility/phase; otherwise stop.
+
+**Evidence / notes:** Phase ID: — · Provider: — · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers: — · Next authorization: —
+
+### 9.3 Explicit future backlog (P2, not active tasks)
+
+| Idea | Prerequisite | Status |
+|---|---|---|
+| Owner-authenticated private GitHub recap | Dedicated consent/security spec, approved scopes | Deferred |
+| Immutable published snapshots | Storage, explicit publishing, removal/retention design | Deferred |
+| Video export | Rendering architecture, cost and licensing review | Deferred |
+| Combined multi-platform wrapped | At least two verified providers; consent and comparable metric model | Deferred |
+| User account dashboard | Auth/storage/privacy requirements | Deferred |
+| Prior-year comparison | Reliable comparable historical coverage and versioned metrics | Deferred |
+
+---
+
+## 10. Requirement traceability matrix
+
+Maintain links to actual code/tests/PRs in the Evidence column during implementation. Planned phase coverage below is not proof of completion.
+
+| SRS requirement | Planned implementation / verification | Evidence |
+|---|---|---|
+| FR-001 landing / platform selection | P03-01/02, V03-01 | — |
+| FR-002 username / canonical URL | P02-01, P03-03/04, V02-01 | — |
+| FR-003 validation | P02-01/02, P03-03, V03-02 | — |
+| FR-004 UTC default / supported years | P02-02, P03-03, V02-01 | — |
+| FR-005 generation / loading / retry | P02-10/14, P03-04/05, V03-01/02 | — |
+| FR-006 distinct errors | P02-11, P03-05, V02-03 | — |
+| FR-007 deterministic metrics / scenes | P02-05–09, V02-02/07 | — |
+| FR-008 story controls | P03-06–09, V03-03 | — |
+| FR-009 summary / methodology | P04-01/02/09, V04-01/05 | — |
+| FR-010 share / copy | P04-03/04, V04-02 | — |
+| FR-011 PNG export | P04-05–08, V04-03/04 | — |
+| FR-012 zero / partial | P02-05/09, P03-15, V03-04 | — |
+| FR-013 provider contract / registry | P01-05/12/13, P02-10, V03-07 | — |
+| FR-014 reduced motion | P01-10, P03-08/09/17, V03-03/06 | — |
+| FR-015 optional enrichment (P1) | P02-O1/O2, P03-O1 if approved | — |
+| FR-016 private mode (P2) | Future dedicated owner-approved phase | — |
+| NFR-01 responsive | V01-05, V03-05, P05-10 | — |
+| NFR-02 accessibility | V03-06, V04-06, P05-09 | — |
+| NFR-03 Web Vitals | P05-11, V05-05 | — |
+| NFR-04 API latency / deadlines | P02-03/12/13, P05-11 | — |
+| NFR-05 performance | P03-18, P05-11 | — |
+| NFR-06 deterministic / typed | P01-12, P02-05–09, V02-07 | — |
+| NFR-07 redacted logs | P02-15, P05-12 | — |
+| NFR-08 browser support / fallbacks | P04-03/07, P05-10 | — |
+| NFR-09 safe failure | P02-11/13/16, P05-05 | — |
+| NFR-10 architecture/UI enforcement | P01-05/09, V03-07, P05-02 | — |
+
+---
+
+## 11. Global definition of done (DoD)
+
+Apply this checklist to **every phase PR**, not just release. Copy into the PR body and mark only verified items.
+
+- [ ] Phase requirements implemented and acceptance criteria satisfied.
+- [ ] No unrelated future-phase functionality, dummy production data or undocumented deviations.
+- [ ] Feature-first architecture, provider isolation and server/client boundaries preserved.
+- [ ] Strict shadcn UI policy, semantic tokens, tactile shadows and Lucide/Framer Motion conventions preserved.
+- [ ] Responsive/accessibility checks performed for changed UI; N/A reason documented for non-UI changes.
+- [ ] Runtime input/schema validation and safe errors for changed boundaries.
+- [ ] No secrets, private identifiers, unsafe logs, arbitrary endpoints or fabricated analytics.
+- [ ] Tests added/updated for behavior and edge cases; existing regressions checked.
+- [ ] Applicable lint, typecheck, build and tests passed on latest reviewed SHA; evidence recorded.
+- [ ] Docs, task checklist and scope/decision log updated.
+- [ ] Incremental conventional commits; clean diff; branch pushed; one review-ready phase PR.
+- [ ] Human approval, required checks and resolved conversations verified.
+- [ ] Authorized merge into `main`; post-merge smoke/checks confirmed and closure recorded.
+- [ ] Next-phase authorization explicitly received before creating its branch or code.
+
+## 12. Progress evidence templates
+
+### 12.1 Phase activity log (append entries)
+
+| Date/time (timezone) | Phase/task | Action / result | Commit SHA / PR / evidence | Author |
+|---|---|---|---|---|
+| — | — | Tracker initialized; no code verification claimed | — | — |
+
+### 12.2 Validation log (one row per command or check)
+
+| Phase | Commit SHA | Command / check | Result (PASS / FAIL / BLOCKED / N/A) | Evidence / notes |
+|---|---|---|---|---|
+| — | — | — | — | — |
+
+Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
+
+### 12.3 Blockers and defects
+
+| ID | Phase/task | Severity | Description | Owner | Next action | Status |
+|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | — |
+
+Severity: critical/high = release blocker; medium/low assessed by owner. An unavailable mandatory API credential or absent human approval is a blocker, not a completed task.
+
+### 12.4 Decisions and scope changes
+
+| ID | Date | Decision / reason | Affected SRS / task IDs | Approved by | Evidence |
+|---|---|---|---|---|---|
+| D-001 | — | Proposed one phase branch, one implementation PR, mandatory manual approval + post-merge verification; squash merge preferred | Workflow | Pending owner adoption | This tracker |
+| D-002 | — | Proposed npm scripts and branch protection policy; adapt to existing repo | P01-01/02/15 | Pending | — |
+| D-003 | — | Proposed docs location and closeout PR approach | Workflow | Pending | — |
+
+Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
+
+### 12.5 Phase closeout record (copy for each phase)
+
+```markdown
+### Phase NN closeout
+- Phase and branch:
+- Base SHA:
+- Implementation PR URL:
+- Last reviewed/tested SHA:
+- Mandatory tasks verified / total:
+- Optional tasks implemented / deferred (decision IDs):
+- CI and manual verification evidence:
+- Human reviewer / approval evidence:
+- Merge author / merged SHA / date:
+- Post-merge verification evidence:
+- Known limitations / unresolved non-blocking items:
+- Closeout recorded by:
+- Next phase authorization (explicit owner message/date):
+```
+
+---
+
+## 13. Coding-agent execution contract
+
+Read this document and `profile-wrapped-srs.md` before modifying the repository. Treat the current phase as the maximum allowed scope, not a suggestion. Use repository evidence to determine actual state, not prefilled checkboxes alone.
+
+At the start of every implementation session:
+
+1. Inspect Git status, remote, current branch, recent commits, tracker and previous PR metadata. Do not assume tasks or approvals exist merely because this file lists them.
+2. Identify the first incomplete authorized phase. If waiting for review/merge/authorization, stop and report what is needed; do not start implementation.
+3. Confirm working tree is safe and branch is correct. If necessary create the authorized phase branch from updated `main` only after all gates are verified.
+4. Plan within that phase, implement small coherent task groups, run applicable checks and commit incrementally. Mark a task checked only with real evidence; keep progress and blockers current.
+5. Complete phase acceptance checks, push branch and open or prepare the single review-ready PR. Stop after requesting review; do not approve own work, self-merge, start the next phase, or continue in the background.
+6. If review requests changes, resume same branch only. After verified approval and authorized merge, record closeout and ask for explicit next-phase approval; do not interpret general instructions to build the product as authorization to bypass phase gates.
+
+Suggested end-of-session report:
+
+```text
+Phase: NN — title
+State: IN_PROGRESS / BLOCKED / READY_FOR_REVIEW / IN_REVIEW / ...
+Branch:
+Verified mandatory tasks: X/Y
+Newly completed task IDs:
+Commits:
+Validation results and evidence:
+PR URL (or exact reason not created):
+Blockers / decisions / deferred work:
+Next action required from owner:
+Next phase: BLOCKED until approval + merge + verification + authorization.
+```
+
+**Final rule: finish the authorized phase, raise its PR, and stop. Human review is mandatory before the next phase.**
