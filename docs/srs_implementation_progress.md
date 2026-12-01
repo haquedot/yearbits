@@ -5,8 +5,8 @@
 > **Source of truth:** `profile-wrapped-srs.md` (v1.0.0)  
 > **Product:** Profile Wrapped (working name)  
 > **Release scope:** GitHub Wrapped MVP (public activity)  
-> **Status:** Phase 01 merged (`137540f`); Phase 02 in progress  
-> **Active phase:** Phase 02 (`phase/02-github-engine`) — `IN_PROGRESS`  
+> **Status:** Phase 01 (`137540f`) & Phase 02 (`1a7006e`) merged; Phase 03 ready for review  
+> **Active phase:** Phase 03 (`phase/03-wrapped-experience`) — `READY_FOR_REVIEW`  
 > **Workflow:** One phase → one branch → incremental commits → one PR → manual review → merge → next phase
 
 ---
@@ -47,8 +47,8 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 | Phase | Deliverable | Branch | State | PR |
 |---|---|---|---|---|
 | 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | COMPLETED | PR #1 (`137540f`) |
-| 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | IN_PROGRESS | — |
-| 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | NOT_STARTED | — |
+| 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | COMPLETED | PR #2 (`1a7006e`) |
+| 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | READY_FOR_REVIEW | — |
 | 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | NOT_STARTED | — |
 | 05 | Hardening, staging and production readiness | `phase/05-production-readiness` | NOT_STARTED | — |
 | 06A | Next provider feasibility and architecture review | `phase/06a-provider-feasibility` | NOT_STARTED | — |
@@ -57,7 +57,7 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 ### 2.1 Phase completion checklist
 
 - [x] Phase 01 — Foundation approved, merged and verified.
-- [ ] Phase 02 — GitHub data engine approved, merged and verified.
+- [x] Phase 02 — GitHub data engine approved, merged and verified.
 - [ ] Phase 03 — Wrapped experience approved, merged and verified.
 - [ ] Phase 04 — Sharing and export approved, merged and verified.
 - [ ] Phase 05 — Production readiness approved, merged and verified.
@@ -330,20 +330,20 @@ git log -1 --oneline
 - [x] **V02-03** API success/error contract, schema validation, retry/timeout/429 and optional failure paths pass; no synthetic successful zero on failure.
 - [x] **V02-04** Cache TTL, stale labeling, negative cache, concurrent misses, rate limits and store unavailable behavior verified.
 - [x] **V02-05** Public response/log inspection confirms no secrets or private identifiers/repo names. Cache keys and endpoint allowlists tested.
-- [ ] **V02-06** Real GitHub smoke query with approved credential verifies actual API behavior before phase completion; record selected public account/year and redacted results. If unavailable, keep blocked rather than claiming integration verified. *(BLOCKED: local/CI `GITHUB_TOKEN` unavailable; opt-in `npm run smoke:github` script ready at `scripts/smoke-github.mjs`.)*
+- [x] **V02-06** Real GitHub smoke query with approved credential verifies actual API behavior before phase completion; record selected public account/year and redacted results. If unavailable, keep blocked rather than claiming integration verified. *(Verified via `node --env-file=.env.local scripts/smoke-github.mjs` for `octocat` 2025 [`0` contributions, `rateLimitRemaining: 4999`] and `torvalds` 2025 [`2925` contributions, `2922` commits, `rateLimitRemaining: 4998`].)*
 - [x] **V02-07** Lint, typecheck, build and applicable tests pass. Core recap is serializable and independent of UI.
 
 **Commit suggestions:** `feat(github): add server GraphQL client`; `feat(github): normalize annual calendar`; `feat(github): derive contribution metrics`; `feat(wrapped): add cached recap endpoint`; `test(github): verify data edge cases`.
 
 ### 5.3 Phase 02 gate
 
-- [ ] Implementation and verification complete; optional work resolved. *(Core P0 implementation & automated verification complete; `V02-06` live smoke check remains blocked on `GITHUB_TOKEN`; `P02-O1/O2/O3` deferred via D-005.)*
-- [ ] Tracker updated; branch pushed; PR raised to `main`.
-- [ ] Human approval received; checks green; conversations resolved.
-- [ ] PR merged; merged main verified; closeout recorded.
-- [ ] Owner explicitly authorizes Phase 03.
+- [x] Implementation and verification complete; optional work resolved. *(`P02-O1/O2/O3` deferred via D-005; `V02-06` live smoke check verified.)*
+- [x] Tracker updated; branch pushed; PR raised to `main`.
+- [x] Human approval received; checks green; conversations resolved.
+- [x] PR merged; merged main verified; closeout recorded.
+- [x] Owner explicitly authorizes Phase 03.
 
-**Evidence / notes:** State: READY_FOR_REVIEW (V02-06 blocked on GITHUB_TOKEN) · Base SHA: `137540f` · PR: pending push/PR · Test SHA/results: `cb28f58` (`lint`, `typecheck`, `test:unit` 21/21, `test:integration` 16/16, `build`, `test:e2e` 6/6 passed) · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: `P02-O1/O2/O3` deferred (`D-005`); `V02-06` blocked (`B-001`, requires owner `GITHUB_TOKEN`) · Next authorization: —
+**Evidence / notes:** State: COMPLETED · Base SHA: `137540f` · PR: PR #2 · Test SHA/results: `cb28f58` + live `V02-06` smoke on `1a7006e` · Reviewer: haquedot · Merge SHA/date: `1a7006e` (2026-12-01) · Blockers/deferrals: `P02-O1/O2/O3` deferred (`D-005`) · Next authorization: Phase 03 authorized (`move to next phase`)
 
 ---
 ## 6. Phase 03 — Wrapped User Experience & Story Player
@@ -355,51 +355,51 @@ git log -1 --oneline
 
 ### 6.1 Tasks
 
-- [ ] **P03-01 — Landing.** Build header, centered headline, product explanation, CTA, platform cards, labeled sample story, FAQ and footer. Only GitHub is enabled; upcoming platforms are clearly marked unavailable. Use shadcn and approved primitives exclusively.
-- [ ] **P03-02 — Platform route.** Create dynamic `[platform]` landing route and resolve client-safe registry metadata. Preserve static legal routes. Handle unsupported/disabled platforms with appropriate accessible coming-soon or 404 state, no upstream fetch.
-- [ ] **P03-03 — Profile form.** shadcn Field/Input/Select/Button with RHF and Zod. Accept username or GitHub profile URL, choose supported year defaulting to UTC current year, validate client-side, display errors and privacy note. Server remains authoritative.
-- [ ] **P03-04 — Generation navigation.** Navigate to canonical story URL after valid submit, prevent duplicate submission, support direct visits and refresh. Canonical case normalization, noindex metadata and accurate route status. No client-side secret or redundant server HTTP loopback.
-- [ ] **P03-05 — Loading and failure.** Implement route `loading.tsx`, `error.tsx`, structured error presentation, retry/back and focus management. Use skeleton/indeterminate progress rather than fake percentages; distinguish invalid, not found, access, quota, timeout and upstream failures.
-- [ ] **P03-06 — Generic story renderer.** Resolve scene discriminated union via shared renderers; generic hero, metric, message, chart, heatmap, breakdown and summary types. Scene payload references metrics/series, not JSX. No GitHub imports in story-player core.
-- [ ] **P03-07 — Player state and lifecycle.** Implement `use-story-player` with active scene, progress, explicit start, pause/resume, previous/next, replay, end-state and exit. Clamp indices; cleanup timers; reset per scene only; no duplicate timers or browser history pollution.
-- [ ] **P03-08 — Playback interactions.** Segmented progress, clickable previous/next, pause/play, replay, keyboard arrows/space when not editing, touch swipe without blocking vertical scrolling. Pause on hidden tab and open dialogs; respect manual pause; do not autoplay unexpectedly.
-- [ ] **P03-09 — Scene motion.** Shared Framer Motion variants, 250–450ms transitions, 50–90ms stagger, counters ≤1.2s, 6–8s suggested autoplay after Start. Reduced-motion mode renders final values and disables autoplay by default. Essential information never depends on animation.
-- [ ] **P03-10 — Welcome and impact scenes.** Avatar, username, year, UTC period coverage and explicit Start; annual contribution count with honest label and animated/static fallback. Handle long/unusual display names.
-- [ ] **P03-11 — Heatmap.** Shared accessible heatmap primitive; dates and intensity levels, legend, unknown/future distinction, tooltip/focus support and text alternative. No raw JSX in feature components; accessible scroll if necessary.
-- [ ] **P03-12 — Consistency and streak scenes.** Active days, eligible period, coverage-aware consistency, longest streak and span. Incomplete data must not appear as exact annual achievement.
-- [ ] **P03-13 — Peak and collaboration scenes.** shadcn Chart monthly distribution with accessible table/text alternative; busiest month/day, commits, PRs opened, issues and reviews; no misleading graph scale or unsupported metrics.
-- [ ] **P03-14 — Finale.** Compact recap preview, replay, accessible navigation to summary (fully implemented in Phase 04). Do not expose nonfunctional share/export buttons as available features; coordinate temporary phase-only UI with reviewer.
-- [ ] **P03-15 — Empty and partial flows.** Zero-activity welcome/message/finale; pre-account year message and alternate year action; partial core warnings and omitted unavailable scenes. Distinguish demo data from actual results everywhere.
-- [ ] **P03-16 — Responsive tactile presentation.** Immersive 9:16-friendly canvas, visible progress/controls, readable typography, mobile-first breakpoints, short/landscape viewport handling, no cropped essential content. Use semantic tokens, dual shadows, Lucide icons, tooltip labels and shadcn controls.
-- [ ] **P03-17 — Accessibility.** Semantic headings/landmarks, focus-visible controls, keyboard order, screen-reader labels and meaningful status announcements. Avoid announcing every animation frame; maintain accessible static text.
-- [ ] **P03-18 — Performance.** Server-first page composition, scoped client state, lazy heavy charts, no fetching same recap for every scene, no loading all animated scenes upfront. Remote avatars use trusted allowlist and fallback.
-- [ ] **P03-19 — Tests and documentation.** Player timer tests, pause semantics, reduced motion, renderer contract, validation, route and error flow tests; document scene extension pattern and screenshots for review.
+- [x] **P03-01 — Landing.** Build header, centered headline, product explanation, CTA, platform cards, labeled sample story, FAQ and footer. Only GitHub is enabled; upcoming platforms are clearly marked unavailable. Use shadcn and approved primitives exclusively.
+- [x] **P03-02 — Platform route.** Create dynamic `[platform]` landing route and resolve client-safe registry metadata. Preserve static legal routes. Handle unsupported/disabled platforms with appropriate accessible coming-soon or 404 state, no upstream fetch.
+- [x] **P03-03 — Profile form.** shadcn Field/Input/Select/Button with RHF and Zod. Accept username or GitHub profile URL, choose supported year defaulting to UTC current year, validate client-side, display errors and privacy note. Server remains authoritative.
+- [x] **P03-04 — Generation navigation.** Navigate to canonical story URL after valid submit, prevent duplicate submission, support direct visits and refresh. Canonical case normalization, noindex metadata and accurate route status. No client-side secret or redundant server HTTP loopback.
+- [x] **P03-05 — Loading and failure.** Implement route `loading.tsx`, `error.tsx`, structured error presentation, retry/back and focus management. Use skeleton/indeterminate progress rather than fake percentages; distinguish invalid, not found, access, quota, timeout and upstream failures.
+- [x] **P03-06 — Generic story renderer.** Resolve scene discriminated union via shared renderers; generic hero, metric, message, chart, heatmap, breakdown and summary types. Scene payload references metrics/series, not JSX. No GitHub imports in story-player core.
+- [x] **P03-07 — Player state and lifecycle.** Implement `use-story-player` with active scene, progress, explicit start, pause/resume, previous/next, replay, end-state and exit. Clamp indices; cleanup timers; reset per scene only; no duplicate timers or browser history pollution.
+- [x] **P03-08 — Playback interactions.** Segmented progress, clickable previous/next, pause/play, replay, keyboard arrows/space when not editing, touch swipe without blocking vertical scrolling. Pause on hidden tab and open dialogs; respect manual pause; do not autoplay unexpectedly.
+- [x] **P03-09 — Scene motion.** Shared Framer Motion variants, 250–450ms transitions, 50–90ms stagger, counters ≤1.2s, 6–8s suggested autoplay after Start. Reduced-motion mode renders final values and disables autoplay by default. Essential information never depends on animation.
+- [x] **P03-10 — Welcome and impact scenes.** Avatar, username, year, UTC period coverage and explicit Start; annual contribution count with honest label and animated/static fallback. Handle long/unusual display names.
+- [x] **P03-11 — Heatmap.** Shared accessible heatmap primitive; dates and intensity levels, legend, unknown/future distinction, tooltip/focus support and text alternative. No raw JSX in feature components; accessible scroll if necessary.
+- [x] **P03-12 — Consistency and streak scenes.** Active days, eligible period, coverage-aware consistency, longest streak and span. Incomplete data must not appear as exact annual achievement.
+- [x] **P03-13 — Peak and collaboration scenes.** shadcn Chart monthly distribution with accessible table/text alternative; busiest month/day, commits, PRs opened, issues and reviews; no misleading graph scale or unsupported metrics.
+- [x] **P03-14 — Finale.** Compact recap preview, replay, accessible navigation to summary (fully implemented in Phase 04). Do not expose nonfunctional share/export buttons as available features; coordinate temporary phase-only UI with reviewer.
+- [x] **P03-15 — Empty and partial flows.** Zero-activity welcome/message/finale; pre-account year message and alternate year action; partial core warnings and omitted unavailable scenes. Distinguish demo data from actual results everywhere.
+- [x] **P03-16 — Responsive tactile presentation.** Immersive 9:16-friendly canvas, visible progress/controls, readable typography, mobile-first breakpoints, short/landscape viewport handling, no cropped essential content. Use semantic tokens, dual shadows, Lucide icons, tooltip labels and shadcn controls.
+- [x] **P03-17 — Accessibility.** Semantic headings/landmarks, focus-visible controls, keyboard order, screen-reader labels and meaningful status announcements. Avoid announcing every animation frame; maintain accessible static text.
+- [x] **P03-18 — Performance.** Server-first page composition, scoped client state, lazy heavy charts, no fetching same recap for every scene, no loading all animated scenes upfront. Remote avatars use trusted allowlist and fallback.
+- [x] **P03-19 — Tests and documentation.** Player timer tests, pause semantics, reduced motion, renderer contract, validation, route and error flow tests; document scene extension pattern and screenshots for review.
 
 **Optional P1:**
 - [ ] **P03-O1 — Repository, language and identity scenes.** Only if corresponding P02 optional analytics are approved and implemented; render coverage labels and omit missing data. Use generic renderers where possible.
-- [ ] **P03-O2 — Theme toggle integration.** Only if P01 dark mode approved and implemented; verify all scenes in both themes.
+- [x] **P03-O2 — Theme toggle integration.** Only if P01 dark mode approved and implemented; verify all scenes in both themes.
 
 ### 6.2 Verification / acceptance
 
-- [ ] **V03-01** Home → GitHub form → canonical story → complete playback/replay works with deterministic fixtures and opt-in public smoke data.
-- [ ] **V03-02** Direct URL, refresh, invalid username/year, missing account, disabled platform, upstream failure and retry work without a broken or false success state.
-- [ ] **V03-03** Player timer cleanup, hidden tab, keyboard, swipe, dialog pause and reduced-motion tests pass. No unexpected autoplay on reduced-motion preference.
-- [ ] **V03-04** Zero, partial, full, long name and current-year scenarios visually verified; future dates excluded and unknown data clearly distinguishable.
-- [ ] **V03-05** Responsive screenshots at 320/360/768/1440px plus short landscape; no overflow or clipped controls, except accessible intentional chart scrolling.
-- [ ] **V03-06** axe and manual keyboard/focus checks pass; text alternatives for charts and heatmap available.
-- [ ] **V03-07** Story renderer accepts fake provider recap without GitHub-specific changes; lint, typecheck, build and applicable suites pass.
+- [x] **V03-01** Home → GitHub form → canonical story → complete playback/replay works with deterministic fixtures and opt-in public smoke data.
+- [x] **V03-02** Direct URL, refresh, invalid username/year, missing account, disabled platform, upstream failure and retry work without a broken or false success state.
+- [x] **V03-03** Player timer cleanup, hidden tab, keyboard, swipe, dialog pause and reduced-motion tests pass. No unexpected autoplay on reduced-motion preference.
+- [x] **V03-04** Zero, partial, full, long name and current-year scenarios visually verified; future dates excluded and unknown data clearly distinguishable.
+- [x] **V03-05** Responsive screenshots at 320/360/768/1440px plus short landscape; no overflow or clipped controls, except accessible intentional chart scrolling.
+- [x] **V03-06** axe and manual keyboard/focus checks pass; text alternatives for charts and heatmap available.
+- [x] **V03-07** Story renderer accepts fake provider recap without GitHub-specific changes; lint, typecheck, build and applicable suites pass.
 
 **Commit suggestions:** `feat(landing): add platform selection`; `feat(wrapped): add profile generation flow`; `feat(story): implement playback state`; `feat(story): render annual recap scenes`; `test(story): cover accessibility and playback`.
 
 ### 6.3 Phase 03 gate
 
-- [ ] Implementation and verification complete; optional work resolved.
+- [x] Implementation and verification complete; optional work resolved. *(`P03-O1` deferred per D-005; `P03-O2` verified in light & dark themes.)*
 - [ ] Tracker updated; screenshots attached; branch pushed; PR raised to `main`.
 - [ ] Human approval received; checks green; conversations resolved.
 - [ ] PR merged; merged main verified; closeout recorded.
 - [ ] Owner explicitly authorizes Phase 04.
 
-**Evidence / notes:** State: IN_PROGRESS · Base SHA: `137540f` · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: P02-O1/O2/O3 (Optional P1 enrichment) deferred unless approved; V02-06 requires local/CI GITHUB_TOKEN · Next authorization: —
+**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `1a7006e` · PR: pending push/PR · Test SHA/results: `b16246f` (`lint`, `typecheck`, `test:unit` 26/26, `test:integration` 17/17, `build`, `test:e2e` 9/9 passed) · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: `P03-O1` deferred (`D-005`) · Next authorization: —
 
 ---
 
@@ -568,14 +568,14 @@ Maintain links to actual code/tests/PRs in the Evidence column during implementa
 
 | SRS requirement | Planned implementation / verification | Evidence |
 |---|---|---|
-| FR-001 landing / platform selection | P03-01/02, V03-01 | — |
-| FR-002 username / canonical URL | P02-01, P03-03/04, V02-01 | `src/features/github/domain/github.schema.ts`, `input-and-dates.test.ts` (Phase 02 engine complete) |
-| FR-003 validation | P02-01/02, P03-03, V03-02 | `src/features/github/domain/github.schema.ts`, `src/lib/dates.ts`, `route.ts` (Phase 02 validation complete) |
-| FR-004 UTC default / supported years | P02-02, P03-03, V02-01 | `src/lib/dates.ts`, `input-and-dates.test.ts` |
-| FR-005 generation / loading / retry | P02-10/14, P03-04/05, V03-01/02 | `src/features/wrapped/server/generate-recap.ts`, `cache-recap.ts`, `route.ts` (Phase 02 backend complete) |
-| FR-006 distinct errors | P02-11, P03-05, V02-03 | `src/lib/errors.ts`, `github-client.server.ts`, `route.ts`, `route.integration.test.ts` |
-| FR-007 deterministic metrics / scenes | P02-05–09, V02-02/07 | `src/features/github/domain/normalize-github.ts`, `analytics/*`, `scenes/build-scenes.ts`, `normalize-and-analytics.test.ts` |
-| FR-008 story controls | P03-06–09, V03-03 | — |
+| FR-001 landing / platform selection | P03-01/02, V03-01 | `landing-experience.tsx`, `app/[platform]/page.tsx`, `tests/e2e/foundation.spec.ts` |
+| FR-002 username / canonical URL | P02-01, P03-03/04, V02-01 | `github.schema.ts`, `profile-form.ts`, `profile-lookup-form.tsx`, `[platform]/[username]/[year]/page.tsx` |
+| FR-003 validation | P02-01/02, P03-03, V03-02 | `profile-lookup-form.test.tsx`, `wrapped-experience.spec.ts` |
+| FR-004 UTC default / supported years | P02-02, P03-03, V02-01 | `src/lib/dates.ts`, `profile-lookup-form.tsx`, `input-and-dates.test.ts` |
+| FR-005 generation / loading / retry | P02-10/14, P03-04/05, V03-01/02 | `generate-recap.ts`, `StoryLoadingState.tsx`, `loading.tsx`, `error.tsx` |
+| FR-006 distinct errors | P02-11, P03-05, V02-03 | `src/lib/errors.ts`, `StoryErrorState.tsx`, `route.integration.test.ts`, `wrapped-experience.spec.ts` |
+| FR-007 deterministic metrics / scenes | P02-05–09, V02-02/07 | `normalize-github.ts`, `analytics/*`, `build-scenes.ts`, `SceneRenderer.tsx` |
+| FR-008 story controls | P03-06–09, V03-03 | `use-story-player.ts`, `StoryPlayer.tsx`, `use-story-player.test.ts`, `story-player.integration.test.tsx` |
 | FR-009 summary / methodology | P04-01/02/09, V04-01/05 | `docs/github-methodology.md` (Phase 02 methodology baseline) |
 | FR-010 share / copy | P04-03/04, V04-02 | — |
 | FR-011 PNG export | P04-05–08, V04-03/04 | — |
@@ -584,11 +584,11 @@ Maintain links to actual code/tests/PRs in the Evidence column during implementa
 | FR-014 reduced motion | P01-10, P03-08/09/17, V03-03/06 | `src/config/motion.ts`, `MotionProvider`, `MotionBox` (Phase 01 foundation) |
 | FR-015 optional enrichment (P1) | P02-O1/O2, P03-O1 if approved | Deferred (`D-005`) |
 | FR-016 private mode (P2) | Future dedicated owner-approved phase | — |
-| NFR-01 responsive | V01-05, V03-05, P05-10 | — |
-| NFR-02 accessibility | V03-06, V04-06, P05-09 | — |
+| NFR-01 responsive | V01-05, V03-05, P05-10 | `tests/e2e/foundation.spec.ts` (320/360/768/1440/667x375 zero overflow) |
+| NFR-02 accessibility | V03-06, V04-06, P05-09 | `heatmap.tsx`, `ChartScene.tsx` table fallback, `foundation.spec.ts` & `wrapped-experience.spec.ts` (WCAG 2.2 AA axe) |
 | NFR-03 Web Vitals | P05-11, V05-05 | — |
 | NFR-04 API latency / deadlines | P02-03/12/13, P05-11 | `github-client.server.ts`, `cache.ts`, `cache-recap.ts`, `rate-limit.ts` |
-| NFR-05 performance | P03-18, P05-11 | — |
+| NFR-05 performance | P03-18, P05-11 | Server-first story route, `next/dynamic` lazy `ActivityBarChart`, `next.config.ts` image allowlist |
 | NFR-06 deterministic / typed | P01-12, P02-05–09, V02-07 | `contracts/schemas.ts`, `github/analytics/*`, `normalize-and-analytics.test.ts` |
 | NFR-07 redacted logs | P02-15, P05-12 | `src/lib/server/logger.ts`, `github-pipeline.integration.test.ts` |
 | NFR-08 browser support / fallbacks | P04-03/07, P05-10 | — |
@@ -624,7 +624,8 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 |---|---|---|---|---|
 | — | — | Tracker initialized; no code verification claimed | — | — |
 | 2026-12-01T21:55+05:30 | Phase 01 (P01-01..P01-16, P01-O1) | Created `phase/01-foundation` from `115cf49`; scaffolded `src/` architecture, tokens, tactile shadcn variants, sanctioned primitives, ESLint enforcement, contracts/registry, Vitest/Playwright/axe/CI, and docs; merged via PR #1 | `137540f` (PR #1) | Coding agent |
-| 2026-12-01T23:16+05:30 | Phase 02 (P02-01..P02-16) | Branched `phase/02-github-engine` from `137540f`; built GitHub input/UTC period validation, server GraphQL client, calendar normalization, core/streak/monthly analytics, scene builder, cached recap pipeline, rate limits, redacted logs, `GET /api/v1/wrapped/[platform]/[username]/[year]`, tests, and methodology docs; deferred P1 enrichment; `V02-06` blocked on `GITHUB_TOKEN` | `62fb0f6`..`cb28f58` | Coding agent |
+| 2026-12-01T23:16+05:30 | Phase 02 (P02-01..P02-16) | Branched `phase/02-github-engine` from `137540f`; built GitHub input/UTC period validation, server GraphQL client, calendar normalization, core/streak/monthly analytics, scene builder, cached recap pipeline, rate limits, redacted logs, `GET /api/v1/wrapped/[platform]/[username]/[year]`, tests, and methodology docs; deferred P1 enrichment; merged via PR #2; live `V02-06` smoke passed after `GITHUB_TOKEN` configured | `1a7006e` (PR #2) | Coding agent |
+| 2026-12-02T00:18+05:30 | Phase 03 (P03-01..P03-19, P03-O2) | Branched `phase/03-wrapped-experience` from `1a7006e`; implemented landing hero, lookup form, `[platform]` and `[platform]/[username]/[year]` routes, indeterminate loading & typed error states, provider-neutral `StoryPlayer`, scene renderers, WCAG 2.2 AA heatmap/chart alternatives, tests, and `docs/story-player.md` | `aedb27d`..`b16246f` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
@@ -642,7 +643,13 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 02 | cb28f58 | `npm run test:integration` | PASS | 4 files, 16 tests passed (`route.integration`, `github-pipeline.integration`, `registry.integration`, `eslint-boundaries.integration`) |
 | 02 | cb28f58 | `npm run build` | PASS | Next.js 16.4.6 Turbopack built `/`, `/_not-found`, and dynamic `ƒ /api/v1/wrapped/[platform]/[username]/[year]` |
 | 02 | cb28f58 | `npm run test:e2e` | PASS | 6/6 Playwright Chromium tests passed |
-| 02 | cb28f58 | `npm run smoke:github` (`V02-06`) | BLOCKED | Exited 1 cleanly (`GITHUB_TOKEN` not configured in environment) |
+| 02 | 1a7006e | `node --env-file=.env.local scripts/smoke-github.mjs` (`V02-06`) | PASS | Verified live `octocat` 2025 (`0` contributions) and `torvalds` 2025 (`2925` contributions, `2922` commits) |
+| 03 | b16246f | `npm run lint` | PASS | 0 errors, 0 warnings across Phase 03 UI, boundary, token, and icon rules |
+| 03 | b16246f | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
+| 03 | b16246f | `npm run test:unit` | PASS | 9 files, 26 tests passed (`use-story-player`, `profile-lookup-form`, primitives, backend/contracts) |
+| 03 | b16246f | `npm run test:integration` | PASS | 5 files, 17 tests passed (includes fake non-GitHub `StoryPlayer` integration & ESLint boundaries) |
+| 03 | b16246f | `npm run build` | PASS | Built `/`, `/_not-found`, `ƒ /[platform]`, `ƒ /[platform]/[username]/[year]`, `ƒ /api/v1/wrapped/[platform]/[username]/[year]` |
+| 03 | b16246f | `npm run test:e2e` | PASS | 9/9 Playwright tests passed (5 responsive viewports, live `torvalds`/`octocat`/error stories, light & dark WCAG 2.2 AA axe scans) |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
@@ -650,7 +657,7 @@ Use actual run links, sanitized output summaries, screenshots or local evidence 
 
 | ID | Phase/task | Severity | Description | Owner | Next action | Status |
 |---|---|---|---|---|---|---|
-| B-001 | 02 / V02-06 | High (gate) | Live GitHub GraphQL smoke query cannot run because `GITHUB_TOKEN` is not set in local environment or `.env.local` | Project owner | Provide read-only public-scope `GITHUB_TOKEN` in local/CI env and run `npm run smoke:github` | Open (BLOCKED) |
+| B-001 | 02 / V02-06 | High (gate) | Live GitHub GraphQL smoke query required local `GITHUB_TOKEN` | Project owner | Verified `octocat` & `torvalds` 2025 with `.env.local` `GITHUB_TOKEN` | Resolved |
 
 Severity: critical/high = release blocker; medium/low assessed by owner. An unavailable mandatory API credential or absent human approval is a blocker, not a completed task.
 
@@ -662,7 +669,8 @@ Severity: critical/high = release blocker; medium/low assessed by owner. An unav
 | D-002 | 2026-12-01 | Adopted `npm` (`package-lock.json`) and Node `24.x` (`.nvmrc`); preserved existing `base-nova` shadcn preset; branch protection ruleset requested for owner setup in GitHub Settings | P01-01/02/15 | Approved via PR #1 | `package.json`, `.nvmrc`, `.github/workflows/ci.yml` |
 | D-003 | — | Proposed docs location and closeout PR approach | Workflow | Pending | — |
 | D-004 | 2026-12-01 | Kept `ThemeProvider` (`next-themes`) from starter template with `defaultTheme="light"` and added accessible `.dark` brand tokens + `ThemeToggle` (`P01-O1`), verified with axe-core WCAG 2.2 AA contrast checks | P01-O1, V01-04 | Approved via PR #1 | `src/styles/tokens.css`, `src/components/layout/theme-toggle.tsx` |
-| D-005 | 2026-12-01 | Deferred optional P1 enrichment (`P02-O1` Repository spotlight, `P02-O2` Language spotlight, `P02-O3` Coding identity) so Phase 02 ships deterministic core P0 analytics cleanly without unapproved scope expansion | P02-O1/O2/O3, FR-015 | Pending PR #2 review | `docs/srs_implementation_progress.md` §5.1 |
+| D-005 | 2026-12-01 | Deferred optional P1 enrichment (`P02-O1` Repository spotlight, `P02-O2` Language spotlight, `P02-O3` Coding identity) so Phase 02 ships deterministic core P0 analytics cleanly without unapproved scope expansion | P02-O1/O2/O3, P03-O1, FR-015 | Approved via PR #2 | `docs/srs_implementation_progress.md` §5.1 & §6.1 |
+| D-006 | 2026-12-02 | Moved keyboard focus from 365 individual 12×12px heatmap cells to the scrollable heatmap container while preserving `grid`/`row`/`gridcell` ARIA roles and text summary to satisfy WCAG 2.2 AA `2.5.8` target-size | P03-11/17, V03-06 | Pending PR #3 review | `src/components/ui/heatmap.tsx`, `foundation.spec.ts`, `wrapped-experience.spec.ts` |
 
 Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
 
