@@ -8,11 +8,12 @@ import {
 } from "@/features/wrapped"
 
 describe("Wrapped contracts and platform registry metadata", () => {
-  it("exposes only GitHub as enabled for MVP", () => {
+  it("exposes GitHub and LeetCode as enabled", () => {
     const enabled = getEnabledPlatforms()
-    expect(enabled.map((p) => p.id)).toEqual(["github"])
+    expect(enabled.map((p) => p.id)).toEqual(["github", "leetcode"])
     expect(isPlatformEnabled("github")).toBe(true)
-    expect(isPlatformEnabled("leetcode")).toBe(false)
+    expect(isPlatformEnabled("leetcode")).toBe(true)
+    expect(isPlatformEnabled("linkedin")).toBe(false)
     expect(isPlatformEnabled("linkedin")).toBe(false)
     expect(isPlatformEnabled("twitter")).toBe(false)
     expect(isPlatformEnabled("instagram")).toBe(false)

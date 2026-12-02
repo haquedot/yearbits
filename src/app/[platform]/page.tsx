@@ -20,6 +20,7 @@ import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
 import { ProfileLookupForm } from "@/features/landing"
+import { LeetCodeImportExperience } from "@/features/leetcode"
 import { getPlatformMetadata } from "@/features/wrapped"
 
 type PlatformPageProps = {
@@ -106,6 +107,14 @@ export default async function PlatformLandingPage({ params }: PlatformPageProps)
             </Stack>
           </CardContent>
         </Card>
+      </ContentPageShell>
+    )
+  }
+
+  if (meta.id === "leetcode") {
+    return (
+      <ContentPageShell size="lg" breadcrumbs={[{ label: meta.name }]}>
+        <LeetCodeImportExperience />
       </ContentPageShell>
     )
   }

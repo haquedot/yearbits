@@ -52,17 +52,17 @@ export const PLATFORMS: readonly PlatformMetadata[] = [
     shortLabel: "LeetCode",
     description:
       "Problem solving cadence, difficulty breakdown, and contest milestones.",
-    status: "coming-soon",
-    enabled: false,
+    status: "enabled",
+    enabled: true,
     iconName: "code-2",
-    authMode: "tbd",
+    authMode: "archive",
     minYear: 2015,
     capabilities: {
       publicLookup: false,
-      historicalYears: false,
-      heatmap: false,
+      historicalYears: true,
+      heatmap: true,
     },
-    statusNote: "Coming soon — official API access under feasibility review",
+    statusNote: "Available via local JSON archive import (no scraping)",
   },
   {
     id: "linkedin",
