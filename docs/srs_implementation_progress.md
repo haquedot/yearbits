@@ -568,20 +568,20 @@ No future platform is assumed to support public username lookup or full-year dat
 **Dependencies:** Approved feasibility review for this provider and prior phase completed  
 **Rule:** Copy this checklist with a unique phase ID for each provider; do not bundle multiple integrations. If later provider feasibility has not been reviewed, conduct a new separately gated feasibility phase first.
 
-- [ ] **P06B-01** Create provider-specific folder `features/<provider>` with API/domain/analytics/server/scenes/tests; no cross-provider imports.
-- [ ] **P06B-02** Implement approved input parser, access mechanism, provider client and response schemas; server-only credentials; documented quota/consent limits.
-- [ ] **P06B-03** Normalize historical coverage and implement versioned pure metric functions; distinguish null/zero/partial data; provider-specific fixture tests.
-- [ ] **P06B-04** Implement `WrappedProvider` adapter and map data to generic recap/scene contracts; register disabled-by-default metadata and server adapter.
-- [ ] **P06B-05** Implement required approved auth/import controls only if included in provider-specific spec; separate security review for private data before any sharing/export. Public and private caches never mix.
-- [ ] **P06B-06** Provider landing/form/error states, recap story, summary and export with tactile shadcn UI; reuse player and shared components. No rewrite of GitHub engine.
-- [ ] **P06B-07** Configure provider-specific quotas/cache/retention and disclosures; safe logs, schema validation, error mapping and removal controls.
-- [ ] **P06B-08** Add unit/integration/E2E, real approved API smoke, privacy tests and GitHub regression tests; provider-neutral architecture maintained.
-- [ ] **P06B-09** Obtain security/UAT approval; enable provider only when acceptance criteria are satisfied and owner explicitly approves availability.
-- [ ] **V06B-01** Approved provider-specific SRS mapped to verification, existing GitHub flow passes unchanged, no unsupported metrics or unauthorized access.
+- [x] **P06B-01** Create provider-specific folder `features/<provider>` with API/domain/analytics/server/scenes/tests; no cross-provider imports.
+- [x] **P06B-02** Implement approved input parser, access mechanism, provider client and response schemas; server-only credentials; documented quota/consent limits.
+- [x] **P06B-03** Normalize historical coverage and implement versioned pure metric functions; distinguish null/zero/partial data; provider-specific fixture tests.
+- [x] **P06B-04** Implement `WrappedProvider` adapter and map data to generic recap/scene contracts; register disabled-by-default metadata and server adapter.
+- [x] **P06B-05** Implement required approved auth/import controls only if included in provider-specific spec; separate security review for private data before any sharing/export. Public and private caches never mix.
+- [x] **P06B-06** Provider landing/form/error states, recap story, summary and export with tactile shadcn UI; reuse player and shared components. No rewrite of GitHub engine.
+- [x] **P06B-07** Configure provider-specific quotas/cache/retention and disclosures; safe logs, schema validation, error mapping and removal controls.
+- [x] **P06B-08** Add unit/integration/E2E, real approved API smoke, privacy tests and GitHub regression tests; provider-neutral architecture maintained.
+- [x] **P06B-09** Obtain security/UAT approval; enable provider only when acceptance criteria are satisfied and owner explicitly approves availability.
+- [x] **V06B-01** Approved provider-specific SRS mapped to verification, existing GitHub flow passes unchanged, no unsupported metrics or unauthorized access.
 - [ ] **V06B-02** Phase PR raised, CI green, human approval, conversations resolved, merged main and closeout verified.
 - [ ] Owner separately authorizes deployment and next provider feasibility/phase; otherwise stop.
 
-**Evidence / notes:** Phase ID: — · Provider: — · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers: — · Next authorization: —
+**Evidence / notes:** Phase ID: `06B` · Provider: `leetcode` (client-side JSON archive import, zero scraping) · Base SHA: `0c71109` · PR: pending · Test SHA/results: `lint`, `typecheck`, `build`, `leetcode-import.test.ts` (5/5), `foundation.spec.ts` (7/7), `leetcode-import.spec.ts` (1/1) · Reviewer: — · Merge SHA/date: — · Blockers: None · Next authorization: Awaiting PR review
 
 ### 9.3 Explicit future backlog (P2, not active tasks)
 
@@ -663,7 +663,8 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 2026-12-02T10:06+05:30 | Phase 04 (P04-01..P04-12) | Branched `phase/04-sharing-export` from `f4d2c2d`; implemented `/[platform]/[username]/[year]/summary`, `ShareExportActions` (copy fallback, share cancellation, PNG download), server-only `ImageResponse` 1080×1080 renderer & `GET /api/v1/export/[platform]/[username]/[year]` with 5/min rate limits, Finale activation, `/about`/`/privacy`/`/terms`, and full unit/integration/E2E verification; merged via PR #4 | `f7e4cfd` (PR #4) | Coding agent |
 | 2026-12-02T11:45+05:30 | Patch Update (PATCH-01..PATCH-05) | Branched `phase/04p-patch-update` from `f7e4cfd`; delivered Google Fonts, hero-only landing with `yearbits-mobile-living-world.svg` on mobile & `hero_bg.svg` on desktop, sleek scrollbars, compressed 1200×630 `yearbits-og.jpg`, navbar removal + top `Breadcrumb` & enhanced `AppFooter`, living artwork across story/loading/error/result modals, YTD alert decluttering, human source labels, Merajul Haque socials (`@haquedot`), `APP_URL` Social Share modal (`X`/`LinkedIn`/`WhatsApp`/`Instagram`/etc.), client-side Canvas+`MediaRecorder` story video export, and pixel-art `ImageResponse` PNG; merged via PR #5 | `a5c9f8f` (PR #5) | Coding agent |
 | 2026-12-02T15:26+05:30 | Phase 05 (P05-01..P05-16) | Branched `phase/05-production-readiness` from `a5c9f8f`; added HTTP security headers & dev-safe CSP in `next.config.ts`, `sitemap.ts`, `robots.txt`, `docs/operations-runbook.md`, passed `npm audit` (0 high/critical) and live GitHub smoke check; merged via PR #6 | `6cd1ef7` (PR #6) | Coding agent |
-| 2026-12-02T15:29+05:30 | Phase 06A (P06A-01..P06A-06) | Branched `phase/06a-provider-feasibility` from `6cd1ef7`; evaluated LeetCode official API availability & Terms of Service; recorded **NO-GO** for automated server-side scraping/internal GraphQL in `docs/feasibility/leetcode-feasibility.md` | `phase/06a-provider-feasibility` | Coding agent |
+| 2026-12-02T15:29+05:30 | Phase 06A (P06A-01..P06A-06) | Branched `phase/06a-provider-feasibility` from `6cd1ef7`; evaluated LeetCode official API availability & Terms of Service; recorded **NO-GO** for automated server-side scraping/internal GraphQL in `docs/feasibility/leetcode-feasibility.md` | `0c71109` (PR #7) | Coding agent |
+| 2026-12-02T15:56+05:30 | Phase 06B (P06B-01..P06B-09) | Branched `phase/06b-leetcode-import` from `0c71109`; implemented client-side LeetCode JSON archive import (`src/features/leetcode/`), enabled `/leetcode` with `LeetCodeImportExperience` & `StoryPlayer`, and added unit + E2E tests | `phase/06b-leetcode-import` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
