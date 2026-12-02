@@ -1,9 +1,25 @@
-import { ALGORITHM_VERSION, SCHEMA_VERSION } from "@/config/app"
+import { ALGORITHM_VERSION, DEFAULT_TIMEZONE, SCHEMA_VERSION } from "@/config/app"
+import {
+  analyzeCollaboration,
+  analyzeIssues,
+  analyzePullRequests,
+  buildCollaborationMetrics,
+} from "@/features/github/analytics/collaboration.analytics"
+import { analyzeCommitTimes } from "@/features/github/analytics/commit-time.analytics"
+import {
+  buildContributionOverviewInsight,
+  buildExtendedOverviewMetrics,
+} from "@/features/github/analytics/contribution.analytics"
 import { buildCoreContributionMetrics } from "@/features/github/analytics/contributions"
 import {
   analyzeMonthlyActivity,
   buildMonthlyMetrics,
 } from "@/features/github/analytics/monthly-activity"
+import { classifyDeveloperPersonality } from "@/features/github/analytics/personality.analytics"
+import {
+  analyzeRepositories,
+  buildRepositoryMetrics,
+} from "@/features/github/analytics/repository.analytics"
 import {
   analyzeStreaks,
   buildStreakMetrics,
@@ -112,7 +128,69 @@ export function buildGitHubRecap(
     data.isPreAccountYear
   )
 
-  const metrics = [...coreMetrics, ...streakMetrics, ...monthlyMetrics]
+  const overviewInsight = buildContributionOverviewInsight({
+    data,
+    period: request.period,
+    streaks: streakAnalytics,
+    monthly: monthlyAnalytics,
+  })
+  const repositoriesInsight = analyzeRepositories(data, request.period)
+  const pullRequestsInsight = analyzePullRequests(data, request.period)
+  const issuesInsight = analyzeIssues(data, request.period)
+  const collaborationInsight = analyzeCollaboration({
+    data,
+    period: request.period,
+    repositories: repositoriesInsight,
+  })
+  const commitTimeInsight = analyzeCommitTimes(
+    data,
+    request.period,
+    DEFAULT_TIMEZONE
+  )
+  const personalityInsight = classifyDeveloperPersonality({
+    commitTime: commitTimeInsight,
+    pullRequests: pullRequestsInsight,
+    collaboration: collaborationInsight,
+    repositories: repositoriesInsight,
+    streaks: streakAnalytics,
+    isPreAccountYear: data.isPreAccountYear,
+    calendarCoverage: data.coverage,
+  })
+
+  const extendedMetrics = [
+    ...buildExtendedOverviewMetrics(overviewInsight),
+    ...buildCollaborationMetrics({
+      pullRequests: pullRequestsInsight,
+      issues: issuesInsight,
+    }),
+    ...buildRepositoryMetrics(repositoriesInsight),
+    {
+      id: "coding-personality",
+      label: "Developer personality",
+      value: data.isPreAccountYear ? null : personalityInsight.label,
+      coverage: personalityInsight.coverage,
+      source: "github.analytics.personality",
+      definition: personalityInsight.rule,
+    },
+  ]
+
+  const metrics = [
+    ...coreMetrics,
+    ...streakMetrics,
+    ...monthlyMetrics,
+    ...extendedMetrics,
+  ]
+
+  const enrichedWarnings = [...data.warnings]
+  if (
+    !data.isPreAccountYear &&
+    commitTimeInsight.coverage.status === "partial" &&
+    !enrichedWarnings.some((w) =>
+      w.includes("Based on accessible commit history")
+    )
+  ) {
+    enrichedWarnings.push(commitTimeInsight.coverage.explanation)
+  }
 
   const series: Record<string, DataSeries> = data.isPreAccountYear
     ? {}
@@ -319,7 +397,16 @@ export function buildGitHubRecap(
     metrics,
     series,
     scenes,
-    warnings: data.warnings,
+    warnings: enrichedWarnings,
+    insights: {
+      overview: overviewInsight,
+      pullRequests: pullRequestsInsight,
+      issues: issuesInsight,
+      repositories: repositoriesInsight,
+      commitTime: commitTimeInsight,
+      collaboration: collaborationInsight,
+      personality: personalityInsight,
+    },
   })
 }
 

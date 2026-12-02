@@ -33,7 +33,9 @@ export function createGitHubProvider(
 
       return fetchGitHubAnnualData(request, {
         ...clientOptions,
-        ...(ownerToken ? { token: ownerToken } : {}),
+        ...(ownerToken
+          ? { token: ownerToken, privateScopeAuthorized: true }
+          : {}),
       })
     },
     normalize(

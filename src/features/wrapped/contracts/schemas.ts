@@ -71,6 +71,231 @@ export const breakdownItemSchema = z.object({
   coverage: coverageSchema,
 })
 
+export const metricCoverageMetaSchema = z.object({
+  status: coverageSchema,
+  source: z.string().min(1),
+  reportingPeriod: z.object({
+    start: z.string().min(1),
+    endExclusive: z.string().min(1),
+    asOf: z.string().min(1),
+    isYearToDate: z.boolean(),
+  }),
+  accessibleRepoCount: z.number().int().min(0).optional(),
+  retrievedSampleSize: z.number().int().min(0).optional(),
+  truncated: z.boolean(),
+  explanation: z.string().min(1),
+  retrievedAt: z.string().min(1),
+})
+
+export const repoActivitySummarySchema = z.object({
+  nameWithOwner: z.string().min(1),
+  owner: z.string().min(1),
+  name: z.string().min(1),
+  url: z.string().url(),
+  count: z.number().int().min(0),
+  visibility: z.enum(["public", "private", "unknown"]),
+})
+
+export const contributionOverviewInsightSchema = z.object({
+  totalContributions: z.number().int().min(0).nullable(),
+  publicContributions: z.number().int().min(0).nullable(),
+  privateContributions: z.number().int().min(0).nullable(),
+  privateScopeIncluded: z.boolean(),
+  commitContributions: z.number().int().min(0).nullable(),
+  independentlyRetrievedCommits: z.number().int().min(0).nullable(),
+  pullRequestContributions: z.number().int().min(0).nullable(),
+  issueContributions: z.number().int().min(0).nullable(),
+  pullRequestReviewContributions: z.number().int().min(0).nullable(),
+  repositoriesCreated: z.number().int().min(0).nullable(),
+  activeDays: z.number().int().min(0).nullable(),
+  inactiveDays: z.number().int().min(0).nullable(),
+  longestStreak: z.number().int().min(0).nullable(),
+  currentStreak: z.number().int().min(0).nullable(),
+  consistencyPercent: z.number().min(0).max(100).nullable(),
+  averagePerActiveDay: z.number().min(0).nullable(),
+  mostActiveDate: z
+    .object({ date: z.string().min(1), count: z.number().int().min(0) })
+    .nullable(),
+  mostActiveMonth: z
+    .object({
+      monthKey: z.string().min(1),
+      label: z.string().min(1),
+      count: z.number().int().min(0),
+    })
+    .nullable(),
+  mostActiveWeekday: z
+    .object({ weekday: z.string().min(1), count: z.number().int().min(0) })
+    .nullable(),
+  coverage: metricCoverageMetaSchema,
+})
+
+export const pullRequestAnalyticsInsightSchema = z.object({
+  openedInYear: z.number().int().min(0).nullable(),
+  mergedInYear: z.number().int().min(0).nullable(),
+  openedInYearMergedByCutoff: z.number().int().min(0).nullable(),
+  stillOpenAtCutoff: z.number().int().min(0).nullable(),
+  closedWithoutMergeAtCutoff: z.number().int().min(0).nullable(),
+  cohortMergeRatePercent: z.number().min(0).max(100).nullable(),
+  reviewsSubmitted: z.number().int().min(0).nullable(),
+  topRepositories: z.array(repoActivitySummarySchema),
+  historicalStateReliability: z.enum(["exact", "partial", "unavailable"]),
+  coverage: metricCoverageMetaSchema,
+})
+
+export const issueAnalyticsInsightSchema = z.object({
+  openedInYear: z.number().int().min(0).nullable(),
+  authoredClosedInYear: z.number().int().min(0).nullable(),
+  openAtCutoff: z.number().int().min(0).nullable(),
+  personallyClosedInYear: z.number().int().min(0).nullable(),
+  completedCount: z.number().int().min(0).nullable(),
+  notPlannedCount: z.number().int().min(0).nullable(),
+  topRepositories: z.array(repoActivitySummarySchema),
+  coverage: metricCoverageMetaSchema,
+})
+
+export const repositoryContributionEntrySchema = z.object({
+  nameWithOwner: z.string().min(1),
+  name: z.string().min(1),
+  owner: z.string().min(1),
+  url: z.string().url(),
+  description: z.string().nullable(),
+  primaryLanguage: z.string().nullable(),
+  commitContributions: z.number().int().min(0),
+  pullRequestCount: z.number().int().min(0),
+  issueCount: z.number().int().min(0),
+  reviewCount: z.number().int().min(0),
+  totalMeasuredContributions: z.number().int().min(0),
+  percentageOfAttributedActivity: z.number().min(0).max(100),
+  visibility: z.enum(["public", "private"]),
+  isOwnedByUser: z.boolean(),
+  coverage: coverageSchema,
+})
+
+export const repositoryAnalyticsInsightSchema = z.object({
+  rankingDefinition: z.string().min(1),
+  mostContributedRepository: repositoryContributionEntrySchema.nullable(),
+  topRepositories: z.array(repositoryContributionEntrySchema),
+  totalRepositoriesContributed: z.number().int().min(0).nullable(),
+  ownedRepositoryContributions: z.number().int().min(0),
+  externalRepositoryContributions: z.number().int().min(0),
+  languageBreakdown: z.array(
+    z.object({
+      name: z.string().min(1),
+      contributions: z.number().int().min(0),
+      percentage: z.number().min(0).max(100),
+    })
+  ),
+  coverage: metricCoverageMetaSchema,
+})
+
+export const codingTimeCategoryIdSchema = z.enum([
+  "early-morning",
+  "morning",
+  "afternoon",
+  "evening",
+  "night",
+  "late-night",
+])
+
+export const commitTimeAnalyticsInsightSchema = z.object({
+  timezone: z.string().min(1),
+  timestampDefinition: z.string().min(1),
+  accessibleCommitCount: z.number().int().min(0),
+  inaccessibleRepoCount: z.number().int().min(0),
+  skippedPrivateRepoCount: z.number().int().min(0),
+  missingTimestampCount: z.number().int().min(0),
+  weekdayDistribution: z.array(
+    z.object({
+      weekdayIndex: z.number().int().min(0).max(6),
+      weekday: z.string().min(1),
+      count: z.number().int().min(0),
+      percentage: z.number().min(0).max(100),
+    })
+  ),
+  hourDistribution: z.array(
+    z.object({
+      hour: z.number().int().min(0).max(23),
+      label: z.string().min(1),
+      count: z.number().int().min(0),
+      percentage: z.number().min(0).max(100),
+    })
+  ),
+  dayHourMatrix: z.array(z.array(z.number().int().min(0))),
+  timeOfDayBreakdown: z.array(
+    z.object({
+      id: codingTimeCategoryIdSchema,
+      label: z.string().min(1),
+      hourRange: z.string().min(1),
+      count: z.number().int().min(0),
+      percentage: z.number().min(0).max(100),
+    })
+  ),
+  weekdayVsWeekend: z.object({
+    weekdayCount: z.number().int().min(0),
+    weekendCount: z.number().int().min(0),
+    weekdayPercent: z.number().min(0).max(100),
+    weekendPercent: z.number().min(0).max(100),
+  }),
+  monthlyCommitDistribution: z.array(
+    z.object({
+      monthKey: z.string().min(1),
+      label: z.string().min(1),
+      count: z.number().int().min(0),
+    })
+  ),
+  mostActiveWeekday: z
+    .object({
+      weekdayIndex: z.number().int().min(0).max(6),
+      weekday: z.string().min(1),
+      count: z.number().int().min(0),
+    })
+    .nullable(),
+  mostActiveHour: z
+    .object({
+      hour: z.number().int().min(0).max(23),
+      label: z.string().min(1),
+      count: z.number().int().min(0),
+    })
+    .nullable(),
+  peakWindow: z
+    .object({
+      startHour: z.number().int().min(0).max(23),
+      endHour: z.number().int().min(0).max(23),
+      label: z.string().min(1),
+      count: z.number().int().min(0),
+    })
+    .nullable(),
+  authoredTimestamps: z.array(z.string().min(1)),
+  coverage: metricCoverageMetaSchema,
+})
+
+export const collaborationAnalyticsInsightSchema = z.object({
+  pullRequestReviews: z.number().int().min(0).nullable(),
+  collaboratedRepositoriesCount: z.number().int().min(0).nullable(),
+  externalRepositoriesCount: z.number().int().min(0).nullable(),
+  externalContributionsCount: z.number().int().min(0).nullable(),
+  coverage: metricCoverageMetaSchema,
+})
+
+export const developerPersonalityInsightSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  rule: z.string().min(1),
+  factualSummary: z.string().min(1),
+  basedOnAccessibleCommitsOnly: z.boolean(),
+  coverage: coverageSchema,
+})
+
+export const recapInsightsSchema = z.object({
+  overview: contributionOverviewInsightSchema.optional(),
+  pullRequests: pullRequestAnalyticsInsightSchema.optional(),
+  issues: issueAnalyticsInsightSchema.optional(),
+  repositories: repositoryAnalyticsInsightSchema.optional(),
+  commitTime: commitTimeAnalyticsInsightSchema.optional(),
+  collaboration: collaborationAnalyticsInsightSchema.optional(),
+  personality: developerPersonalityInsightSchema.optional(),
+})
+
 export const sceneSchema = z.discriminatedUnion("kind", [
   z.object({
     id: z.string().min(1),
@@ -137,6 +362,7 @@ export const recapSchema = z.object({
   series: z.record(z.string(), dataSeriesSchema),
   scenes: z.array(sceneSchema),
   warnings: z.array(z.string()),
+  insights: recapInsightsSchema.optional(),
 })
 
 /**
@@ -145,4 +371,3 @@ export const recapSchema = z.object({
 export function validateRecap(input: unknown): Recap {
   return recapSchema.parse(input)
 }
-
