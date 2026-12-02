@@ -134,6 +134,7 @@ export function ProfileLookupForm({
                   aria-invalid={Boolean(errors.username)}
                   aria-describedby="yearbits-lookup-privacy"
                   disabled={busy}
+                  className="border-0 bg-transparent shadow-none focus-visible:ring-0"
                   {...register("username")}
                 />
               </InputGroup>
