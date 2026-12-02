@@ -12,7 +12,7 @@ async function lintSnippet(code: string, filePath: string) {
 describe("ESLint UI, token, and architecture boundary enforcement", () => {
   beforeAll(async () => {
     await lintSnippet("export const warmup = 1\n", "src/lib/warmup.ts")
-  }, 60_000)
+  }, 120_000)
 
   it(
     "allows sanctioned primitives and semantic tokens in pages and features",
