@@ -70,17 +70,17 @@ export const PLATFORMS: readonly PlatformMetadata[] = [
     shortLabel: "LinkedIn",
     description:
       "Career highlights, publishing momentum, and network milestones.",
-    status: "coming-soon",
-    enabled: false,
+    status: "enabled",
+    enabled: true,
     iconName: "briefcase",
-    authMode: "oauth",
+    authMode: "archive",
     minYear: 2010,
     capabilities: {
       publicLookup: false,
-      historicalYears: false,
-      heatmap: false,
+      historicalYears: true,
+      heatmap: true,
     },
-    statusNote: "Coming soon — authorized member access required",
+    statusNote: "Available via local CSV export import (no scraping)",
   },
   {
     id: "twitter",
