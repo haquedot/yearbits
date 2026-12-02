@@ -40,20 +40,24 @@ export interface AppLinkProps
   extends React.ComponentProps<typeof Link>,
     VariantProps<typeof appLinkVariants> {
   external?: boolean
+  native?: boolean
 }
 
 const AppLink = React.forwardRef<HTMLAnchorElement, AppLinkProps>(
-  ({ className, variant, size, external, href, children, ...props }, ref) => {
+  (
+    { className, variant, size, external, native, href, children, ...props },
+    ref
+  ) => {
     const classes = cn(appLinkVariants({ variant, size }), className)
 
-    if (external) {
+    if (external || native) {
       return (
         <a
           ref={ref}
           data-slot="app-link"
           href={typeof href === "string" ? href : href.pathname ?? "#"}
-          target="_blank"
-          rel="noopener noreferrer"
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}
           className={classes}
           {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
         >

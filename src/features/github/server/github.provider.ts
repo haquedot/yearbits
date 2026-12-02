@@ -4,6 +4,7 @@ import {
   fetchGitHubAnnualData,
   type GitHubClientOptions,
 } from "@/features/github/api/github-client.server"
+import { getAuthenticatedGitHubSession } from "@/features/github/server/github-oauth"
 import { parseGitHubUsernameInput } from "@/features/github/domain/github.schema"
 import type {
   GitHubRawResult,
@@ -22,7 +23,18 @@ export function createGitHubProvider(
       return parseGitHubUsernameInput(input).normalizedUsername
     },
     async fetch(request: RecapRequest): Promise<GitHubRawResult> {
-      return fetchGitHubAnnualData(request, clientOptions)
+      const oauthSession = await getAuthenticatedGitHubSession().catch(() => null)
+      const ownerToken =
+        !clientOptions.token &&
+        oauthSession &&
+        oauthSession.username.toLowerCase() === request.username.toLowerCase()
+          ? oauthSession.accessToken
+          : undefined
+
+      return fetchGitHubAnnualData(request, {
+        ...clientOptions,
+        ...(ownerToken ? { token: ownerToken } : {}),
+      })
     },
     normalize(
       raw: GitHubRawResult,
