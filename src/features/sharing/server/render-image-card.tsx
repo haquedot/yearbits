@@ -955,9 +955,9 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             position: "relative",
           }}
         >
-          <span>{truncateText(canonicalUrl.replace(/^https?:\/\//, ""), 34)}</span>
+          <span>{truncateText(canonicalUrl.replace(/^https?:\/\//, ""), 30)}</span>
           <span>·</span>
-          <span>{`Generated ${generatedDate} · Independent of GitHub, Inc.`}</span>
+          <span>{`Generated ${generatedDate} · by @haquedot`}</span>
         </div>
       </div>
     </div>

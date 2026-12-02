@@ -6,7 +6,9 @@ import {
   Check,
   Copy,
   Download,
+  Film,
   Share2,
+  X,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -20,17 +22,27 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Flex } from "@/components/ui/flex"
+import { Grid } from "@/components/ui/grid"
 import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
+import { SocialIcon, type SocialIconName } from "@/components/ui/social-icon"
 import { Spinner } from "@/components/ui/spinner"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
+import { Textarea } from "@/components/ui/textarea"
+import { DEFAULT_APP_URL, normalizeAppUrl } from "@/config/app"
 import {
   buildCanonicalExportPath,
   buildCanonicalRecapPath,
   buildSafeExportFilename,
 } from "@/features/sharing/lib/canonical-url"
-import type { PlatformId } from "@/features/wrapped"
+import {
+  exportStoryVideo,
+  supportsClientVideoExport,
+  type VideoExportProgress,
+} from "@/features/sharing/lib/export-story-video"
+import type { PlatformId, Recap } from "@/features/wrapped"
 
 export interface ShareExportActionsProps {
   platform: PlatformId
@@ -39,10 +51,68 @@ export interface ShareExportActionsProps {
   year: number
   isYearToDate: boolean
   canonicalShareUrl?: string
+  appBaseUrl?: string
+  recap?: Recap
   compact?: boolean
 }
 
 const subscribeEmpty = () => () => {}
+
+interface SocialShareChannel {
+  id: SocialIconName
+  label: string
+  buildUrl?: (params: { url: string; template: string; title: string }) => string
+  copiesCaptionFirst?: boolean
+  captionHint?: string
+}
+
+const SOCIAL_SHARE_CHANNELS: readonly SocialShareChannel[] = [
+  {
+    id: "x",
+    label: "X",
+    buildUrl: ({ template }) =>
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(template)}`,
+  },
+  {
+    id: "linkedin",
+    label: "LinkedIn",
+    buildUrl: ({ url }) =>
+      `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
+    copiesCaptionFirst: true,
+    captionHint: "Template copied — paste it into your LinkedIn post!",
+  },
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    buildUrl: ({ template }) =>
+      `https://wa.me/?text=${encodeURIComponent(template)}`,
+  },
+  {
+    id: "instagram",
+    label: "Instagram",
+    buildUrl: () => "https://www.instagram.com/",
+    copiesCaptionFirst: true,
+    captionHint: "Caption & link copied — paste in Instagram Stories or bio!",
+  },
+  {
+    id: "facebook",
+    label: "Facebook",
+    buildUrl: ({ url, template }) =>
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(template)}`,
+  },
+  {
+    id: "reddit",
+    label: "Reddit",
+    buildUrl: ({ url, title }) =>
+      `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
+  },
+  {
+    id: "telegram",
+    label: "Telegram",
+    buildUrl: ({ url, template }) =>
+      `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(template)}`,
+  },
+]
 
 export function ShareExportActions({
   platform,
@@ -51,6 +121,8 @@ export function ShareExportActions({
   year,
   isYearToDate,
   canonicalShareUrl,
+  appBaseUrl,
+  recap,
   compact = false,
 }: ShareExportActionsProps) {
   const normalizedUsername = username.toLowerCase()
@@ -73,6 +145,25 @@ export function ShareExportActions({
       typeof navigator !== "undefined" && typeof navigator.share === "function",
     () => false
   )
+  const canRecordVideo = React.useSyncExternalStore(
+    subscribeEmpty,
+    () => supportsClientVideoExport(),
+    () => false
+  )
+
+  const resolvedBaseUrl = React.useMemo(() => {
+    if (appBaseUrl) {
+      return normalizeAppUrl(appBaseUrl)
+    }
+    if (canonicalShareUrl) {
+      try {
+        return normalizeAppUrl(new URL(canonicalShareUrl).origin)
+      } catch {
+        // fallback below
+      }
+    }
+    return normalizeAppUrl(clientOrigin || DEFAULT_APP_URL)
+  }, [appBaseUrl, canonicalShareUrl, clientOrigin])
 
   const resolvedShareUrl = React.useMemo(() => {
     if (canonicalShareUrl) {
@@ -83,33 +174,98 @@ export function ShareExportActions({
       normalizedUsername,
       year
     )
-    return clientOrigin ? `${clientOrigin}${relativePath}` : relativePath
-  }, [canonicalShareUrl, clientOrigin, normalizedUsername, platform, year])
+    return `${resolvedBaseUrl}${relativePath}`
+  }, [canonicalShareUrl, normalizedUsername, platform, resolvedBaseUrl, year])
+
+  const checkYourOwnUrl = React.useMemo(
+    () => `${resolvedBaseUrl}/${platform}/${normalizedUsername}`,
+    [normalizedUsername, platform, resolvedBaseUrl]
+  )
+
+  const defaultTemplate = React.useMemo(
+    () =>
+      `Explore ${displayName}'s ${year} Yearbits (@${normalizedUsername}) — check your own at ${checkYourOwnUrl}`,
+    [checkYourOwnUrl, displayName, normalizedUsername, year]
+  )
+
+  const [customShareTemplate, setCustomShareTemplate] = React.useState<
+    string | null
+  >(null)
+  const shareTemplate = customShareTemplate ?? defaultTemplate
 
   const [copied, setCopied] = React.useState(false)
+  const [templateCopied, setTemplateCopied] = React.useState(false)
   const [manualCopyOpen, setManualCopyOpen] = React.useState(false)
+  const [shareDialogOpen, setShareDialogOpen] = React.useState(false)
   const [isDownloading, setIsDownloading] = React.useState(false)
   const [downloadError, setDownloadError] = React.useState<string | null>(null)
+  const [videoProgress, setVideoProgress] =
+    React.useState<VideoExportProgress | null>(null)
+  const [videoError, setVideoError] = React.useState<string | null>(null)
+  const videoAbortRef = React.useRef<AbortController | null>(null)
 
-  const handleCopyLink = async () => {
+  React.useEffect(() => {
+    return () => {
+      videoAbortRef.current?.abort()
+    }
+  }, [])
+
+  const copyTextSafe = async (value: string): Promise<boolean> => {
     if (
       typeof navigator === "undefined" ||
       !navigator.clipboard ||
       typeof navigator.clipboard.writeText !== "function"
     ) {
+      return false
+    }
+    try {
+      await navigator.clipboard.writeText(value)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const handleCopyLink = async () => {
+    const ok = await copyTextSafe(resolvedShareUrl)
+    if (!ok) {
       setManualCopyOpen(true)
       return
     }
+    setCopied(true)
+    toast.success("Canonical link copied to clipboard")
+    window.setTimeout(() => {
+      setCopied(false)
+    }, 2200)
+  }
 
-    try {
-      await navigator.clipboard.writeText(resolvedShareUrl)
-      setCopied(true)
-      toast.success("Canonical link copied to clipboard")
-      window.setTimeout(() => {
-        setCopied(false)
-      }, 2200)
-    } catch {
+  const handleCopyTemplate = async () => {
+    const ok = await copyTextSafe(shareTemplate)
+    if (!ok) {
       setManualCopyOpen(true)
+      return
+    }
+    setTemplateCopied(true)
+    toast.success("Share message copied to clipboard")
+    window.setTimeout(() => {
+      setTemplateCopied(false)
+    }, 2200)
+  }
+
+  const handleSocialChannelClick = async (channel: SocialShareChannel) => {
+    if (channel.copiesCaptionFirst) {
+      await copyTextSafe(shareTemplate)
+      if (channel.captionHint) {
+        toast.success(channel.captionHint)
+      }
+    }
+    const shareHref = channel.buildUrl?.({
+      url: resolvedShareUrl,
+      template: shareTemplate,
+      title: `${displayName}'s ${year} Yearbits`,
+    })
+    if (shareHref) {
+      window.open(shareHref, "_blank", "noopener,noreferrer")
     }
   }
 
@@ -125,7 +281,7 @@ export function ShareExportActions({
     try {
       await navigator.share({
         title: `${displayName}'s ${year} Yearbits`,
-        text: `Public ${year} activity recap for @${normalizedUsername}`,
+        text: shareTemplate,
         url: resolvedShareUrl,
       })
       toast.success("Recap shared")
@@ -191,6 +347,57 @@ export function ShareExportActions({
     }
   }
 
+  const handleExportVideo = async () => {
+    if (!recap || videoProgress !== null) {
+      return
+    }
+    if (!canRecordVideo) {
+      const msg =
+        "Client-side video recording requires a modern browser supporting MediaRecorder and Canvas streams."
+      setVideoError(msg)
+      toast.error(msg)
+      return
+    }
+
+    const controller = new AbortController()
+    videoAbortRef.current = controller
+    setVideoError(null)
+    setVideoProgress({ percent: 2, label: "Initializing video canvas..." })
+
+    try {
+      const result = await exportStoryVideo({
+        recap,
+        appBaseUrl: resolvedBaseUrl,
+        signal: controller.signal,
+        onProgress: setVideoProgress,
+      })
+
+      const objectUrl = window.URL.createObjectURL(result.blob)
+      const anchor = document.createElement("a")
+      anchor.href = objectUrl
+      anchor.download = result.filename
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      window.URL.revokeObjectURL(objectUrl)
+      toast.success(`Downloaded ${result.filename}`)
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        toast.info("Video export canceled")
+      } else {
+        const message =
+          error instanceof Error
+            ? error.message
+            : "Unable to export story video right now."
+        setVideoError(message)
+        toast.error(message)
+      }
+    } finally {
+      videoAbortRef.current = null
+      setVideoProgress(null)
+    }
+  }
+
   return (
     <Stack gap="sm">
       <Flex
@@ -222,9 +429,31 @@ export function ShareExportActions({
           </Text>
         </Button>
 
+        {recap && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="default"
+            disabled={videoProgress !== null}
+            onClick={handleExportVideo}
+            className="gap-2 rounded-full px-4"
+          >
+            {videoProgress !== null ? (
+              <Spinner className="size-4" />
+            ) : (
+              <Film className="size-4" aria-hidden="true" />
+            )}
+            <Text as="span" size="sm" weight="semibold">
+              {videoProgress !== null
+                ? `Exporting ${videoProgress.percent}%`
+                : "Export Story Video"}
+            </Text>
+          </Button>
+        )}
+
         <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           size="default"
           onClick={handleCopyLink}
           className="gap-2 rounded-full px-4"
@@ -239,27 +468,53 @@ export function ShareExportActions({
           </Text>
         </Button>
 
-        {canNativeShare && (
-          <Button
-            type="button"
-            variant="outline"
-            size="default"
-            onClick={handleNativeShare}
-            className="gap-2 rounded-full px-4"
-          >
-            <Share2 className="size-4" aria-hidden="true" />
-            <Text as="span" size="sm" weight="semibold">
-              Share
-            </Text>
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="default"
+          onClick={() => setShareDialogOpen(true)}
+          className="gap-2 rounded-full px-4"
+        >
+          <Share2 className="size-4" aria-hidden="true" />
+          <Text as="span" size="sm" weight="semibold">
+            Share
+          </Text>
+        </Button>
       </Flex>
 
-      {downloadError && (
+      {videoProgress !== null && (
+        <Surface variant="card" padding="sm" className="rounded-2xl">
+          <Stack gap="xs">
+            <Flex justify="between" align="center" gap="sm">
+              <Text size="xs" weight="semibold">
+                {videoProgress.label}
+              </Text>
+              <Flex gap="xs" align="center">
+                <Text size="xs" tone="muted" tabular>
+                  {videoProgress.percent}%
+                </Text>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => videoAbortRef.current?.abort()}
+                  aria-label="Cancel video export"
+                  className="size-6 rounded-full p-0"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </Button>
+              </Flex>
+            </Flex>
+            <Progress value={videoProgress.percent} />
+          </Stack>
+        </Surface>
+      )}
+
+      {(downloadError || videoError) && (
         <Alert variant="destructive">
           <AlertTriangle className="size-4" aria-hidden="true" />
-          <AlertTitle>PNG export failed</AlertTitle>
-          <AlertDescription>{downloadError}</AlertDescription>
+          <AlertTitle>{videoError ? "Video export failed" : "PNG export failed"}</AlertTitle>
+          <AlertDescription>{videoError ?? downloadError}</AlertDescription>
         </Alert>
       )}
 
@@ -274,6 +529,116 @@ export function ShareExportActions({
         </Surface>
       )}
 
+      {/* Rich Social Share Modal */}
+      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Share Your {year} Yearbits</DialogTitle>
+            <DialogDescription>
+              Pick a platform or customize the post template below so friends can check their own at{" "}
+              <Text as="span" size="xs" className="font-mono text-foreground">
+                {checkYourOwnUrl}
+              </Text>
+              .
+            </DialogDescription>
+          </DialogHeader>
+
+          <Stack gap="md">
+            <Grid columns={4} gap="xs">
+              {SOCIAL_SHARE_CHANNELS.map((channel) => (
+                <Button
+                  key={channel.id}
+                  type="button"
+                  variant="outline"
+                  onClick={() => handleSocialChannelClick(channel)}
+                  aria-label={`Share on ${channel.label}`}
+                  className="h-auto flex-col gap-1.5 rounded-2xl py-3"
+                >
+                  <SocialIcon name={channel.id} className="size-5 text-primary" />
+                  <Text as="span" size="xs" weight="medium">
+                    {channel.label}
+                  </Text>
+                </Button>
+              ))}
+
+              {canNativeShare && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleNativeShare}
+                  aria-label="Open device share sheet"
+                  className="h-auto flex-col gap-1.5 rounded-2xl py-3"
+                >
+                  <Share2 className="size-5 text-primary" aria-hidden="true" />
+                  <Text as="span" size="xs" weight="medium">
+                    More Apps
+                  </Text>
+                </Button>
+              )}
+            </Grid>
+
+            <Stack gap="xs">
+              <Flex justify="between" align="center" gap="sm">
+                <Text size="xs" weight="semibold" tone="muted">
+                  Share Message Template
+                </Text>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={handleCopyTemplate}
+                  className="gap-1.5 rounded-full"
+                >
+                  {templateCopied ? (
+                    <Check className="size-3.5 text-status-success" aria-hidden="true" />
+                  ) : (
+                    <Copy className="size-3.5" aria-hidden="true" />
+                  )}
+                  <Text as="span" size="xs" weight="semibold">
+                    {templateCopied ? "Copied" : "Copy Template"}
+                  </Text>
+                </Button>
+              </Flex>
+              <Textarea
+                rows={3}
+                value={shareTemplate}
+                onChange={(event) => setCustomShareTemplate(event.target.value)}
+                aria-label="Share message template"
+                className="text-xs"
+              />
+            </Stack>
+
+            <Stack gap="xs">
+              <Text size="xs" weight="semibold" tone="muted">
+                Direct Recap Link
+              </Text>
+              <Flex gap="xs" align="center">
+                <Input
+                  readOnly
+                  value={resolvedShareUrl}
+                  aria-label="Direct canonical recap URL"
+                  onFocus={(event) => event.currentTarget.select()}
+                  className="font-mono text-xs"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCopyLink}
+                  className="shrink-0 gap-1.5"
+                >
+                  <Copy className="size-3.5" aria-hidden="true" />
+                  <Text as="span" size="xs" weight="semibold">
+                    Copy
+                  </Text>
+                </Button>
+              </Flex>
+            </Stack>
+          </Stack>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual copy fallback modal when browser blocks clipboard access */}
       <Dialog open={manualCopyOpen} onOpenChange={setManualCopyOpen}>
         <DialogContent>
           <DialogHeader>
@@ -295,4 +660,3 @@ export function ShareExportActions({
     </Stack>
   )
 }
-

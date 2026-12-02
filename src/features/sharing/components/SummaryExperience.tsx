@@ -51,9 +51,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Text } from "@/components/ui/text"
-import { TRUSTED_AVATAR_HOSTS } from "@/config/app"
+import { AUTHOR_PROFILE, TRUSTED_AVATAR_HOSTS } from "@/config/app"
 import { ShareExportActions } from "@/features/sharing/components/ShareExportActions"
 import { buildCanonicalRecapPath } from "@/features/sharing/lib/canonical-url"
+import { filterActionableWarnings } from "@/features/story-player/lib/format-recap"
 import { getPlatformMetadata, type Metric, type Recap } from "@/features/wrapped"
 
 const LazyActivityBarChart = dynamic(
@@ -70,6 +71,7 @@ const LazyActivityBarChart = dynamic(
 export interface SummaryExperienceProps {
   recap: Recap
   canonicalShareUrl: string
+  appBaseUrl?: string
 }
 
 function isTrustedAvatarUrl(url?: string): url is string {
@@ -123,7 +125,9 @@ function resolveCoverageLabel(recap: Recap): string {
 export function SummaryExperience({
   recap,
   canonicalShareUrl,
+  appBaseUrl,
 }: SummaryExperienceProps) {
+  const actionableWarnings = filterActionableWarnings(recap.warnings)
   const [showMonthlyDetails, setShowMonthlyDetails] = React.useState(false)
   const [showTable, setShowTable] = React.useState(false)
   const platform = getPlatformMetadata(recap.platform)
@@ -328,11 +332,11 @@ export function SummaryExperience({
                 </Badge>
               </Flex>
 
-              {recap.warnings.length > 0 && (
+              {actionableWarnings.length > 0 && (
                 <Alert className="bg-card/95">
                   <AlertTriangle className="size-4" aria-hidden="true" />
                   <AlertTitle>Data &amp; coverage notice</AlertTitle>
-                  <AlertDescription>{recap.warnings.join(" ")}</AlertDescription>
+                  <AlertDescription>{actionableWarnings.join(" ")}</AlertDescription>
                 </Alert>
               )}
 
@@ -476,7 +480,7 @@ export function SummaryExperience({
                 </Grid>
               </Surface>
 
-              {/* Tactile Download + Share Actions */}
+              {/* Tactile Download + Video + Share Actions */}
               <Surface className="pt-1">
                 <ShareExportActions
                   platform={recap.platform}
@@ -485,6 +489,8 @@ export function SummaryExperience({
                   year={recap.period.year}
                   isYearToDate={recap.period.isYearToDate}
                   canonicalShareUrl={canonicalShareUrl}
+                  appBaseUrl={appBaseUrl}
+                  recap={recap}
                   compact
                 />
               </Surface>
@@ -518,7 +524,20 @@ export function SummaryExperience({
                     </Text>
                   )}
 
-                  <Flex gap="xs" align="center">
+                  <Flex gap="xs" align="center" wrap="wrap">
+                    <Text size="xs" tone="muted" className="mr-1">
+                      by{" "}
+                      <AppLink
+                        href={AUTHOR_PROFILE.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        variant="ghost"
+                        size="sm"
+                        className="inline px-0 py-0 text-xs font-semibold text-foreground underline underline-offset-4 hover:bg-transparent hover:text-primary"
+                      >
+                        @{AUTHOR_PROFILE.githubHandle}
+                      </AppLink>
+                    </Text>
                     <AppLink
                       href={`/${recap.platform}`}
                       variant="ghost"

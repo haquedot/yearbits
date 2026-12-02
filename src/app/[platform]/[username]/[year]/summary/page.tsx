@@ -204,17 +204,19 @@ export default async function WrappedSummaryPage({ params }: SummaryPageProps) {
     )
   }
 
+  const appUrl = getServerEnv().APP_URL
   const canonicalShareUrl = buildCanonicalShareUrl(
     meta.id,
     recapResult.recap.profile.username.toLowerCase(),
     parsedYear,
-    getServerEnv().APP_URL
+    appUrl
   )
 
   return (
     <SummaryExperience
       recap={recapResult.recap}
       canonicalShareUrl={canonicalShareUrl}
+      appBaseUrl={appUrl}
     />
   )
 }
