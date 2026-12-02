@@ -131,8 +131,11 @@ export function AppHeader() {
                 Sample Story
               </AppLink>
 
-              <AppLink href="/#faq" variant="nav">
-                FAQ
+              <AppLink
+                href="/about"
+                variant={pathname === "/about" ? "navActive" : "nav"}
+              >
+                About
               </AppLink>
             </Flex>
 
@@ -197,12 +200,12 @@ export function AppHeader() {
                         Sample Story
                       </AppLink>
                       <AppLink
-                        href="/#faq"
-                        variant="nav"
+                        href="/about"
+                        variant={pathname === "/about" ? "navActive" : "nav"}
                         className="justify-start"
                         onClick={() => setMobileOpen(false)}
                       >
-                        FAQ
+                        About
                       </AppLink>
                     </Stack>
 

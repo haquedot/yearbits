@@ -40,11 +40,14 @@ export function AppFooter() {
                 <AppLink href="/github" variant="ghost" size="sm">
                   GitHub Lookup
                 </AppLink>
-                <AppLink href="/#sample-story" variant="ghost" size="sm">
-                  Sample Story
+                <AppLink href="/about" variant="ghost" size="sm">
+                  About
                 </AppLink>
-                <AppLink href="/#faq" variant="ghost" size="sm">
-                  FAQ
+                <AppLink href="/privacy" variant="ghost" size="sm">
+                  Privacy
+                </AppLink>
+                <AppLink href="/terms" variant="ghost" size="sm">
+                  Terms
                 </AppLink>
               </Flex>
               <Text size="xs" tone="muted">
