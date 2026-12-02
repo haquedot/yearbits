@@ -4,10 +4,16 @@ import { Container } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
 import { BrandLogo } from "@/components/ui/media"
 import { Separator } from "@/components/ui/separator"
+import { SocialIcon } from "@/components/ui/social-icon"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
-import { APP_NAME, APP_TAGLINE } from "@/config/app"
+import {
+  APP_NAME,
+  APP_TAGLINE,
+  AUTHOR_PROFILE,
+  AUTHOR_SOCIALS,
+} from "@/config/app"
 
 /**
  * Enhanced tactile footer displayed on secondary content routes (/about, /privacy, /terms, /[platform]).
@@ -132,19 +138,38 @@ export function AppFooter() {
               align="center"
               gap="sm"
             >
-              <Text size="xs" tone="muted">
-                Independent of GitHub, Inc. · Built by{" "}
-                <AppLink
-                  href="https://merajulhaque.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  variant="ghost"
-                  size="sm"
-                  className="inline px-0 py-0 text-xs font-semibold text-foreground underline underline-offset-4 hover:bg-transparent hover:text-primary"
-                >
-                  Merajul Haque
-                </AppLink>
-              </Text>
+              <Flex gap="sm" align="center" wrap="wrap">
+                <Text size="xs" tone="muted">
+                  Independent of GitHub, Inc. · Built by{" "}
+                  <AppLink
+                    href={AUTHOR_PROFILE.portfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="ghost"
+                    size="sm"
+                    className="inline px-0 py-0 text-xs font-semibold text-foreground underline underline-offset-4 hover:bg-transparent hover:text-primary"
+                  >
+                    {AUTHOR_PROFILE.name}
+                  </AppLink>
+                </Text>
+
+                <Flex gap="xs" align="center" aria-label="Author social links">
+                  {AUTHOR_SOCIALS.map((social) => (
+                    <AppLink
+                      key={social.id}
+                      href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="outline"
+                      size="sm"
+                      aria-label={social.ariaLabel}
+                      className="size-7 rounded-full p-0 text-foreground/85 hover:text-primary"
+                    >
+                      <SocialIcon name={social.id} className="size-3.5" />
+                    </AppLink>
+                  ))}
+                </Flex>
+              </Flex>
 
               <Flex gap="sm" align="center">
                 <Text size="xs" tone="muted">

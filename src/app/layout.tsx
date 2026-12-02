@@ -6,7 +6,12 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { Surface } from "@/components/ui/surface"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { APP_DESCRIPTION, APP_NAME, DEFAULT_APP_URL } from "@/config/app"
+import {
+  APP_DESCRIPTION,
+  APP_NAME,
+  DEFAULT_APP_URL,
+  OG_IMAGE_PATH,
+} from "@/config/app"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -35,6 +40,26 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME}`,
   },
   description: APP_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: APP_NAME,
+    title: `${APP_NAME} — Your GitHub, bit by bit.`,
+    description: APP_DESCRIPTION,
+    images: [
+      {
+        url: OG_IMAGE_PATH,
+        width: 1200,
+        height: 630,
+        alt: "Yearbits — Your GitHub, bit by bit.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME} — Your GitHub, bit by bit.`,
+    description: APP_DESCRIPTION,
+    images: [OG_IMAGE_PATH],
+  },
 }
 
 export default function RootLayout({
