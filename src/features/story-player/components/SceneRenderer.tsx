@@ -13,6 +13,7 @@ export interface SceneRendererProps {
   recap: Recap
   scene: Scene
   hasStarted: boolean
+  isDemo?: boolean
   onStart: () => void
   onReplay: () => void
 }
@@ -21,6 +22,7 @@ export function SceneRenderer({
   recap,
   scene,
   hasStarted,
+  isDemo = false,
   onStart,
   onReplay,
 }: SceneRendererProps) {
@@ -45,7 +47,13 @@ export function SceneRenderer({
     case "message":
       return <MessageScene recap={recap} scene={scene} />
     case "summary":
-      return <SummaryScene recap={recap} scene={scene} onReplay={onReplay} />
+      return (
+        <SummaryScene
+          recap={recap}
+          scene={scene}
+          isDemo={isDemo}
+          onReplay={onReplay}
+        />
+      )
   }
 }
-

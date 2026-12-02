@@ -88,7 +88,7 @@ export function HeroScene({
                   alt={`${recap.profile.displayName} avatar`}
                 />
               )}
-              <AvatarFallback className="text-xl font-bold text-primary">
+              <AvatarFallback className="bg-primary text-xl font-bold text-primary-foreground">
                 {initials}
               </AvatarFallback>
             </Avatar>
