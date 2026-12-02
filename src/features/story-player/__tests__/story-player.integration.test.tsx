@@ -185,7 +185,7 @@ describe("StoryPlayer provider-neutral contract integration", () => {
       screen.getByRole("button", { name: /^Replay Story$/i })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("button", { name: /Download PNG/i })
+      screen.getByRole("button", { name: /Download Your Yearbits/i })
     ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Copy Link/i })

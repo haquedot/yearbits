@@ -79,7 +79,12 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
     ).toBeVisible()
 
     // Toggle dark theme and verify axe + zero horizontal overflow
-    await page.getByRole("button", { name: /Switch to dark theme/i }).click()
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
+    await page.keyboard.press("d")
     await expect(page.locator("html")).toHaveClass(/dark/)
     const darkScan = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

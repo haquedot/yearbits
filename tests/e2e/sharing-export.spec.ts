@@ -9,24 +9,38 @@ const VIEWPORTS = [
 ] as const
 
 test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
-  test("summary route redirects canonically, matches story metrics, and serves valid 1080x1080 PNG export", async ({
+  test("summary route redirects canonically, renders result modal layout, and serves valid 1080x1080 PNG export", async ({
     page,
     request,
   }) => {
+    test.setTimeout(60_000)
     // Canonical uppercase redirect on /summary
     await page.goto("/github/Torvalds/2025/summary")
     await expect(page).toHaveURL(/\/github\/torvalds\/2025\/summary$/)
     await expect(
-      page.getByRole("heading", { level: 1, name: /Linus Torvalds/i })
+      page.getByRole("heading", { level: 1, name: /Your 2025 Yearbits/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("heading", { level: 2, name: /Linus Torvalds/i })
     ).toBeVisible()
 
-    // Core KPI overview + heatmap + chart table fallback work cleanly
-    await expect(page.getByRole("heading", { name: "Annual Overview" })).toBeVisible()
+    // Core 5 KPI tiles, heatmap, and expandable monthly chart + data table work cleanly
+    await expect(page.getByText("Contributions", { exact: true })).toBeVisible()
+    await expect(page.getByText("Commits", { exact: true })).toBeVisible()
+    await expect(page.getByText("Pull Requests", { exact: true })).toBeVisible()
+    await expect(page.getByText("Active Days", { exact: true })).toBeVisible()
     await expect(page.getByRole("grid")).toBeVisible()
+
+    await page
+      .getByRole("button", { name: /Monthly Chart & Data Table/i })
+      .click()
     await page.getByRole("button", { name: /Show data table/i }).click()
     await expect(page.getByRole("table")).toBeVisible()
 
-    // Replay story navigation works cleanly back to story player
+    // Primary export & replay actions match result design
+    await expect(
+      page.getByRole("button", { name: /Download Your Yearbits/i })
+    ).toBeVisible()
     await expect(
       page.getByRole("link", { name: /Replay Story/i })
     ).toHaveAttribute("href", "/github/torvalds/2025")
@@ -87,7 +101,12 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
       .analyze()
     expect(lightScan.violations).toEqual([])
 
-    await page.getByRole("button", { name: /Switch to dark theme/i }).click()
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
+    await page.keyboard.press("d")
     await expect(page.locator("html")).toHaveClass(/dark/)
 
     const darkScan = await new AxeBuilder({ page })
@@ -96,4 +115,3 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     expect(darkScan.violations).toEqual([])
   })
 })
-

@@ -125,7 +125,7 @@ describe("ShareExportActions", () => {
       screen.queryByRole("heading", { name: /Copy Canonical Recap Link/i })
     ).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: /Download PNG/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Download Your Yearbits/i }))
     expect(await screen.findByText(/PNG export failed/i)).toBeInTheDocument()
     expect(
       screen.getByText(/Too many image export requests/i)
