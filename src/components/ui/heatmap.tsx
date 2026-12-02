@@ -90,7 +90,7 @@ function computeWeekMonthLabels(weeks: readonly SeriesPoint[][]): string[] {
 
 /**
  * Shared accessible contribution/activity heatmap primitive.
- * Renders month and weekday labels for multi-week grids while keeping semantic ARIA grid roles.
+ * Renders crisp fixed-size cells with horizontal scroll on narrower viewports and full ARIA grid semantics.
  */
 export function Heatmap({
   points,
@@ -112,7 +112,7 @@ export function Heatmap({
       <div
         tabIndex={0}
         aria-label={`${label} scrollable grid`}
-        className="overflow-x-auto rounded-lg pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="overflow-x-auto rounded-lg pb-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         <div className="flex w-max flex-col gap-1.5">
           {showAxes && (

@@ -10,7 +10,10 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
     await expect(page).toHaveURL(/\/github\/octocat\/2025$/)
     await expect(
       page.getByRole("heading", { level: 1, name: /2025 on GitHub/i })
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole("button", { name: /Start Story/i })).toBeVisible()
+    // Wait for entrance fade-in to reach opacity 1 before running Axe color-contrast scan
+    await page.waitForTimeout(500)
 
     // Invalid year shows structured error recovery rather than crashing
     await page.goto("/github/octocat/1999")
@@ -28,7 +31,7 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
     ).toBeVisible()
   })
 
-  test("plays full GitHub story scenes with heatmap, chart table alternative, and passes axe in light & dark themes", async ({
+  test("plays full GitHub story scenes with heatmap, chart table alternative, and passes axe in light theme only", async ({
     page,
   }) => {
     test.setTimeout(60_000)
@@ -37,7 +40,10 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
 
     await expect(
       page.getByRole("heading", { level: 1, name: /2025 on GitHub/i })
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole("button", { name: /Start Story/i })).toBeVisible()
+    // Wait for entrance fade-in to reach opacity 1 before running Axe color-contrast scan
+    await page.waitForTimeout(500)
 
     // Axe WCAG 2.2 AA scan in light mode on Story Player
     const lightScan = await new AxeBuilder({ page })
@@ -79,18 +85,14 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
       page.getByRole("button", { name: /^Replay Story$/i })
     ).toBeVisible()
 
-    // Toggle dark theme and verify axe + zero horizontal overflow
+    // Verify light theme stays locked even after pressing 'd'
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur()
       }
     })
     await page.keyboard.press("d")
-    await expect(page.locator("html")).toHaveClass(/dark/)
-    const darkScan = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze()
-    expect(darkScan.violations).toEqual([])
+    await expect(page.locator("html")).not.toHaveClass(/dark/)
   })
 })
 

@@ -400,11 +400,10 @@ export function ShareExportActions({
 
   return (
     <Stack gap="sm">
-      <Flex
-        gap="sm"
-        justify={compact ? "center" : "start"}
-        wrap="wrap"
-        align="center"
+      <Surface
+        className={`flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 ${
+          compact ? "sm:justify-center" : "sm:justify-start"
+        }`}
       >
         <Button
           type="button"
@@ -412,7 +411,7 @@ export function ShareExportActions({
           size="default"
           disabled={isDownloading}
           onClick={handleDownloadPng}
-          className="gap-2 rounded-full px-5"
+          className="w-full gap-2 rounded-full px-5 sm:w-auto"
         >
           {isDownloading ? (
             <Spinner className="size-4 text-primary-foreground" />
@@ -429,6 +428,38 @@ export function ShareExportActions({
           </Text>
         </Button>
 
+        <Grid columns={2} gap="xs" className="grid-cols-2 sm:contents">
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            onClick={handleCopyLink}
+            className="w-full gap-2 rounded-full px-4 sm:w-auto"
+          >
+            {copied ? (
+              <Check className="size-4 text-status-success" aria-hidden="true" />
+            ) : (
+              <Copy className="size-4" aria-hidden="true" />
+            )}
+            <Text as="span" size="sm" weight="semibold">
+              {copied ? "Link Copied" : "Copy Link"}
+            </Text>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            onClick={() => setShareDialogOpen(true)}
+            className="w-full gap-2 rounded-full px-4 sm:w-auto"
+          >
+            <Share2 className="size-4" aria-hidden="true" />
+            <Text as="span" size="sm" weight="semibold">
+              Share
+            </Text>
+          </Button>
+        </Grid>
+
         {recap && (
           <Button
             type="button"
@@ -436,7 +467,7 @@ export function ShareExportActions({
             size="default"
             disabled={videoProgress !== null}
             onClick={handleExportVideo}
-            className="gap-2 rounded-full px-4"
+            className="w-full gap-2 rounded-full px-4 sm:w-auto"
           >
             {videoProgress !== null ? (
               <Spinner className="size-4" />
@@ -450,37 +481,7 @@ export function ShareExportActions({
             </Text>
           </Button>
         )}
-
-        <Button
-          type="button"
-          variant="outline"
-          size="default"
-          onClick={handleCopyLink}
-          className="gap-2 rounded-full px-4"
-        >
-          {copied ? (
-            <Check className="size-4 text-status-success" aria-hidden="true" />
-          ) : (
-            <Copy className="size-4" aria-hidden="true" />
-          )}
-          <Text as="span" size="sm" weight="semibold">
-            {copied ? "Link Copied" : "Copy Link"}
-          </Text>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="default"
-          onClick={() => setShareDialogOpen(true)}
-          className="gap-2 rounded-full px-4"
-        >
-          <Share2 className="size-4" aria-hidden="true" />
-          <Text as="span" size="sm" weight="semibold">
-            Share
-          </Text>
-        </Button>
-      </Flex>
+      </Surface>
 
       {videoProgress !== null && (
         <Surface variant="card" padding="sm" className="rounded-2xl">

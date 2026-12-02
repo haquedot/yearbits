@@ -3,6 +3,7 @@ import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import crypto from "node:crypto"
 
+import { getAuthenticatedGitHubSession } from "@/features/github/server/github-oauth"
 import { StoryErrorRetryView, StoryPlayer } from "@/features/story-player"
 import {
   getPlatformMetadata,
@@ -139,6 +140,15 @@ export default async function WrappedStoryPage({ params }: StoryPageProps) {
   const requestHeaders = await headers()
   const clientKey = extractClientIdentifier(requestHeaders)
   const correlationId = crypto.randomUUID()
+  const oauthSession =
+    meta.id === "github"
+      ? await getAuthenticatedGitHubSession().catch(() => null)
+      : null
+  const isPrivateOwnerRecap = Boolean(
+    oauthSession &&
+      oauthSession.username.toLowerCase() ===
+        parsedUser.normalizedUsername.toLowerCase()
+  )
 
   let recapResult: Awaited<ReturnType<typeof generateRecapWithMeta>> | null = null
   let errorPayload: {
@@ -160,6 +170,7 @@ export default async function WrappedStoryPage({ params }: StoryPageProps) {
         correlationId,
         enforceRateLimit: true,
         clientKey,
+        useCache: !isPrivateOwnerRecap,
       }
     )
   } catch (error) {

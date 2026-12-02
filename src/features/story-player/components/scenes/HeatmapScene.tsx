@@ -84,7 +84,7 @@ export function HeatmapScene({ recap, scene }: HeatmapSceneProps) {
           </Flex>
         )}
 
-        <Surface variant="card" padding="md">
+        <Surface variant="card" padding="sm" className="rounded-2xl p-2.5 sm:p-4">
           {series ? (
             <Heatmap
               points={series.points}

@@ -1,6 +1,7 @@
 import crypto from "node:crypto"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { getAuthenticatedGitHubSession } from "@/features/github/server/github-oauth"
 import { platformIdSchema } from "@/features/wrapped"
 import { generateRecapWithMeta } from "@/features/wrapped/server/generate-recap"
 import { parseSupportedYear } from "@/lib/dates"
@@ -41,6 +42,14 @@ export async function GET(
       })
     }
     const clientKey = extractClientIdentifier(request.headers)
+    const oauthSession =
+      parsedPlatform.data === "github"
+        ? await getAuthenticatedGitHubSession().catch(() => null)
+        : null
+    const isPrivateOwnerRecap = Boolean(
+      oauthSession &&
+        oauthSession.username.toLowerCase() === decodedUsername.toLowerCase()
+    )
 
     const result = await generateRecapWithMeta(
       {
@@ -52,11 +61,13 @@ export async function GET(
         enforceRateLimit: true,
         clientKey,
         correlationId: requestId,
+        useCache: !isPrivateOwnerRecap,
       }
     )
 
-    const cacheControl =
-      result.cacheStatus === "stale"
+    const cacheControl = isPrivateOwnerRecap
+      ? "private, no-store"
+      : result.cacheStatus === "stale"
         ? "public, max-age=30, s-maxage=30"
         : "public, max-age=60, s-maxage=300, stale-while-revalidate=60"
 

@@ -1,8 +1,7 @@
-import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { AppLink } from "@/components/ui/app-link"
 import { Container } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
-import { BrandLogo } from "@/components/ui/media"
+import { BrandLogo, GardenCornerMedia } from "@/components/ui/media"
 import { Separator } from "@/components/ui/separator"
 import { SocialIcon } from "@/components/ui/social-icon"
 import { Stack } from "@/components/ui/stack"
@@ -21,14 +20,16 @@ import {
  */
 export function AppFooter() {
   return (
-    <Surface as="footer" className="mt-12 pb-8 pt-4">
+    <Surface as="footer" className="relative z-10 mt-10 pb-8 pt-4">
       <Container size="lg">
         <Surface
           variant="card"
           padding="lg"
-          className="rounded-3xl border border-border/75 bg-card/90 shadow-tactile-sm"
+          className="relative overflow-hidden rounded-3xl border border-border/75 bg-card/90 pb-10 shadow-tactile-sm backdrop-blur-[2px]"
         >
-          <Stack gap="lg">
+          <GardenCornerMedia size="sm" showRight />
+
+          <Stack gap="lg" className="relative z-10">
             <Surface className="grid grid-cols-1 gap-8 md:grid-cols-12">
               <Stack gap="sm" className="md:col-span-5">
                 <AppLink
@@ -48,12 +49,12 @@ export function AppFooter() {
                 </AppLink>
 
                 <Text size="sm" tone="muted" className="max-w-xs">
-                  {APP_TAGLINE} Turn public coding milestones into calm, factual
+                  {APP_TAGLINE} Turn coding milestones into calm, factual
                   stories.
                 </Text>
 
                 <Text size="xs" tone="muted">
-                  Public data only · No visitor login · UTC year boundaries
+                  Public data &amp; local imports · UTC year boundaries
                 </Text>
               </Stack>
 
@@ -61,7 +62,7 @@ export function AppFooter() {
                 <Text
                   size="xs"
                   weight="semibold"
-                  className="uppercase tracking-wider text-foreground/80"
+                  className="uppercase tracking-wider text-primary"
                 >
                   Explore
                 </Text>
@@ -88,7 +89,15 @@ export function AppFooter() {
                     size="sm"
                     className="w-fit px-0 font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
                   >
-                    LeetCode (Soon)
+                    LeetCode Yearbits
+                  </AppLink>
+                  <AppLink
+                    href="/linkedin"
+                    variant="ghost"
+                    size="sm"
+                    className="w-fit px-0 font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+                  >
+                    LinkedIn Yearbits
                   </AppLink>
                 </Stack>
               </Stack>
@@ -97,7 +106,7 @@ export function AppFooter() {
                 <Text
                   size="xs"
                   weight="semibold"
-                  className="uppercase tracking-wider text-foreground/80"
+                  className="uppercase tracking-wider text-primary"
                 >
                   Transparency &amp; Legal
                 </Text>
@@ -169,13 +178,6 @@ export function AppFooter() {
                     </AppLink>
                   ))}
                 </Flex>
-              </Flex>
-
-              <Flex gap="sm" align="center">
-                <Text size="xs" tone="muted">
-                  Theme
-                </Text>
-                <ThemeToggle />
               </Flex>
             </Flex>
           </Stack>

@@ -12,6 +12,249 @@
   }
 }
 
+@keyframes yb-grass-breeze {
+  0%,
+  100% {
+    transform: rotate(-5deg) skewX(-2deg);
+  }
+  50% {
+    transform: rotate(7deg) skewX(3deg);
+  }
+}
+
+@keyframes yb-grass-rustle {
+  0% {
+    transform: rotate(0deg) skewX(0deg);
+  }
+  20% {
+    transform: rotate(15deg) skewX(9deg) scaleY(0.94);
+  }
+  50% {
+    transform: rotate(-11deg) skewX(-6deg) scaleY(1.04);
+  }
+  75% {
+    transform: rotate(7deg) skewX(4deg);
+  }
+  100% {
+    transform: rotate(0deg) skewX(0deg);
+  }
+}
+
+@keyframes yb-flower-nod {
+  0%,
+  100% {
+    transform: rotate(-4deg) scale(1);
+  }
+  50% {
+    transform: rotate(5deg) scale(1.03);
+  }
+}
+
+@keyframes yb-flower-bloom {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.24) rotate(-8deg) translateY(-3px);
+  }
+  70% {
+    transform: scale(1.14) rotate(6deg) translateY(-1px);
+  }
+  100% {
+    transform: scale(1.16) rotate(0deg) translateY(-1px);
+  }
+}
+
+@keyframes yb-tree-rustle {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(3px, -2px) rotate(1.5deg);
+  }
+  60% {
+    transform: translate(-3px, 1px) rotate(-1.5deg);
+  }
+}
+
+@keyframes yb-petal-burst {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.75);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate(var(--yb-dx, -48px), var(--yb-dy, 96px)) rotate(260deg) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes yb-pollen-spark {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--yb-dx, 14px), var(--yb-dy, -32px)) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes yb-ripple-ring {
+  0% {
+    transform: scaleX(0.4) scaleY(0.5);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scaleX(1.75) scaleY(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes yb-ambient-shimmer {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.06);
+  }
+}
+
+.yb-living-grass {
+  pointer-events: auto;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease;
+}
+
+.yb-living-grass-blades {
+  animation: yb-grass-breeze 4.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.yb-living-grass:hover .yb-living-grass-blades,
+.yb-living-grass[data-touched="true"] .yb-living-grass-blades {
+  animation: yb-grass-rustle 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: brightness(1.15);
+}
+
+.yb-living-flower {
+  pointer-events: auto;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.yb-living-flower-head {
+  animation: yb-flower-nod 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease;
+}
+
+.yb-living-flower:hover .yb-living-flower-head,
+.yb-living-flower[data-touched="true"] .yb-living-flower-head {
+  animation: yb-flower-bloom 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 6px var(--brand-cream));
+}
+
+.yb-living-tree {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.yb-living-tree-blossoms {
+  animation: yb-ambient-shimmer 6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 280ms ease, opacity 240ms ease;
+}
+
+.yb-living-tree:hover .yb-living-tree-blossoms,
+.yb-living-tree[data-touched="true"] .yb-living-tree-blossoms {
+  animation: yb-tree-rustle 650ms ease-in-out;
+  opacity: 0.95;
+}
+
+.yb-living-water {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.yb-living-coffee {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.yb-petal-burst {
+  pointer-events: none;
+  animation: yb-petal-burst 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.yb-pollen-spark {
+  pointer-events: none;
+  animation: yb-pollen-spark 1.15s ease-out forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.yb-ripple-ring {
+  pointer-events: none;
+  animation: yb-ripple-ring 1.1s ease-out forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Semantic palette fills for interactive living-art overlays */
+.yb-fill-grass {
+  fill: var(--chart-3);
+}
+
+.yb-fill-grass-deep {
+  fill: var(--status-success);
+}
+
+.yb-fill-flower-petal {
+  fill: var(--brand-cream);
+}
+
+.yb-fill-flower-core {
+  fill: var(--status-warning);
+}
+
+.yb-fill-blossom-soft {
+  fill: var(--brand-coral);
+}
+
+.yb-fill-blossom-deep {
+  fill: var(--brand-red);
+}
+
+.yb-fill-sun {
+  fill: var(--brand-cream);
+}
+
+.yb-stroke-water {
+  stroke: var(--brand-cream);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tactile-interactive {
     transition: none;
@@ -25,5 +268,21 @@
     animation: none !important;
     transform: none !important;
     width: 100% !important;
+  }
+
+  .yb-living-grass-blades,
+  .yb-living-flower-head,
+  .yb-living-tree-blossoms,
+  .yb-petal-burst,
+  .yb-pollen-spark,
+  .yb-ripple-ring {
+    animation: none !important;
+  }
+
+  .yb-living-grass:hover .yb-living-grass-blades,
+  .yb-living-flower:hover .yb-living-flower-head,
+  .yb-living-tree:hover .yb-living-tree-blossoms {
+    animation: none !important;
+    transform: none !important;
   }
 }
