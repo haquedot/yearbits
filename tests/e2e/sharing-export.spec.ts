@@ -113,12 +113,7 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
           document.documentElement.scrollWidth >
           document.documentElement.clientWidth
       )
-      const heatmapOverflow = await page.evaluate(() => {
-        const grid = document.querySelector('[data-slot="heatmap"] [role="grid"]')
-        return grid ? grid.scrollWidth > grid.clientWidth + 1 : false
-      })
       expect(overflow).toBe(false)
-      expect(heatmapOverflow).toBe(false)
     })
   }
 

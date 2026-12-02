@@ -34,7 +34,7 @@ const levelClassMap: Record<
   2: "bg-heatmap-2",
   3: "bg-heatmap-3",
   4: "bg-heatmap-4",
-  unknown: "bg-heatmap-unknown ring-1 ring-inset ring-border",
+  unknown: "bg-heatmap-unknown border border-dashed border-border",
   future: "bg-heatmap-future opacity-55",
 }
 
@@ -90,7 +90,7 @@ function computeWeekMonthLabels(weeks: readonly SeriesPoint[][]): string[] {
 
 /**
  * Shared accessible contribution/activity heatmap primitive.
- * Fits all weeks cleanly inside the available container width with zero horizontal scrollbar.
+ * Renders crisp fixed-size cells with horizontal scroll on narrower viewports and full ARIA grid semantics.
  */
 export function Heatmap({
   points,
@@ -101,32 +101,26 @@ export function Heatmap({
   const weeks = chunkIntoWeeks(points)
   const monthLabels = computeWeekMonthLabels(weeks)
   const showAxes = weeks.length >= 4
-  const weekCount = Math.max(weeks.length, 1)
 
   return (
     <div
       data-slot="heatmap"
       role="region"
       aria-label={label}
-      className={cn("flex w-full flex-col gap-2.5 sm:gap-3", className)}
+      className={cn("flex flex-col gap-3", className)}
     >
       <div
-        aria-label={`${label} calendar grid`}
-        className="w-full overflow-hidden rounded-lg outline-none"
+        tabIndex={0}
+        aria-label={`${label} scrollable grid`}
+        className="overflow-x-auto rounded-lg pb-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <div className="flex w-full flex-col gap-1 sm:gap-1.5">
+        <div className="flex w-max flex-col gap-1.5">
           {showAxes && (
-            <div
-              className="grid w-full gap-[1px] pl-6 sm:gap-[2px] sm:pl-8 lg:gap-[3px]"
-              style={{
-                gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))`,
-              }}
-              aria-hidden="true"
-            >
+            <div className="flex flex-row gap-1 pl-9" aria-hidden="true">
               {weeks.map((week, idx) => (
                 <div
                   key={week[0]?.x ?? `m-${idx}`}
-                  className="min-w-0 overflow-visible whitespace-nowrap text-[8px] leading-none font-medium text-muted-foreground sm:text-[10px]"
+                  className="w-3 shrink-0 overflow-visible text-[10px] leading-none font-medium text-muted-foreground"
                 >
                   {monthLabels[idx] || ""}
                 </div>
@@ -134,35 +128,32 @@ export function Heatmap({
             </div>
           )}
 
-          <div className="flex w-full items-stretch gap-1 sm:gap-2">
+          <div className="flex flex-row items-start gap-2">
             {showAxes && (
               <div
-                className="grid w-5 shrink-0 grid-rows-7 gap-[1px] text-[8px] leading-none font-medium text-muted-foreground sm:w-6 sm:gap-[2px] sm:text-[10px] lg:gap-[3px]"
+                className="flex w-7 shrink-0 flex-col gap-1 text-[10px] leading-3 font-medium text-muted-foreground"
                 aria-hidden="true"
               >
-                <span />
-                <span className="flex items-center">Mon</span>
-                <span />
-                <span className="flex items-center">Wed</span>
-                <span />
-                <span className="flex items-center">Fri</span>
-                <span />
+                <span className="h-3" />
+                <span className="h-3">Mon</span>
+                <span className="h-3" />
+                <span className="h-3">Wed</span>
+                <span className="h-3" />
+                <span className="h-3">Fri</span>
+                <span className="h-3" />
               </div>
             )}
 
             <div
               role="grid"
               aria-label={label}
-              className="grid w-full min-w-0 flex-1 gap-[1px] sm:gap-[2px] lg:gap-[3px]"
-              style={{
-                gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))`,
-              }}
+              className="flex w-max flex-row gap-1"
             >
               {weeks.map((week, weekIndex) => (
                 <div
                   key={week[0]?.x ?? `week-${weekIndex}`}
                   role="row"
-                  className="grid min-w-0 grid-rows-7 gap-[1px] sm:gap-[2px] lg:gap-[3px]"
+                  className="flex flex-col gap-1"
                 >
                   {week.map((point) => {
                     const level = resolveLevel(point)
@@ -181,7 +172,7 @@ export function Heatmap({
                         title={description}
                         aria-label={description}
                         className={cn(
-                          "aspect-square w-full min-w-0 rounded-[1.5px] transition-transform sm:rounded-[3px]",
+                          "size-3 rounded-[3px] transition-transform",
                           levelClassMap[level]
                         )}
                       />
@@ -194,17 +185,17 @@ export function Heatmap({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground sm:text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <p>{summaryText}</p>
-        <div className="flex items-center gap-1 sm:gap-1.5" aria-hidden="true">
+        <div className="flex items-center gap-1.5" aria-hidden="true">
           <span>Less</span>
-          <span className="size-2 rounded-[2px] bg-heatmap-0 sm:size-2.5" />
-          <span className="size-2 rounded-[2px] bg-heatmap-1 sm:size-2.5" />
-          <span className="size-2 rounded-[2px] bg-heatmap-2 sm:size-2.5" />
-          <span className="size-2 rounded-[2px] bg-heatmap-3 sm:size-2.5" />
-          <span className="size-2 rounded-[2px] bg-heatmap-4 sm:size-2.5" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-0" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-1" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-2" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-3" />
+          <span className="size-2.5 rounded-[2px] bg-heatmap-4" />
           <span>More</span>
-          <span className="ml-1.5 size-2 rounded-[2px] border border-dashed border-border bg-heatmap-unknown sm:ml-2 sm:size-2.5" />
+          <span className="ml-2 size-2.5 rounded-[2px] border border-dashed border-border bg-heatmap-unknown" />
           <span>Unknown</span>
         </div>
       </div>
