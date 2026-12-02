@@ -5,8 +5,8 @@
 > **Source of truth:** `profile-wrapped-srs.md` (v1.0.0)  
 > **Product:** Profile Wrapped (working name)  
 > **Release scope:** GitHub Wrapped MVP (public activity)  
-> **Status:** Phase 01 (`137540f`) & Phase 02 (`1a7006e`) merged; Phase 03 ready for review  
-> **Active phase:** Phase 03 (`phase/03-wrapped-experience`) — `READY_FOR_REVIEW`  
+> **Status:** Phase 01 (`137540f`), Phase 02 (`1a7006e`), and Phase 03 (`f4d2c2d`) merged; Phase 04 ready for review  
+> **Active phase:** Phase 04 (`phase/04-sharing-export`) — `READY_FOR_REVIEW`  
 > **Workflow:** One phase → one branch → incremental commits → one PR → manual review → merge → next phase
 
 ---
@@ -48,8 +48,8 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 |---|---|---|---|---|
 | 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | COMPLETED | PR #1 (`137540f`) |
 | 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | COMPLETED | PR #2 (`1a7006e`) |
-| 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | READY_FOR_REVIEW | — |
-| 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | NOT_STARTED | — |
+| 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | COMPLETED | PR #3 (`f4d2c2d`) |
+| 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | READY_FOR_REVIEW | — |
 | 05 | Hardening, staging and production readiness | `phase/05-production-readiness` | NOT_STARTED | — |
 | 06A | Next provider feasibility and architecture review | `phase/06a-provider-feasibility` | NOT_STARTED | — |
 | 06B+ | Approved provider implementation(s), one at a time | `phase/06b-<provider>` | NOT_STARTED | — |
@@ -58,7 +58,7 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 
 - [x] Phase 01 — Foundation approved, merged and verified.
 - [x] Phase 02 — GitHub data engine approved, merged and verified.
-- [ ] Phase 03 — Wrapped experience approved, merged and verified.
+- [x] Phase 03 — Wrapped experience approved, merged and verified.
 - [ ] Phase 04 — Sharing and export approved, merged and verified.
 - [ ] Phase 05 — Production readiness approved, merged and verified.
 - [ ] MVP release explicitly authorized and production smoke tests verified.
@@ -394,12 +394,12 @@ git log -1 --oneline
 ### 6.3 Phase 03 gate
 
 - [x] Implementation and verification complete; optional work resolved. *(`P03-O1` deferred per D-005; `P03-O2` verified in light & dark themes.)*
-- [ ] Tracker updated; screenshots attached; branch pushed; PR raised to `main`.
-- [ ] Human approval received; checks green; conversations resolved.
-- [ ] PR merged; merged main verified; closeout recorded.
-- [ ] Owner explicitly authorizes Phase 04.
+- [x] Tracker updated; screenshots attached; branch pushed; PR raised to `main`.
+- [x] Human approval received; checks green; conversations resolved.
+- [x] PR merged; merged main verified; closeout recorded.
+- [x] Owner explicitly authorizes Phase 04.
 
-**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `1a7006e` · PR: pending push/PR · Test SHA/results: `b16246f` (`lint`, `typecheck`, `test:unit` 26/26, `test:integration` 17/17, `build`, `test:e2e` 9/9 passed) · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: `P03-O1` deferred (`D-005`) · Next authorization: —
+**Evidence / notes:** State: COMPLETED · Base SHA: `1a7006e` · PR: PR #3 · Test SHA/results: `b16246f` / `26d0b1d` (`lint`, `typecheck`, `test:unit` 26/26, `test:integration` 17/17, `build`, `test:e2e` 9/9 passed) · Reviewer: haquedot · Merge SHA/date: `f4d2c2d` (2026-12-02) · Blockers/deferrals: `P03-O1` deferred (`D-005`) · Next authorization: Phase 04 authorized (`Start Phase 04`)
 
 ---
 
@@ -412,42 +412,42 @@ git log -1 --oneline
 
 ### 7.1 Tasks
 
-- [ ] **P04-01 — Summary route.** Implement `/[platform]/[username]/[year]/summary` using same sanitized recap service, metadata, loading/error states, noindex and canonical URLs. No separate calculation path or inconsistent data.
-- [ ] **P04-02 — Summary UI.** Profile header, year/coverage/generation timestamp, responsive metric cards, monthly chart, heatmap, methodology, warnings, replay and share/download controls. Text-based fallback works with reduced motion and without story autoplay.
-- [ ] **P04-03 — Shared actions.** Implement copy-link with actual clipboard feedback and failure fallback, native share capability detection, accessible dialog/dropdown if necessary, canceled-share handling and replay/navigation. Use shadcn Button, Tooltip, Sonner and other sanctioned components.
-- [ ] **P04-04 — Canonical links.** Share only normalized public recap URL built from trusted `APP_URL`; direct link and casing redirects work. Explain live URL may update over time, especially current year; no claim of permanent immutable snapshot.
-- [ ] **P04-05 — Static image template.** Dedicated server-only ImageResponse renderer with 1080×1080 square PNG, brand tokens, safe profile identity, key metrics, year/coverage and timestamp/attribution where applicable. Static markup isolated per SRS exception; do not screenshot arbitrary DOM or attempt to execute Framer Motion in ImageResponse.
-- [ ] **P04-06 — Export endpoint.** `GET /api/v1/export/[platform]/[username]/[year]?format=png&size=square`; allowlist format/size, validate input, consume same recap service, apply export budget (initial 5/minute configurable), safe content type/disposition and bounded render resources. No arbitrary remote image fetch or private metadata.
-- [ ] **P04-07 — Download UX.** Accessible action, real loading and success/error feedback, sanitized filename, retry and no duplicate generation. Handle unsupported native share and failed export without losing recap.
-- [ ] **P04-08 — Export edge cases.** Long usernames, non-ASCII names, unavailable avatar, large numbers, no activity, partial/unknown metrics, current-year cutoff. Font loading and fallback controlled; image text readable, no clipping or fabricated values.
-- [ ] **P04-09 — About/methodology.** Explain recognized GitHub contributions, UTC boundaries, public scope, missing-data policy, optional sampling and metric definitions. Attribute provider without implying affiliation.
-- [ ] **P04-10 — Privacy and terms.** Document actual collection, cache TTL/retention, public visibility, removal/contact process and acceptable use. Owner reviews wording/contact details; do not invent policy commitments, contact address or consent claims. No visitor login or private publishing in MVP.
-- [ ] **P04-11 — End-to-end sharing integration.** Activate final story share/download/summary controls, verify output from live URL and summary consistently uses same metric definitions. Ensure optional features have truthful states.
-- [ ] **P04-12 — Tests and docs.** Export validation, MIME/dimensions, rate limit/error paths, no private fields, share fallback, canonical URLs and download flows. Record sample PNGs and summary screenshots in PR evidence.
+- [x] **P04-01 — Summary route.** Implement `/[platform]/[username]/[year]/summary` using same sanitized recap service, metadata, loading/error states, noindex and canonical URLs. No separate calculation path or inconsistent data.
+- [x] **P04-02 — Summary UI.** Profile header, year/coverage/generation timestamp, responsive metric cards, monthly chart, heatmap, methodology, warnings, replay and share/download controls. Text-based fallback works with reduced motion and without story autoplay.
+- [x] **P04-03 — Shared actions.** Implement copy-link with actual clipboard feedback and failure fallback, native share capability detection, accessible dialog/dropdown if necessary, canceled-share handling and replay/navigation. Use shadcn Button, Tooltip, Sonner and other sanctioned components.
+- [x] **P04-04 — Canonical links.** Share only normalized public recap URL built from trusted `APP_URL`; direct link and casing redirects work. Explain live URL may update over time, especially current year; no claim of permanent immutable snapshot.
+- [x] **P04-05 — Static image template.** Dedicated server-only ImageResponse renderer with 1080×1080 square PNG, brand tokens, safe profile identity, key metrics, year/coverage and timestamp/attribution where applicable. Static markup isolated per SRS exception; do not screenshot arbitrary DOM or attempt to execute Framer Motion in ImageResponse.
+- [x] **P04-06 — Export endpoint.** `GET /api/v1/export/[platform]/[username]/[year]?format=png&size=square`; allowlist format/size, validate input, consume same recap service, apply export budget (initial 5/minute configurable), safe content type/disposition and bounded render resources. No arbitrary remote image fetch or private metadata.
+- [x] **P04-07 — Download UX.** Accessible action, real loading and success/error feedback, sanitized filename, retry and no duplicate generation. Handle unsupported native share and failed export without losing recap.
+- [x] **P04-08 — Export edge cases.** Long usernames, non-ASCII names, unavailable avatar, large numbers, no activity, partial/unknown metrics, current-year cutoff. Font loading and fallback controlled; image text readable, no clipping or fabricated values.
+- [x] **P04-09 — About/methodology.** Explain recognized GitHub contributions, UTC boundaries, public scope, missing-data policy, optional sampling and metric definitions. Attribute provider without implying affiliation.
+- [x] **P04-10 — Privacy and terms.** Document actual collection, cache TTL/retention, public visibility, removal/contact process and acceptable use. Owner reviews wording/contact details; do not invent policy commitments, contact address or consent claims. No visitor login or private publishing in MVP.
+- [x] **P04-11 — End-to-end sharing integration.** Activate final story share/download/summary controls, verify output from live URL and summary consistently uses same metric definitions. Ensure optional features have truthful states.
+- [x] **P04-12 — Tests and docs.** Export validation, MIME/dimensions, rate limit/error paths, no private fields, share fallback, canonical URLs and download flows. Record sample PNGs and summary screenshots in PR evidence.
 
 **Optional P1:**
 - [ ] **P04-O1 — Portrait export.** 1080×1920 PNG with separately tested template and allowed size; omit if not approved. Video export is P2, not part of this phase.
 
 ### 7.2 Verification / acceptance
 
-- [ ] **V04-01** Story and summary expose consistent metrics, period, coverage and warnings; direct URL and replay work.
-- [ ] **V04-02** Copy/native share (where supported) and fallback tested; cancellation or denied permissions do not falsely report success.
-- [ ] **V04-03** Actual PNG response has valid signature, `image/png`, correct 1080×1080 dimensions and safe filename; visual check for edge cases.
-- [ ] **V04-04** Malformed export parameters, rate limit, upstream failure and unsafe avatar input fail safely; no secrets/private repo names in PNG or API response.
-- [ ] **V04-05** Privacy/terms/methodology reviewed for factual alignment with implementation; noindex and public link caveat confirmed.
-- [ ] **V04-06** Mobile, keyboard, reduced-motion and accessibility checks pass; full applicable test suite green.
+- [x] **V04-01** Story and summary expose consistent metrics, period, coverage and warnings; direct URL and replay work.
+- [x] **V04-02** Copy/native share (where supported) and fallback tested; cancellation or denied permissions do not falsely report success.
+- [x] **V04-03** Actual PNG response has valid signature, `image/png`, correct 1080×1080 dimensions and safe filename; visual check for edge cases.
+- [x] **V04-04** Malformed export parameters, rate limit, upstream failure and unsafe avatar input fail safely; no secrets/private repo names in PNG or API response.
+- [x] **V04-05** Privacy/terms/methodology reviewed for factual alignment with implementation; noindex and public link caveat confirmed.
+- [x] **V04-06** Mobile, keyboard, reduced-motion and accessibility checks pass; full applicable test suite green.
 
 **Commit suggestions:** `feat(sharing): add static recap summary`; `feat(sharing): support canonical links and native sharing`; `feat(export): render branded PNG`; `docs(privacy): disclose data coverage and retention`; `test(export): validate image outputs`.
 
 ### 7.3 Phase 04 gate
 
-- [ ] Implementation and verification complete; optional work resolved.
+- [x] Implementation and verification complete; optional work resolved. *(`P04-O1` portrait export deferred via D-007.)*
 - [ ] Tracker updated; PNG samples/screenshots attached; branch pushed; PR raised to `main`.
 - [ ] Human approval received; checks green; conversations resolved.
 - [ ] PR merged; merged main verified; closeout recorded.
 - [ ] Owner explicitly authorizes Phase 05.
 
-**Evidence / notes:** State: IN_PROGRESS · Base SHA: `137540f` · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: P02-O1/O2/O3 (Optional P1 enrichment) deferred unless approved; V02-06 requires local/CI GITHUB_TOKEN · Next authorization: —
+**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `f4d2c2d` · PR: pending push/PR · Test SHA/results: `459987f` (`lint`, `typecheck`, `test:unit` 29/29, `test:integration` 19/19, `build`, `test:e2e` 15/15 passed) · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: `P04-O1` deferred (`D-007`) · Next authorization: —
 
 ---
 
@@ -576,9 +576,9 @@ Maintain links to actual code/tests/PRs in the Evidence column during implementa
 | FR-006 distinct errors | P02-11, P03-05, V02-03 | `src/lib/errors.ts`, `StoryErrorState.tsx`, `route.integration.test.ts`, `wrapped-experience.spec.ts` |
 | FR-007 deterministic metrics / scenes | P02-05–09, V02-02/07 | `normalize-github.ts`, `analytics/*`, `build-scenes.ts`, `SceneRenderer.tsx` |
 | FR-008 story controls | P03-06–09, V03-03 | `use-story-player.ts`, `StoryPlayer.tsx`, `use-story-player.test.ts`, `story-player.integration.test.tsx` |
-| FR-009 summary / methodology | P04-01/02/09, V04-01/05 | `docs/github-methodology.md` (Phase 02 methodology baseline) |
-| FR-010 share / copy | P04-03/04, V04-02 | — |
-| FR-011 PNG export | P04-05–08, V04-03/04 | — |
+| FR-009 summary / methodology | P04-01/02/09, V04-01/05 | `SummaryExperience.tsx`, `[year]/summary/page.tsx`, `app/about/page.tsx`, `docs/github-methodology.md` |
+| FR-010 share / copy | P04-03/04, V04-02 | `ShareExportActions.tsx`, `canonical-url.ts`, `sharing-actions.test.tsx` |
+| FR-011 PNG export | P04-05–08, V04-03/04 | `render-image-card.tsx`, `api/v1/export/.../route.ts`, `export.integration.test.ts`, `sharing-export.spec.ts` |
 | FR-012 zero / partial | P02-05/09, P03-15, V03-04 | `normalize-github.ts`, `build-scenes.ts`, `normalize-and-analytics.test.ts` (Phase 02 engine complete) |
 | FR-013 provider contract / registry | P01-05/12/13, P02-10, V03-07 | `src/features/wrapped/contracts/*`, `registry/*`, `github.provider.ts`, `registry.integration.test.ts` |
 | FR-014 reduced motion | P01-10, P03-08/09/17, V03-03/06 | `src/config/motion.ts`, `MotionProvider`, `MotionBox` (Phase 01 foundation) |
@@ -591,7 +591,7 @@ Maintain links to actual code/tests/PRs in the Evidence column during implementa
 | NFR-05 performance | P03-18, P05-11 | Server-first story route, `next/dynamic` lazy `ActivityBarChart`, `next.config.ts` image allowlist |
 | NFR-06 deterministic / typed | P01-12, P02-05–09, V02-07 | `contracts/schemas.ts`, `github/analytics/*`, `normalize-and-analytics.test.ts` |
 | NFR-07 redacted logs | P02-15, P05-12 | `src/lib/server/logger.ts`, `github-pipeline.integration.test.ts` |
-| NFR-08 browser support / fallbacks | P04-03/07, P05-10 | — |
+| NFR-08 browser support / fallbacks | P04-03/07, P05-10 | Clipboard denial manual dialog fallback, `AbortError` share cancel guard, `<Table>` chart alternative |
 | NFR-09 safe failure | P02-11/13/16, P05-05 | `github-client.server.ts`, `generate-recap.ts`, `github-pipeline.integration.test.ts` |
 | NFR-10 architecture/UI enforcement | P01-05/09, V03-07, P05-02 | `eslint.config.mjs`, `eslint-boundaries.integration.test.ts` |
 
@@ -625,7 +625,8 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | — | — | Tracker initialized; no code verification claimed | — | — |
 | 2026-12-01T21:55+05:30 | Phase 01 (P01-01..P01-16, P01-O1) | Created `phase/01-foundation` from `115cf49`; scaffolded `src/` architecture, tokens, tactile shadcn variants, sanctioned primitives, ESLint enforcement, contracts/registry, Vitest/Playwright/axe/CI, and docs; merged via PR #1 | `137540f` (PR #1) | Coding agent |
 | 2026-12-01T23:16+05:30 | Phase 02 (P02-01..P02-16) | Branched `phase/02-github-engine` from `137540f`; built GitHub input/UTC period validation, server GraphQL client, calendar normalization, core/streak/monthly analytics, scene builder, cached recap pipeline, rate limits, redacted logs, `GET /api/v1/wrapped/[platform]/[username]/[year]`, tests, and methodology docs; deferred P1 enrichment; merged via PR #2; live `V02-06` smoke passed after `GITHUB_TOKEN` configured | `1a7006e` (PR #2) | Coding agent |
-| 2026-12-02T00:18+05:30 | Phase 03 (P03-01..P03-19, P03-O2) | Branched `phase/03-wrapped-experience` from `1a7006e`; implemented landing hero, lookup form, `[platform]` and `[platform]/[username]/[year]` routes, indeterminate loading & typed error states, provider-neutral `StoryPlayer`, scene renderers, WCAG 2.2 AA heatmap/chart alternatives, tests, and `docs/story-player.md` | `aedb27d`..`b16246f` | Coding agent |
+| 2026-12-02T00:18+05:30 | Phase 03 (P03-01..P03-19, P03-O2) | Branched `phase/03-wrapped-experience` from `1a7006e`; implemented landing hero, lookup form, `[platform]` and `[platform]/[username]/[year]` routes, indeterminate loading & typed error states, provider-neutral `StoryPlayer`, scene renderers, WCAG 2.2 AA heatmap/chart alternatives, tests, and `docs/story-player.md`; merged via PR #3 | `f4d2c2d` (PR #3) | Coding agent |
+| 2026-12-02T10:06+05:30 | Phase 04 (P04-01..P04-12) | Branched `phase/04-sharing-export` from `f4d2c2d`; implemented `/[platform]/[username]/[year]/summary`, `ShareExportActions` (copy fallback, share cancellation, PNG download), server-only `ImageResponse` 1080×1080 renderer & `GET /api/v1/export/[platform]/[username]/[year]` with 5/min rate limits, Finale activation, `/about`/`/privacy`/`/terms`, and full unit/integration/E2E verification | `0d248f7`..`459987f` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
@@ -650,6 +651,12 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 03 | b16246f | `npm run test:integration` | PASS | 5 files, 17 tests passed (includes fake non-GitHub `StoryPlayer` integration & ESLint boundaries) |
 | 03 | b16246f | `npm run build` | PASS | Built `/`, `/_not-found`, `ƒ /[platform]`, `ƒ /[platform]/[username]/[year]`, `ƒ /api/v1/wrapped/[platform]/[username]/[year]` |
 | 03 | b16246f | `npm run test:e2e` | PASS | 9/9 Playwright tests passed (5 responsive viewports, live `torvalds`/`octocat`/error stories, light & dark WCAG 2.2 AA axe scans) |
+| 04 | 459987f | `npm run lint` | PASS | 0 errors, 0 warnings across sharing, summary, legal pages, and `ImageResponse` exceptions |
+| 04 | 459987f | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
+| 04 | 459987f | `npm run test:unit` | PASS | 10 files, 29 tests passed (includes `sharing-actions` canonical URLs, clipboard fallback, AbortError & download error recovery) |
+| 04 | 459987f | `npm run test:integration` | PASS | 6 files, 19 tests passed (includes `export.integration` PNG magic bytes + `1080×1080` IHDR dimensions + non-ASCII + rate limit `429`) |
+| 04 | 459987f | `npm run build` | PASS | Built all routes including `/[platform]/[username]/[year]/summary`, `/api/v1/export/...`, `/about`, `/privacy`, `/terms` |
+| 04 | 459987f | `npm run test:e2e` | PASS | 15/15 Playwright tests passed (Story↔Summary consistency, real PNG download verification, responsive & light/dark WCAG 2.2 AA axe scans) |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
@@ -670,7 +677,9 @@ Severity: critical/high = release blocker; medium/low assessed by owner. An unav
 | D-003 | — | Proposed docs location and closeout PR approach | Workflow | Pending | — |
 | D-004 | 2026-12-01 | Kept `ThemeProvider` (`next-themes`) from starter template with `defaultTheme="light"` and added accessible `.dark` brand tokens + `ThemeToggle` (`P01-O1`), verified with axe-core WCAG 2.2 AA contrast checks | P01-O1, V01-04 | Approved via PR #1 | `src/styles/tokens.css`, `src/components/layout/theme-toggle.tsx` |
 | D-005 | 2026-12-01 | Deferred optional P1 enrichment (`P02-O1` Repository spotlight, `P02-O2` Language spotlight, `P02-O3` Coding identity) so Phase 02 ships deterministic core P0 analytics cleanly without unapproved scope expansion | P02-O1/O2/O3, P03-O1, FR-015 | Approved via PR #2 | `docs/srs_implementation_progress.md` §5.1 & §6.1 |
-| D-006 | 2026-12-02 | Moved keyboard focus from 365 individual 12×12px heatmap cells to the scrollable heatmap container while preserving `grid`/`row`/`gridcell` ARIA roles and text summary to satisfy WCAG 2.2 AA `2.5.8` target-size | P03-11/17, V03-06 | Pending PR #3 review | `src/components/ui/heatmap.tsx`, `foundation.spec.ts`, `wrapped-experience.spec.ts` |
+| D-006 | 2026-12-02 | Moved keyboard focus from 365 individual 12×12px heatmap cells to the scrollable heatmap container while preserving `grid`/`row`/`gridcell` ARIA roles and text summary to satisfy WCAG 2.2 AA `2.5.8` target-size | P03-11/17, V03-06 | Approved via PR #3 | `src/components/ui/heatmap.tsx`, `foundation.spec.ts`, `wrapped-experience.spec.ts` |
+| D-007 | 2026-12-02 | Deferred optional P1 `P04-O1` (1080×1920 portrait PNG export); `GET /api/v1/export/...` strictly allowlists `format=png&size=square` (`1080×1080`) | P04-O1, P04-06 | Pending PR #4 review | `src/app/api/v1/export/[platform]/[username]/[year]/route.ts`, `export.integration.test.ts` |
+| D-008 | 2026-12-02 | Updated `AvatarFallback` to `bg-primary text-primary-foreground` and Summary `"Read Methodology"` link to `outline` pill to satisfy `>= 4.5:1` WCAG AA contrast in both light and dark modes (`axe-core`) | P04-02, V04-06 | Pending PR #4 review | `SummaryExperience.tsx`, `HeroScene.tsx`, `SummaryScene.tsx` |
 
 Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
 

@@ -326,6 +326,7 @@ export function StoryPlayer({
                 recap={recap}
                 scene={currentScene}
                 hasStarted={controller.hasStarted}
+                isDemo={isDemo}
                 onStart={controller.start}
                 onReplay={controller.replay}
               />

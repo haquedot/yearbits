@@ -53,3 +53,37 @@ export async function enforceGenerationRateLimit(
   }
 }
 
+/**
+ * Enforces per-client and global fixed-window rate limits for PNG export requests.
+ */
+export async function enforceExportRateLimit(
+  clientKey: string,
+  config: RateLimitConfig = {}
+): Promise<void> {
+  const store = config.store ?? getDefaultCacheStore()
+  const envLimit = getServerEnv().WRAPPED_EXPORT_LIMIT_PER_MINUTE
+  const perClientLimit = config.perClientPerMinute ?? envLimit
+  const globalLimit = config.globalPerMinute ?? Math.max(envLimit * 12, 60)
+  const windowSeconds = config.windowSeconds ?? 60
+
+  const safeClient =
+    clientKey.replace(/[^a-zA-Z0-9.:_-]/g, "").slice(0, 64) || "anonymous"
+  const [clientCount, globalCount] = await Promise.all([
+    store.incrementWindow(
+      `ratelimit:v1:export:client:${safeClient}`,
+      windowSeconds
+    ),
+    store.incrementWindow("ratelimit:v1:export:global", windowSeconds),
+  ])
+
+  if (clientCount > perClientLimit || globalCount > globalLimit) {
+    throw new AppError({
+      code: "RATE_LIMITED",
+      message:
+        "Too many image export requests. Please wait a moment before downloading again.",
+      retryable: true,
+      retryAfterSeconds: windowSeconds,
+    })
+  }
+}
+

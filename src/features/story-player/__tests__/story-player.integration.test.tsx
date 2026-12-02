@@ -185,8 +185,14 @@ describe("StoryPlayer provider-neutral contract integration", () => {
       screen.getByRole("button", { name: /^Replay Story$/i })
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /Download PNG/i })
-    ).not.toBeInTheDocument()
+      screen.getByRole("button", { name: /Download PNG/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Copy Link/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("link", { name: /Full Summary/i })
+    ).toHaveAttribute("href", "/leetcode/algo-explorer/2025/summary")
   }, 20_000)
 })
 

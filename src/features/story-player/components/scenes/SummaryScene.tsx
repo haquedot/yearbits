@@ -1,6 +1,6 @@
 "use client"
 
-import { CalendarRange, ExternalLink, RotateCcw, Sparkles } from "lucide-react"
+import { BarChart2, CalendarRange, ExternalLink, RotateCcw, Sparkles } from "lucide-react"
 
 import { AppLink } from "@/components/ui/app-link"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -17,6 +17,10 @@ import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
 import { TRUSTED_AVATAR_HOSTS } from "@/config/app"
 import {
+  buildCanonicalSummaryPath,
+  ShareExportActions,
+} from "@/features/sharing"
+import {
   formatIsoDateShort,
   formatMetricValue,
   pickMetrics,
@@ -28,6 +32,7 @@ import { getPlatformMetadata, type Recap, type Scene } from "@/features/wrapped"
 export interface SummarySceneProps {
   recap: Recap
   scene: Extract<Scene, { kind: "summary" }>
+  isDemo?: boolean
   onReplay: () => void
   onSelectYear?: () => void
 }
@@ -47,7 +52,12 @@ function isTrustedAvatarUrl(url?: string): url is string {
   }
 }
 
-export function SummaryScene({ recap, scene, onReplay }: SummarySceneProps) {
+export function SummaryScene({
+  recap,
+  scene,
+  isDemo = false,
+  onReplay,
+}: SummarySceneProps) {
   const platform = getPlatformMetadata(recap.platform)
   const metrics = pickMetrics(recap, scene.metricIds)
   const dailySeries = recap.series.daily
@@ -55,6 +65,11 @@ export function SummaryScene({ recap, scene, onReplay }: SummarySceneProps) {
     ? recap.profile.avatarUrl
     : undefined
   const initials = recap.profile.username.slice(0, 2).toUpperCase() || "YB"
+  const summaryHref = buildCanonicalSummaryPath(
+    recap.platform,
+    recap.profile.username.toLowerCase(),
+    recap.period.year
+  )
 
   return (
     <MotionBox preset="stagger">
@@ -73,7 +88,7 @@ export function SummaryScene({ recap, scene, onReplay }: SummarySceneProps) {
                   alt={`${recap.profile.displayName} avatar`}
                 />
               )}
-              <AvatarFallback className="font-semibold text-primary">
+              <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
                 {initials}
               </AvatarFallback>
             </Avatar>
@@ -156,42 +171,71 @@ export function SummaryScene({ recap, scene, onReplay }: SummarySceneProps) {
           </Surface>
         )}
 
-        <Surface variant="muted" padding="sm">
-          <Flex gap="xs" align="center" justify="between" wrap="wrap">
-            <Flex gap="xs" align="center">
-              <Sparkles className="size-4 text-primary" aria-hidden="true" />
-              <Text size="xs" tone="muted">
-                Static summary route, share links &amp; PNG card export are planned for Phase 04.
+        {isDemo ? (
+          <Surface variant="muted" padding="sm">
+            <Flex gap="xs" align="center" justify="between" wrap="wrap">
+              <Flex gap="xs" align="center">
+                <Sparkles className="size-4 text-primary" aria-hidden="true" />
+                <Text size="xs" tone="muted">
+                  Sample Demo Showcase: enter your GitHub username on Home to unlock sharing, full summary, and PNG card export.
+                </Text>
+              </Flex>
+              <Text size="xs" tone="muted" className="font-mono">
+                Demo {formatIsoDateShort(recap.generatedAt)}
               </Text>
             </Flex>
-            <Text size="xs" tone="muted" className="font-mono">
-              Generated {formatIsoDateShort(recap.generatedAt)}
-            </Text>
-          </Flex>
-        </Surface>
+          </Surface>
+        ) : (
+          <ShareExportActions
+            platform={recap.platform}
+            username={recap.profile.username}
+            displayName={recap.profile.displayName}
+            year={recap.period.year}
+            isYearToDate={recap.period.isYearToDate}
+            compact
+          />
+        )}
 
         <Flex gap="sm" justify="center" wrap="wrap" className="pt-1">
+          {!isDemo && (
+            <AppLink
+              href={summaryHref}
+              variant="secondary"
+              size="default"
+              className="gap-2 rounded-full px-5"
+            >
+              <BarChart2 className="size-4" aria-hidden="true" />
+              <Text as="span" size="sm" weight="semibold">
+                Full Summary
+              </Text>
+            </AppLink>
+          )}
           <Button
             type="button"
-            variant="default"
+            variant={isDemo ? "default" : "outline"}
             size="default"
             onClick={onReplay}
             className="gap-2 rounded-full px-5"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
-            <Text as="span" size="sm" weight="semibold" className="text-primary-foreground">
+            <Text
+              as="span"
+              size="sm"
+              weight="semibold"
+              className={isDemo ? "text-primary-foreground" : undefined}
+            >
               Replay Story
             </Text>
           </Button>
           <AppLink
             href={`/${recap.platform}`}
-            variant="secondary"
+            variant="ghost"
             size="default"
-            className="gap-2 rounded-full px-5"
+            className="gap-2 rounded-full px-4"
           >
             <CalendarRange className="size-4" aria-hidden="true" />
             <Text as="span" size="sm" weight="semibold">
-              Try Another Year or Profile
+              Another Year
             </Text>
           </AppLink>
         </Flex>
@@ -199,4 +243,3 @@ export function SummaryScene({ recap, scene, onReplay }: SummarySceneProps) {
     </MotionBox>
   )
 }
-
