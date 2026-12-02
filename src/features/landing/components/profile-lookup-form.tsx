@@ -105,21 +105,22 @@ export function ProfileLookupForm({
     >
       <Stack gap="sm">
         <Surface
-          variant="elevated"
-          padding="xs"
-          className="rounded-2xl p-1.5 sm:rounded-full"
+          className="sm:rounded-full sm:border sm:border-border/80 sm:bg-card sm:p-1.5 sm:shadow-tactile-md"
         >
           <Flex
             direction="responsive-row"
             align="stretch"
-            gap="xs"
-            className="w-full"
+            gap="sm"
+            className="w-full sm:gap-1.5"
           >
-            <Field className="flex-1 gap-0" data-invalid={Boolean(errors.username)}>
+            <Field
+              className="flex-1 gap-0 rounded-full border border-border/80 bg-card/95 p-1 shadow-tactile-md sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
+              data-invalid={Boolean(errors.username)}
+            >
               <FieldLabel htmlFor="yearbits-username-input" className="sr-only">
                 GitHub username or profile URL
               </FieldLabel>
-              <InputGroup className="h-11 rounded-xl border-0 shadow-none sm:rounded-full">
+              <InputGroup className="h-11 rounded-full border-0 bg-transparent shadow-none">
                 <InputGroupAddon align="inline-start" className="pl-3.5">
                   <PlatformIcon name="github" className="size-4 text-primary" />
                 </InputGroupAddon>
@@ -138,8 +139,11 @@ export function ProfileLookupForm({
               </InputGroup>
             </Field>
 
-            <Flex gap="xs" align="center" className="shrink-0">
-              <Field className="w-28 gap-0" data-invalid={Boolean(errors.year)}>
+            <Flex gap="sm" align="center" className="shrink-0 sm:gap-1.5">
+              <Field
+                className="w-32 gap-0 rounded-full border border-border/80 bg-card/95 p-1 shadow-tactile-sm sm:w-28 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
+                data-invalid={Boolean(errors.year)}
+              >
                 <FieldLabel htmlFor="yearbits-year-select" className="sr-only">
                   Recap calendar year (UTC)
                 </FieldLabel>
@@ -157,7 +161,7 @@ export function ProfileLookupForm({
                       <SelectTrigger
                         id="yearbits-year-select"
                         aria-label="Select recap year"
-                        className="h-11 w-full rounded-xl sm:rounded-full"
+                        className="h-10 w-full rounded-full border-0 shadow-none sm:h-11 sm:border sm:border-border/70"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -178,7 +182,7 @@ export function ProfileLookupForm({
                 variant="default"
                 size="lg"
                 disabled={busy}
-                className="h-11 flex-1 gap-2 rounded-xl px-5 sm:flex-none sm:rounded-full"
+                className="h-12 flex-1 gap-2 rounded-full px-5 shadow-tactile-md sm:h-11 sm:flex-none sm:shadow-none"
               >
                 {busy ? (
                   <Spinner className="size-4 text-primary-foreground" />

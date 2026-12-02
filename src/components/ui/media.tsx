@@ -32,23 +32,40 @@ export interface HeroSceneMediaProps {
 }
 
 /**
- * Renders the animated SVG hero landscape inside a safe unoptimized Next.js Image boundary
- * so internal CSS keyframes and prefers-reduced-motion rules remain active.
+ * Renders the animated SVG hero landscapes (desktop hero_bg.svg and mobile yearbits-mobile-living-world.svg)
+ * inside safe unoptimized Next.js Image boundaries so CSS keyframes and reduced-motion rules stay active.
  */
 export function HeroSceneMedia({
   className,
   priority = true,
 }: HeroSceneMediaProps) {
   return (
-    <Image
-      src="/assets/home/hero_bg.svg"
-      alt="Yearbits illustrated pixel-art developer landscape"
-      fill
-      unoptimized
-      priority={priority}
-      sizes="100vw"
-      className={cn("object-cover object-bottom-right select-none", className)}
-    />
+    <>
+      <Image
+        src="/assets/home/yearbits-mobile-living-world.svg"
+        alt="Yearbits mobile living pixel-art developer landscape"
+        fill
+        unoptimized
+        priority={priority}
+        sizes="100vw"
+        className={cn(
+          "block object-cover object-bottom select-none md:hidden",
+          className
+        )}
+      />
+      <Image
+        src="/assets/home/hero_bg.svg"
+        alt="Yearbits illustrated pixel-art developer landscape"
+        fill
+        unoptimized
+        priority={priority}
+        sizes="100vw"
+        className={cn(
+          "hidden object-cover object-bottom-right select-none md:block",
+          className
+        )}
+      />
+    </>
   )
 }
 
