@@ -587,12 +587,74 @@ No future platform is assumed to support public username lookup or full-year dat
 
 | Idea | Prerequisite | Status |
 |---|---|---|
-| Owner-authenticated private GitHub recap | Dedicated consent/security spec, approved scopes | Deferred |
+| Owner-authenticated private GitHub recap | Dedicated consent/security spec, approved scopes | Implemented in Phase 07/08/09 (`read:user` aggregate private counts; `repo` commit history deferred) |
 | Immutable published snapshots | Storage, explicit publishing, removal/retention design | Deferred |
-| Video export | Rendering architecture, cost and licensing review | Deferred |
+| Video export (HyperFrames MP4 + audio) | Chromium/FFmpeg worker architecture and storage lifecycle review (Apache 2.0) | Planned in Enhancement Phase E (`enhancement/05-video-export`) |
 | Combined multi-platform wrapped | At least two verified providers; consent and comparable metric model | Deferred |
 | User account dashboard | Auth/storage/privacy requirements | Deferred |
 | Prior-year comparison | Reliable comparable historical coverage and versioned metrics | Deferred |
+
+---
+
+### 9.4 Enhancement Sequence — Advanced GitHub Analytics, Cinematic Stories & Animated Video Export
+
+**Prerequisite baseline:** Phases `01`–`09` merged on `main` (`6587286`).  
+**Status:** `IN_PROGRESS` (`Enhancement Phase A` on `enhancement/01-github-analytics`).  
+**Rule:** Work one phase branch at a time (`enhancement/01-*`..`enhancement/06-*`). Stop after raising each PR for manual review. Do not falsify task checkmarks.
+
+#### Enhancement Phase A — Advanced GitHub Analytics
+**Branch:** `enhancement/01-github-analytics` · **State:** `READY_FOR_REVIEW`
+- [x] **ENH-A-01** Audit existing GitHub provider and document API capabilities/limits (completed pre-branch).
+- [x] **ENH-A-02** Implement merged pull request cohort analytics (`openedInYear`, `mergedInYear`, cohort merge rate = `mergedFromYearOpened / openedInYear * 100`, open/closed without merge at historical cutoff).
+- [x] **ENH-A-03** Implement issue analytics (`issuesOpened`, `authoredIssuesClosed`, `openAtCutoff`, `closedBy` personal closure distinction, `COMPLETED` vs `NOT_PLANNED`).
+- [x] **ENH-A-04** Implement repository contribution ranking (`commitContributionsByRepository`, `pullRequestContributionsByRepository`, `issueContributionsByRepository`, `pullRequestReviewContributionsByRepository`, owned vs external/org split, top 5 & spotlight).
+- [x] **ENH-A-05** Implement bounded accessible commit history retrieval and author timestamp normalization (deduplication by SHA, author verification, coverage & truncation metadata).
+- [x] **ENH-A-06** Implement coding day, hour, 3-hour window, weekday/weekend, time-of-day categories, 7×24 matrix, and deterministic personality classification.
+- [x] **ENH-A-07** Implement DST-safe IANA time zone normalization (`UTC` default, local/explicit selector) without mutating underlying UTC annual counts.
+- [x] **ENH-A-08** Update typed contracts (`contracts/recap.ts`, `contracts/schemas.ts`) preserving backwards compatibility and `complete` / `partial` / `unavailable` coverage metadata.
+- [x] **ENH-A-09** Add deterministic unit & integration fixture tests covering all Section 20 edge cases.
+- [ ] **ENH-A-10** Update SRS/methodology docs & implementation tracker; run lint/typecheck/tests/build; raise PR for manual review.
+
+#### Enhancement Phase B — Advanced Results Modal
+**Branch:** `enhancement/02-results-insights` · **State:** `NOT_STARTED`
+- [ ] **ENH-B-01** Extend Section A & B metrics (merged PRs, authored issues closed, inactive days, peak date, public/private split where authorized).
+- [ ] **ENH-B-02** Add Collaboration Insights chart (`shadcn/ui` Chart / Recharts) for PR merge cohorts, issues, and reviews.
+- [ ] **ENH-B-03** Add Favourite Project spotlight card with pixel-art island/workspace illustration and repository metadata.
+- [ ] **ENH-B-04** Add Top 5 Repositories leaderboard with ranking criteria and coverage disclosures.
+- [ ] **ENH-B-05** Add Coding Habits section (weekday chart, 24h hour chart, 7×24 day-and-hour rhythm heatmap).
+- [ ] **ENH-B-06** Add Developer Personality card & IANA time zone selector UI (`UTC` / browser local / explicit list).
+- [ ] **ENH-B-07** Verify Yearbits design skill compliance, responsive 320px–1440px layouts, WCAG 2.2 AA accessibility, and raise PR.
+
+#### Enhancement Phase C — Cinematic Story Engine
+**Branch:** `enhancement/03-cinematic-story` · **State:** `NOT_STARTED`
+- [ ] **ENH-C-01** Implement serializable `StoryManifest` (scene timeline in frames, seed, time zone, coverage, theme, audio cues; zero OAuth tokens/private raw payloads).
+- [ ] **ENH-C-02** Implement dynamic scene selector & deterministic timeline covering Scenes 01–15 (~55–65s total, omitting unsupported scenes).
+- [ ] **ENH-C-03** Build reusable scenes 01–15 (`Journey Begins`, `Year in Code`, `Showing Up`, `Year That Grew`, `Shipping`, `Making Better`, `Better Together`, `Favourite Project`, `Projects Built`, `Favourite Day`, `Code Comes Alive`, `Coding Rhythm`, `Personality`, `Bit by Bit`, `Outro`).
+- [ ] **ENH-C-04** Implement environmental themes (`morning`, `afternoon`, `sunset`, `nighttime`), pixel particle counter assembly, camera pan/zoom/parallax, and deterministic frame-based transitions.
+- [ ] **ENH-C-05** Upgrade responsive `StoryPlayer` & verify analytics synchronization, reduced motion, and accessibility; raise PR.
+
+#### Enhancement Phase D — Music and Living Artwork
+**Branch:** `enhancement/04-audio-living-art` · **State:** `NOT_STARTED`
+- [ ] **ENH-D-01** Create/source approved cozy soundtrack (`main` & `night` themes), UI/story SFX cues, and nature ambience under `public/audio/` with complete `public/audio/LICENSES.md`.
+- [ ] **ENH-D-02** Implement shared audio timeline (`features/audio/`) synchronized to `StoryManifest` frame cues without restarting music across scenes.
+- [ ] **ENH-D-03** Implement user audio controls (mute/unmute, volume, music/SFX/ambience toggles, seek sync, no autoplay before interaction).
+- [ ] **ENH-D-04** Refactor existing animated SVGs into deterministic, seekable living environment layers (`features/environment/animation/` for petals, steam, grass, water, birds, tapping cat, developer, lanterns, sun/moon) compatible with both React story playback and HyperFrames HTML/SVG video capture.
+- [ ] **ENH-D-05** Verify audio seeking, licenses, and frame-deterministic SVG/sprite rendering; raise PR.
+
+#### Enhancement Phase E — Video Composition and Export
+**Branch:** `enhancement/05-video-export` · **State:** `NOT_STARTED`
+- [ ] **ENH-E-01** Record HyperFrames (Apache 2.0) architecture decision, headless Chrome/FFmpeg runtime requirements, and local CLI/Node worker vs. dedicated worker deployment choice.
+- [ ] **ENH-E-02** Build HyperFrames HTML/CSS/SVG/JS video composition engine (`portrait` 1080×1920 first, then `landscape` 1920×1080 and `square` 1080×1080) driven by `StoryManifest`, reusing existing pixel-art SVG assets, living animations, and synchronized audio mixing at 30 FPS.
+- [ ] **ENH-E-03** Replace current placeholder Canvas+WebM export with dedicated Download Video dialog (aspect ratio, resolution, duration, audio toggles, time zone, explicit private stats consent).
+- [ ] **ENH-E-04** Implement server/worker video render queue (`POST /api/v1/export/video`, job status polling, cancellation, retry, temp cleanup, sanitized filenames, `no-store`/expiring download).
+- [ ] **ENH-E-05** Verify rendered `.mp4` (H.264 + AAC) via FFprobe inspection, visual determinism tests, and privacy checks; raise PR.
+
+#### Enhancement Phase F — Production Readiness
+**Branch:** `enhancement/06-production-readiness` · **State:** `NOT_STARTED`
+- [ ] **ENH-F-01** Complete security, SSRF, CSP, rate-limit, and private-data/job-ownership audit.
+- [ ] **ENH-F-02** Benchmark worker CPU/memory/render latency, cleanup guarantees, and API quota consumption.
+- [ ] **ENH-F-03** Run full cross-viewport responsive, reduced-motion, WCAG 2.2 AA, and E2E MP4 export verification.
+- [ ] **ENH-F-04** Finalize docs/runbooks and raise release-ready PR for manual review.
 
 ---
 
@@ -670,6 +732,10 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 2026-12-02T16:23+05:30 | Phase 06C (LinkedIn Feasibility) | Branched `phase/06c-provider-feasibility` from `b5cf19f`; recorded **NO-GO** for scraping and **CONDITIONAL GO** for local CSV import in `docs/feasibility/linkedin-feasibility.md`; merged via PR #12 | `8aaeeb7` (PR #12) | Coding agent |
 | 2026-12-02T17:13+05:30 | Phase 06D (LinkedIn CSV Import) | Branched `phase/06d-linkedin-import` from `8aaeeb7`; implemented client-side LinkedIn CSV export import (`src/features/linkedin/`), enabled `/linkedin` with `LinkedInImportExperience` & `StoryPlayer`, and added unit + E2E tests; merged via PR #13 | `83bbb96` (PR #13) | Coding agent |
 | 2026-12-02T17:20+05:30 | Production Release Verification | Verified `npm run lint`, `npm run typecheck`, `npm run build`, and `npm run test:e2e` (17/17 Playwright tests passed) on `main` | `83bbb96` | Coding agent |
+| 2026-12-02T22:33+05:30 | Phase 09 (Living Art, Light-Only Theme, Private OAuth, Mobile Heatmap) | Implemented interactive living-art overlays, `yearbits-live-assets` platform backdrop, light-only theme lock, `/[platform]/[username]` redirect, native OAuth login nav + cache isolation, and mobile story/summary responsiveness; merged via PR #14 | `6587286` (PR #14) | Coding agent |
+| 2026-12-02T23:00+05:30 | Enhancement Audit & Planning | Audited codebase, GitHub API limits, `public/assets/`, missing audio/video engine, and SRS conflicts; added Enhancement Phases A–F roadmap (`NOT_STARTED`) awaiting owner authorization | `6587286` (uncommitted tracker plan) | Coding agent |
+| 2026-12-02T23:08+05:30 | Enhancement Plan Update (`D-012`) | Replaced Remotion with HeyGen HyperFrames (Apache 2.0) in `§9.3` & `§9.4` Enhancement Phase D/E to preserve native HTML/SVG/CSS pixel-art asset compatibility and eliminate Remotion licensing constraints | `6587286` (uncommitted tracker plan) | Coding agent |
+| 2026-12-02T23:34+05:30 | Enhancement Phase A (`ENH-A-01`..`ENH-A-09`) | Implemented extended `RecapInsights` contracts, cohort PR/issue search queries, repo leaderboard connections, bounded public commit timestamp scanning, DST-safe IANA time zone utilities, deterministic personality classifier, Section 20 unit/integration fixtures, and methodology docs on `enhancement/01-github-analytics` | `enhancement/01-github-analytics` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
@@ -736,6 +802,7 @@ Severity: critical/high = release blocker; medium/low assessed by owner. An unav
 | D-009 | 2026-12-02 | Created Patch Update phase (`phase/04p-patch-update`) prior to Phase 05 per owner request: full-width hero-only `/` matching `hero_design.png`, full living SVG modal loading/result layouts (`yearbits-modal-background.svg`, `yearbits-modal-developer.svg`), Google Fonts `Outfit` + `Plus_Jakarta_Sans`, and `result_modal`-matched 1080×1080 PNG export while strictly retaining verified SRS metrics only | PATCH-01..05 | Owner authorized | `docs/srs_implementation_progress.md` §7B |
 | D-010 | 2026-12-02 | Removed global navbar (`AppHeader`), kept `/` strictly hero-only, added top `Breadcrumb` + enhanced `AppFooter` via `ContentPageShell` on `/[platform]`, `/about`, `/privacy`, and `/terms`, extended living `HeroSceneMedia` + `ModalBackgroundMedia` across `StoryPlayer` & `StoryErrorState`, and baked static pixel-art PNG + bundled TTF fonts for `ImageResponse` | PATCH-02..05 | Owner directed & verified | `src/app/layout.tsx`, `src/components/layout/content-page-shell.tsx`, `StoryPlayer.tsx`, `render-image-card.tsx` |
 | D-011 | 2026-12-02 | Added mobile hero artwork (`yearbits-mobile-living-world.svg`) matching `hero_design_mobile.png`, sleek scrollbar styling, compressed 1200×630 `yearbits-og.jpg`, YTD alert filtering + human source formatting, Merajul Haque social links across hero/footer/`@haquedot` results, `APP_URL`-backed social share modal (`X`/`LinkedIn`/`WhatsApp`/`Instagram`/etc.), and client-side Canvas+`MediaRecorder` animated story video export | PATCH-02, PATCH-04, PATCH-05 | Owner directed | `src/features/landing/`, `src/features/sharing/`, `src/features/story-player/` |
+| D-012 | 2026-12-02 | Adopted HyperFrames (`heygen-com/hyperframes`, Apache 2.0) over Remotion for Enhancement Phase E video composition & MP4 export, allowing direct reuse of Yearbits' HTML/CSS/SVG pixel-art assets and built-in audio mixing without proprietary licensing restrictions | ENH-D-04, ENH-E-01, ENH-E-02 | Owner directed | `docs/srs_implementation_progress.md` §9.3, §9.4 |
 
 Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
 
