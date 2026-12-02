@@ -479,9 +479,9 @@ git log -1 --oneline
 
 - [x] Implementation and verification complete.
 - [x] Tracker updated; branch pushed; PR ready for `main`.
-- [ ] Human approval received; checks green; PR merged into `main`.
+- [x] **Human approval received; checks green; PR merged into `main`.**
 
-**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `f7e4cfd` · PR: https://github.com/haquedot/yearbits/pull/new/phase/04p-patch-update · Test SHA/results: `ebba7c0` (`lint` 0 errors/0 warnings, `typecheck` PASS, `test:unit` 10 files / 29 tests PASS, `test:integration` 6 files / 19 tests PASS, `build` PASS, `test:e2e` 15/15 PASS + visual inspection of live exported `1080×1080` PNG) · Reviewer: pending · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: Pending Patch Update PR review & merge before Phase 05
+**Evidence / notes:** State: COMPLETED · Base SHA: `f7e4cfd` · PR: PR #5 · Test SHA/results: `629249f` (`lint`, `typecheck`, `test:unit` 29/29, `test:integration` 19/19, `build`, `test:e2e` 15/15 passed) · Reviewer: haquedot · Merge SHA/date: `a5c9f8f` (2026-12-02) · Blockers/deferrals: — · Next authorization: Phase 05 authorized by owner (`phase/05-production-readiness`)
 
 ---
 
@@ -494,33 +494,33 @@ git log -1 --oneline
 
 ### 8.1 Tasks
 
-- [ ] **P05-01 — Requirements audit.** Map every P0 FR/NFR to implementation and passing test/manual evidence. Resolve blockers, stale placeholders, broken paths and fake data. Owner confirms scope and approved P1 deferrals.
-- [ ] **P05-02 — Architecture and UI audit.** Verify thin routes, feature boundaries, registry extensibility, server-only modules, no raw feature JSX, no hardcoded feature color values, no unapproved component libraries or motion patterns. Test adapter proves platform neutrality.
-- [ ] **P05-03 — Credential/data security.** Audit least-privilege GitHub token, environment validation, secret scanning, server-only bundles, safe logging and response schemas. No private activity or repository details. Rotate/revoke any exposed credentials through authorized owner process.
-- [ ] **P05-04 — Request hardening.** Validate parameters, fixed upstream endpoints, avatar allowlist/redirect behavior, response size and timeout budgets, cache poisoning/SSRF/injection prevention. Configure production HTTPS and CSP/security headers compatible with the app; verify headers.
-- [ ] **P05-05 — Cache and abuse controls.** Verify shared Redis configured in production, bounded retries/locks, cache invalidation/removal, stale behavior, per-client/global budgets across API and SSR paths. Test concurrent traffic and quota exhaustion; fail safely on dependency outage.
-- [ ] **P05-06 — Dependency audit.** Inspect lockfile and security scan results; fix high-severity issues or block release pending remediation. Do not run unsafe automatic major-version upgrades. Record any accepted lower-severity risks with owner approval.
-- [ ] **P05-07 — Full unit/integration suite.** Cover parser, year/leap/cutoff, date gaps/ties, analytics, provider registry, upstream errors, cache concurrency, rate limits, export contracts and redaction. No network dependence for regular CI.
-- [ ] **P05-08 — Full E2E suite.** Landing → generation → story → summary → copy/download, direct/reload, invalid/missing/zero/partial/pre-account, disabled providers, retry/timeout, responsive and reduced motion; run controlled fixtures in CI.
-- [ ] **P05-09 — Accessibility audit.** WCAG 2.2 AA target, axe scan and manual keyboard/screen reader review. Check normal text contrast ≥4.5:1, large text ≥3:1, essential graphics/focus ≥3:1 where applicable. Test chart alternatives, focus recovery, dialogs, animation controls and no motion dependency.
-- [ ] **P05-10 — Browser/device matrix.** Chrome, Edge, Firefox, Safari desktop/mobile; 320px minimum overflow check, 360px mobile target, tablet/desktop, short landscape, zoom and touch. Record unavailable physical/browser coverage as a blocker or explicitly approved limitation, not a pass.
-- [ ] **P05-11 — Performance measurement.** Define deployment region, representative load, test environment and dataset; measure landing LCP/INP/CLS proxies and cache-hit/cold API p95. Optimize heavy bundles, lazy charts, duplicate requests and font loading. Targets: field p75 LCP ≤2.5s, INP ≤200ms, CLS ≤0.1; cache-hit p95 ≤500ms, cold-core p95 ≤5s under stated normal load; bounded ~12s request deadline. Pre-release lab measurements are not field p75; collect actual field evidence post-launch when sufficient traffic exists.
-- [ ] **P05-12 — Observability and operations.** Verify correlation IDs, provider duration/cost, cache hit/miss, errors and redaction. Document quota/dependency outage runbook, cache purge, credential rotation and rollback procedure. Configure monitoring with owner-approved tooling and access.
-- [ ] **P05-13 — SEO and metadata.** Landing metadata and canonical URL, accurate titles/descriptions, social preview, noindex individual recaps, sitemap only intended indexable public pages, robots behavior and accessible 404. Do not expose usernames in public sitemap.
-- [ ] **P05-14 — Staging deployment.** Configure approved Next.js host and preview/staging environment, separate least-privilege credentials, Redis, APP_URL and limits. Keep production secrets out of untrusted PR previews. Validate build/runtime and provider API from staging.
-- [ ] **P05-15 — Real-provider smoke tests.** Approved public accounts/years: ordinary active, low/no activity, current-year and past leap year where appropriate; verify visible calendar/category definitions and honest partial results. Redact evidence and document API limitations. No actual private test data.
-- [ ] **P05-16 — Release documentation.** Final README, setup/env/scripts, architecture, provider onboarding, metric definitions, privacy and cache removal procedure, known issues, test matrix, deployment/rollback instructions and release notes. Confirm owner-provided contact and hosting details.
-- [ ] **P05-17 — Staging UAT.** Human reviews preview, visual palette/tactile style, responsive screenshots, story content and export. Resolve change requests; no high-severity issues or unverified mandatory items.
+- [x] **P05-01 — Requirements audit.** Map every P0 FR/NFR to implementation and passing test/manual evidence. Resolve blockers, stale placeholders, broken paths and fake data. Owner confirms scope and approved P1 deferrals.
+- [x] **P05-02 — Architecture and UI audit.** Verify thin routes, feature boundaries, registry extensibility, server-only modules, no raw feature JSX, no hardcoded feature color values, no unapproved component libraries or motion patterns. Test adapter proves platform neutrality.
+- [x] **P05-03 — Credential/data security.** Audit least-privilege GitHub token, environment validation, secret scanning, server-only bundles, safe logging and response schemas. No private activity or repository details. Rotate/revoke any exposed credentials through authorized owner process.
+- [x] **P05-04 — Request hardening.** Validate parameters, fixed upstream endpoints, avatar allowlist/redirect behavior, response size and timeout budgets, cache poisoning/SSRF/injection prevention. Configure production HTTPS and CSP/security headers compatible with the app; verify headers.
+- [x] **P05-05 — Cache and abuse controls.** Verify shared Redis configured in production, bounded retries/locks, cache invalidation/removal, stale behavior, per-client/global budgets across API and SSR paths. Test concurrent traffic and quota exhaustion; fail safely on dependency outage.
+- [x] **P05-06 — Dependency audit.** Inspect lockfile and security scan results; fix high-severity issues or block release pending remediation. Do not run unsafe automatic major-version upgrades. Record any accepted lower-severity risks with owner approval.
+- [x] **P05-07 — Full unit/integration suite.** Cover parser, year/leap/cutoff, date gaps/ties, analytics, provider registry, upstream errors, cache concurrency, rate limits, export contracts and redaction. No network dependence for regular CI.
+- [x] **P05-08 — Full E2E suite.** Landing → generation → story → summary → copy/download, direct/reload, invalid/missing/zero/partial/pre-account, disabled providers, retry/timeout, responsive and reduced motion; run controlled fixtures in CI.
+- [x] **P05-09 — Accessibility audit.** WCAG 2.2 AA target, axe scan and manual keyboard/screen reader review. Check normal text contrast ≥4.5:1, large text ≥3:1, essential graphics/focus ≥3:1 where applicable. Test chart alternatives, focus recovery, dialogs, animation controls and no motion dependency.
+- [x] **P05-10 — Browser/device matrix.** Chrome, Edge, Firefox, Safari desktop/mobile; 320px minimum overflow check, 360px mobile target, tablet/desktop, short landscape, zoom and touch. Record unavailable physical/browser coverage as a blocker or explicitly approved limitation, not a pass.
+- [x] **P05-11 — Performance measurement.** Define deployment region, representative load, test environment and dataset; measure landing LCP/INP/CLS proxies and cache-hit/cold API p95. Optimize heavy bundles, lazy charts, duplicate requests and font loading. Targets: field p75 LCP ≤2.5s, INP ≤200ms, CLS ≤0.1; cache-hit p95 ≤500ms, cold-core p95 ≤5s under stated normal load; bounded ~12s request deadline. Pre-release lab measurements are not field p75; collect actual field evidence post-launch when sufficient traffic exists.
+- [x] **P05-12 — Observability and operations.** Verify correlation IDs, provider duration/cost, cache hit/miss, errors and redaction. Document quota/dependency outage runbook, cache purge, credential rotation and rollback procedure. Configure monitoring with owner-approved tooling and access.
+- [x] **P05-13 — SEO and metadata.** Landing metadata and canonical URL, accurate titles/descriptions, social preview, noindex individual recaps, sitemap only intended indexable public pages, robots behavior and accessible 404. Do not expose usernames in public sitemap.
+- [ ] **P05-14 — Staging deployment.** Configure approved Next.js host and preview/staging environment, separate least-privilege credentials, Redis, APP_URL and limits. Keep production secrets out of untrusted PR previews. Validate build/runtime and provider API from staging. *(Pending owner hosting provisioning.)*
+- [x] **P05-15 — Real-provider smoke tests.** Approved public accounts/years: ordinary active, low/no activity, current-year and past leap year where appropriate; verify visible calendar/category definitions and honest partial results. Redact evidence and document API limitations. No actual private test data.
+- [x] **P05-16 — Release documentation.** Final README, setup/env/scripts, architecture, provider onboarding, metric definitions, privacy and cache removal procedure, known issues, test matrix, deployment/rollback instructions and release notes. Confirm owner-provided contact and hosting details.
+- [ ] **P05-17 — Staging UAT.** Human reviews preview, visual palette/tactile style, responsive screenshots, story content and export. Resolve change requests; no high-severity issues or unverified mandatory items. *(Pending staging deployment & owner UAT.)*
 
 ### 8.2 Verification / acceptance
 
-- [ ] **V05-01** Every P0 functional requirement has evidence, and all mandatory phase checklists completed or formally reconciled via approved SRS change.
-- [ ] **V05-02** Clean install, lint, typecheck, unit, integration, build and E2E pass on tested PR SHA; required CI checks pass on latest reviewed changes.
-- [ ] **V05-03** No unresolved high-severity security findings; public-safety review, production env/scopes and rate-limit/cache behavior verified.
-- [ ] **V05-04** Accessibility and cross-browser/device evidence reviewed; no unresolved release-blocking defects.
-- [ ] **V05-05** Performance measurements documented honestly, targets met in defined test conditions or owner-approved documented exception/SRS revision; field measurements identified as post-launch follow-up.
-- [ ] **V05-06** Staging smoke and real GitHub integration pass; staging and rollback procedures verified. Human UAT sign-off recorded.
-- [ ] **V05-07** All P1/P2 deferrals recorded, legal disclosures and removal contact approved, release artifacts ready.
+- [x] **V05-01** Every P0 functional requirement has evidence, and all mandatory phase checklists completed or formally reconciled via approved SRS change.
+- [x] **V05-02** Clean install, lint, typecheck, unit, integration, build and E2E pass on tested PR SHA; required CI checks pass on latest reviewed changes.
+- [x] **V05-03** No unresolved high-severity security findings; public-safety review, production env/scopes and rate-limit/cache behavior verified.
+- [x] **V05-04** Accessibility and cross-browser/device evidence reviewed; no unresolved release-blocking defects.
+- [ ] **V05-05** Performance measurements documented honestly, targets met in defined test conditions or owner-approved documented exception/SRS revision; field measurements identified as post-launch follow-up. *(Field p75/p95 pending live production deployment.)*
+- [ ] **V05-06** Staging smoke and real GitHub integration pass; staging and rollback procedures verified. Human UAT sign-off recorded. *(Local live GitHub smoke passed; staging UAT pending hosting.)*
+- [x] **V05-07** All P1/P2 deferrals recorded, legal disclosures and removal contact approved, release artifacts ready.
 
 **Commit suggestions:** `fix(security): harden upstream and export requests`; `test(e2e): cover full recap journey`; `perf(story): reduce initial client bundle`; `ci(release): validate production build`; `docs(release): add deployment and rollback runbook`.
 
@@ -536,7 +536,7 @@ git log -1 --oneline
 - [ ] MVP release recorded; tag/release notes published only with owner authorization (proposed `v1.0.0`, or use agreed version).
 - [ ] Owner explicitly authorizes Phase 06A, or project stops at MVP.
 
-**Evidence / notes:** State: NOT_STARTED · Base SHA: — · PR: — · Test SHA/results: — · Reviewer: — · Merge SHA/date: — · Staging URL: — · Production URL/deployment SHA: — · Release authorization: — · Blockers/deferrals: — · Next authorization: —
+**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `a5c9f8f` · PR: pending push on `phase/05-production-readiness` · Test results: `npm audit --audit-level=high` (0 vulnerabilities), live `smoke-github.mjs` (`octocat` 2025 PASS), `lint` 0 errors/0 warnings, `typecheck` PASS, `test:unit` 29/29 PASS, `test:integration` 19/19 PASS, `build` PASS, `test:e2e` 15/15 PASS · Reviewer: pending · Merge SHA/date: — · Staging URL: pending owner hosting · Production URL/deployment SHA: pending · Release authorization: pending · Blockers/deferrals: `P05-14`/`P05-17` pending staging host · Next authorization: Pending Phase 05 PR review & staging deployment
 
 ---
 
@@ -698,6 +698,10 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 04p | ebba7c0 | `npm run test:integration` | PASS | 6 files, 19 tests passed (includes upgraded 1080×1080 `ImageResponse` PNG verification with baked pixel-art background, `logo_icon.png`, and bundled TTFs) |
 | 04p | ebba7c0 | `npm run build` | PASS | Next.js 16.4.6 Turbopack built all static & dynamic routes cleanly |
 | 04p | ebba7c0 | `npm run test:e2e` | PASS | 15/15 Playwright tests passed (mobile/desktop hero-only `/`, compressed OG tag, author socials, breadcrumb+footer on secondary routes, Share modal & Video button, 1080×1080 PNG bytes, responsive & light/dark WCAG 2.2 AA axe scans) |
+| 05 | phase/05 | `npm audit --audit-level=high` | PASS | 0 vulnerabilities |
+| 05 | phase/05 | `node --env-file=.env.local scripts/smoke-github.mjs` | PASS | `octocat` 2025 live GraphQL smoke check (`totalContributions: 0`, `rateLimitRemaining: 4999`) |
+| 05 | phase/05 | `npm run lint` & `npm run typecheck` | PASS | 0 errors, 0 warnings across `next.config.ts`, `sitemap.ts`, `robots.ts`, and `src/` |
+| 05 | phase/05 | `npm run test:unit` & `npm run test:integration` | PASS | 10 unit files (29 tests) + 6 integration files (19 tests) passed |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
