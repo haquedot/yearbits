@@ -11,6 +11,7 @@ import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
 import {
+  formatMetricSourceLabel,
   formatMetricValue,
   pickMetrics,
   resolveCoverageBadgeVariant,
@@ -46,7 +47,7 @@ export function MetricScene({ recap, scene }: MetricSceneProps) {
               <Badge
                 variant={resolveCoverageBadgeVariant(metrics[0].coverage)}
               >
-                {metrics[0].source}
+                {formatMetricSourceLabel(metrics[0].source)}
               </Badge>
               <Heading
                 level={3}

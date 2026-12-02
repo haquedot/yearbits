@@ -43,6 +43,7 @@ export interface StoryPlayerProps {
   recap: Recap
   isDemo?: boolean
   exitHref?: string
+  appBaseUrl?: string
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -75,6 +76,7 @@ export function StoryPlayer({
   recap,
   isDemo = false,
   exitHref,
+  appBaseUrl,
 }: StoryPlayerProps) {
   const [helpOpen, setHelpOpen] = React.useState(false)
   const touchStartRef = React.useRef<{ x: number; y: number } | null>(null)
@@ -186,10 +188,11 @@ export function StoryPlayer({
 
                   <Flex gap="xs" align="center">
                     <AppLink
-                      
+                      href={'/'}
+                      className="flex hover:underline-none"
                     >
                       <BrandLogo size={24} priority />
-                      <Text as="span" size="lg" weight="bold" className="font-heading">
+                      <Text as="span" size="lg" weight="bold" className="font-heading hover:underline-none">
                         yearbits.
                       </Text>
                     </AppLink>
@@ -353,6 +356,7 @@ export function StoryPlayer({
                       scene={currentScene}
                       hasStarted={controller.hasStarted}
                       isDemo={isDemo}
+                      appBaseUrl={appBaseUrl}
                       onStart={controller.start}
                       onReplay={controller.replay}
                     />

@@ -12,6 +12,7 @@ import {
 import { generateRecapWithMeta } from "@/features/wrapped/server/generate-recap"
 import { parseSupportedYear } from "@/lib/dates"
 import { isAppError, toPublicErrorPayload } from "@/lib/errors"
+import { getServerEnv } from "@/lib/server/env"
 import { extractClientIdentifier } from "@/lib/server/rate-limit"
 
 export const dynamic = "force-dynamic"
@@ -193,6 +194,12 @@ export default async function WrappedStoryPage({ params }: StoryPageProps) {
     )
   }
 
-  return <StoryPlayer recap={recapResult.recap} exitHref={`/${meta.id}`} />
+  return (
+    <StoryPlayer
+      recap={recapResult.recap}
+      exitHref={`/${meta.id}`}
+      appBaseUrl={getServerEnv().APP_URL}
+    />
+  )
 }
 

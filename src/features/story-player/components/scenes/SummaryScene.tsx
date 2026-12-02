@@ -15,7 +15,7 @@ import { PlatformIcon } from "@/components/ui/platform-icon"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
-import { TRUSTED_AVATAR_HOSTS } from "@/config/app"
+import { AUTHOR_PROFILE, TRUSTED_AVATAR_HOSTS } from "@/config/app"
 import {
   buildCanonicalSummaryPath,
   ShareExportActions,
@@ -33,6 +33,7 @@ export interface SummarySceneProps {
   recap: Recap
   scene: Extract<Scene, { kind: "summary" }>
   isDemo?: boolean
+  appBaseUrl?: string
   onReplay: () => void
   onSelectYear?: () => void
 }
@@ -56,6 +57,7 @@ export function SummaryScene({
   recap,
   scene,
   isDemo = false,
+  appBaseUrl,
   onReplay,
 }: SummarySceneProps) {
   const platform = getPlatformMetadata(recap.platform)
@@ -192,6 +194,8 @@ export function SummaryScene({
             displayName={recap.profile.displayName}
             year={recap.period.year}
             isYearToDate={recap.period.isYearToDate}
+            appBaseUrl={appBaseUrl}
+            recap={recap}
             compact
           />
         )}
@@ -239,6 +243,20 @@ export function SummaryScene({
             </Text>
           </AppLink>
         </Flex>
+
+        <Text size="xs" tone="muted" className="text-center">
+          by{" "}
+          <AppLink
+            href={AUTHOR_PROFILE.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="ghost"
+            size="sm"
+            className="inline px-0 py-0 text-xs font-semibold text-foreground underline underline-offset-4 hover:bg-transparent hover:text-primary"
+          >
+            @{AUTHOR_PROFILE.githubHandle}
+          </AppLink>
+        </Text>
       </Stack>
     </MotionBox>
   )

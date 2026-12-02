@@ -16,6 +16,7 @@ import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
 import { TRUSTED_AVATAR_HOSTS } from "@/config/app"
 import {
+  filterActionableWarnings,
   resolveCoverageBadgeVariant,
   resolveCoverageLabel,
 } from "@/features/story-player/lib/format-recap"
@@ -121,11 +122,13 @@ export function HeroScene({
           </Flex>
         </Stack>
 
-        {recap.warnings.length > 0 && (
+        {filterActionableWarnings(recap.warnings).length > 0 && (
           <Alert className="max-w-lg text-left">
             <AlertTriangle className="size-4" aria-hidden="true" />
             <AlertTitle>Coverage notice</AlertTitle>
-            <AlertDescription>{recap.warnings[0]}</AlertDescription>
+            <AlertDescription>
+              {filterActionableWarnings(recap.warnings)[0]}
+            </AlertDescription>
           </Alert>
         )}
 
