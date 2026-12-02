@@ -11,8 +11,14 @@ export const RATE_LIMITS = {
 
 export const UPSTREAM_LIMITS = {
   requestDeadlineMs: 12_000,
+  enrichmentDeadlineMs: 10_000,
   upstreamTimeoutMs: 8_000,
   maxRepositoriesSample: 25,
+  maxSearchPages: 5,
+  maxSearchPerPage: 100,
+  maxCommitPagesPerRepo: 3,
+  maxCommitSamples: 1_500,
+  enrichmentConcurrency: 4,
   maxPayloadBytes: 2_000_000,
 } as const
 

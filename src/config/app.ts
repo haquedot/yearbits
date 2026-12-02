@@ -49,7 +49,7 @@ export const DEFAULT_TIMEZONE = "UTC" as const
 
 export const SCHEMA_VERSION = 1 as const
 
-export const ALGORITHM_VERSION = "2026.1.0"
+export const ALGORITHM_VERSION = "2026.2.0"
 
 export const TRUSTED_AVATAR_HOSTS = ["avatars.githubusercontent.com"] as const
 
