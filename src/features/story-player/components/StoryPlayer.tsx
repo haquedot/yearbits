@@ -186,7 +186,7 @@ export function StoryPlayer({
                     {isDemo && <Badge variant="secondary">Demo</Badge>}
                   </Flex>
 
-                  <Flex gap="xs" align="center">
+                  <Flex gap="xs">
                     <AppLink
                       href={'/'}
                       className="flex hover:underline-none"

@@ -43,7 +43,7 @@ export function ContentPageShell({
       <Container size={size} className="relative z-10 pt-6 sm:pt-8">
         <Surface
           variant="pill"
-          className="border border-border/75 bg-card/90 px-4 py-2.5 shadow-tactile-sm backdrop-blur-[2px]"
+          className="w-max border border-border/75 bg-card/90 px-4 py-2.5 shadow-tactile-sm backdrop-blur-[2px]"
         >
           <Flex justify="between" align="center" gap="sm">
             <Breadcrumb>

@@ -219,18 +219,6 @@ export function SummaryExperience({
                   </Text>
                 </AppLink>
 
-                <Flex gap="xs" align="center">
-                  <BrandLogo size={24} priority />
-                  <Text
-                    as="span"
-                    size="lg"
-                    weight="bold"
-                    className="font-heading"
-                  >
-                    yearbits.
-                  </Text>
-                </Flex>
-
                 <AppLink
                   href="/"
                   variant="outline"
@@ -244,6 +232,19 @@ export function SummaryExperience({
 
               {/* Centered modal title */}
               <Stack gap="xs" align="center" className="text-center">
+                
+
+                <Flex gap="xs" align="center">
+                  <BrandLogo size={24} priority />
+                  <Text
+                    as="span"
+                    size="lg"
+                    weight="bold"
+                    className="font-heading"
+                  >
+                    yearbits.
+                  </Text>
+                </Flex>
                 <Heading id="summary-heading" level={1} size="h1">
                   Your{" "}
                   <Text
