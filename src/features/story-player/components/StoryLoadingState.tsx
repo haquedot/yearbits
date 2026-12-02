@@ -1,13 +1,20 @@
-import { CheckCircle2 } from "lucide-react"
+"use client"
 
+import { useParams } from "next/navigation"
+import { CheckCircle2, ExternalLink, X } from "lucide-react"
+
+import { AppLink } from "@/components/ui/app-link"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Container } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
 import { Heading } from "@/components/ui/heading"
 import {
   BrandLogo,
+  HeroSceneMedia,
   ModalBackgroundMedia,
   ModalDeveloperMedia,
 } from "@/components/ui/media"
+import { PlatformIcon } from "@/components/ui/platform-icon"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -21,125 +28,205 @@ export interface StoryLoadingStateProps {
 }
 
 /**
- * Centered tactile loading presentation inspired by designs/result_loading_ui_modal.png,
- * showing honest real execution stages with indeterminate progress (no fake percentages).
+ * Centered tactile loading modal matching designs/result_loading_ui_modal.png
+ * over blurred hero landscape with yearbits-modal-background.svg and
+ * yearbits-modal-developer.svg, keeping honest indeterminate P0 stages.
  */
 export function StoryLoadingState({
-  username,
-  year,
+  username: propUsername,
+  year: propYear,
 }: StoryLoadingStateProps) {
+  const params = useParams<{ username?: string; year?: string }>()
+  const rawUsername =
+    propUsername ??
+    (typeof params?.username === "string"
+      ? decodeURIComponent(params.username)
+      : undefined)
+  const resolvedYear =
+    propYear ?? (typeof params?.year === "string" ? params.year : undefined)
+  const displayUsername = rawUsername ?? "GitHub Profile"
+  const initials = displayUsername.slice(0, 2).toUpperCase() || "YB"
+
   return (
-    <Container size="lg" className="py-8 sm:py-12">
-      <Surface
-        as="section"
-        aria-label="Preparing your Yearbits story"
-        aria-busy="true"
-        variant="elevated"
-        className="relative mx-auto w-full max-w-2xl overflow-hidden rounded-3xl"
-      >
-        <Surface className="relative h-28 w-full overflow-hidden border-b border-border/60 sm:h-32">
-          <ModalBackgroundMedia priority />
-          <Surface className="relative z-10 flex h-full flex-col justify-between px-5 py-4 sm:px-6">
-            <Flex justify="center">
-              <Surface
-                variant="pill"
-                padding="xs"
-                className="flex items-center gap-2 px-3 py-1"
-              >
-                <BrandLogo size={18} />
-                <Text as="span" size="xs" weight="bold">
-                  yearbits.
+    <Surface className="relative min-h-svh w-full overflow-hidden py-6 sm:py-10">
+      <HeroSceneMedia className="opacity-30 blur-[2px] dark:opacity-20" />
+
+      <Container size="lg" className="relative z-10">
+        <Surface
+          as="section"
+          aria-label="Preparing your Yearbits summary"
+          aria-busy="true"
+          variant="elevated"
+          className="relative mx-auto w-full max-w-[970px] overflow-hidden rounded-[28px]"
+        >
+          <ModalBackgroundMedia priority className="dark:opacity-25" />
+
+          <Surface className="relative z-10 p-5 sm:p-8">
+            <Stack gap="lg">
+              {/* Top centered brand bar + close */}
+              <Flex justify="between" align="start" gap="sm">
+                <Surface className="w-8" aria-hidden="true" />
+                <Flex gap="xs" align="center">
+                  <BrandLogo size={24} priority />
+                  <Text as="span" size="lg" weight="bold" className="font-heading">
+                    yearbits.
+                  </Text>
+                </Flex>
+                <AppLink
+                  href="/"
+                  variant="outline"
+                  size="sm"
+                  className="size-8 rounded-full p-0"
+                  aria-label="Cancel and return to home"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </AppLink>
+              </Flex>
+
+              {/* Modal title */}
+              <Stack gap="xs" align="center" className="text-center">
+                <Heading level={1} size="h1">
+                  Preparing Your{" "}
+                  {resolvedYear && (
+                    <Text
+                      as="span"
+                      size="xl"
+                      weight="bold"
+                      tone="primary"
+                      className="font-heading text-[length:inherit] leading-[inherit] font-[inherit]"
+                    >
+                      {resolvedYear}{" "}
+                    </Text>
+                  )}
+                  Yearbits
+                </Heading>
+                <Text size="sm" tone="muted">
+                  Fetching your public GitHub data and crafting your yearly
+                  summary...
                 </Text>
+              </Stack>
+
+              {/* Profile strip sitting above lake/horizon */}
+              <Flex gap="md" align="center" className="px-1">
+                <Surface
+                  variant="elevated"
+                  padding="xs"
+                  className="shrink-0 rounded-2xl"
+                >
+                  <Avatar className="size-16 rounded-xl sm:size-20">
+                    <AvatarFallback className="rounded-xl bg-primary text-lg font-bold text-primary-foreground">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                </Surface>
+                <Stack gap="xs">
+                  <Flex gap="xs" align="center">
+                    <PlatformIcon
+                      name="github"
+                      className="size-4 text-foreground"
+                    />
+                    <Heading level={2} size="h3">
+                      {displayUsername}
+                    </Heading>
+                    {rawUsername && (
+                      <ExternalLink
+                        className="size-3.5 text-primary"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Flex>
+                  <Text size="xs" tone="muted">
+                    Analyzing public GitHub activity across UTC bounds...
+                  </Text>
+                </Stack>
+              </Flex>
+
+              {/* Inner staged progress panel paired with ModalDeveloperMedia */}
+              <Surface
+                variant="card"
+                padding="md"
+                className="overflow-hidden rounded-2xl bg-card/90 shadow-tactile-sm"
+              >
+                <Flex
+                  direction="responsive-row"
+                  justify="between"
+                  align="center"
+                  gap="md"
+                >
+                  <Stack gap="sm" className="flex-1">
+                    <Flex gap="sm" align="start">
+                      <CheckCircle2
+                        className="mt-0.5 size-5 shrink-0 text-status-success"
+                        aria-hidden="true"
+                      />
+                      <Stack gap="none">
+                        <Text size="sm" weight="semibold">
+                          Validating GitHub profile
+                        </Text>
+                        <Text size="xs" tone="muted">
+                          Resolving canonical handle &amp; UTC window
+                        </Text>
+                      </Stack>
+                    </Flex>
+
+                    <Flex gap="sm" align="start">
+                      <Spinner className="mt-0.5 size-5 shrink-0 text-primary" />
+                      <Stack gap="none">
+                        <Text size="sm" weight="semibold">
+                          Querying contribution calendar
+                        </Text>
+                        <Text size="xs" tone="muted">
+                          Reading public calendar &amp; collection counts...
+                        </Text>
+                      </Stack>
+                    </Flex>
+
+                    <Flex gap="sm" align="start">
+                      <Skeleton className="mt-0.5 size-5 shrink-0 rounded-full" />
+                      <Stack gap="none">
+                        <Text size="sm" weight="semibold" tone="muted">
+                          Analyzing activity rhythm
+                        </Text>
+                        <Text size="xs" tone="muted">
+                          Deriving streaks, monthly totals &amp; active days...
+                        </Text>
+                      </Stack>
+                    </Flex>
+
+                    <Flex gap="sm" align="start">
+                      <Skeleton className="mt-0.5 size-5 shrink-0 rounded-full" />
+                      <Stack gap="none">
+                        <Text size="sm" weight="semibold" tone="muted">
+                          Crafting your Yearbits summary
+                        </Text>
+                        <Text size="xs" tone="muted">
+                          Assembling insights, heatmap, and visuals...
+                        </Text>
+                      </Stack>
+                    </Flex>
+                  </Stack>
+
+                  <Surface className="mx-auto shrink-0 sm:mx-0">
+                    <ModalDeveloperMedia priority />
+                  </Surface>
+                </Flex>
               </Surface>
-            </Flex>
-            <Stack gap="none" align="center" className="text-center">
-              <Heading level={1} size="h3">
-                Preparing Your {year ? `${year} ` : ""}Yearbits
-              </Heading>
-              <Text size="xs" tone="muted">
-                {username
-                  ? `Fetching public activity for @${username} across UTC bounds…`
-                  : "Fetching public profile activity and crafting your story…"}
-              </Text>
+
+              {/* Honest indeterminate tactile progress bar */}
+              <Flex align="center" gap="md">
+                <Progress
+                  value={null}
+                  aria-label="Generating Yearbits summary"
+                  className="h-3 flex-1 [&>[data-slot=progress-track]]:h-3 [&>[data-slot=progress-track]]:shadow-tactile-inset"
+                />
+                <Text size="xs" weight="semibold" tone="muted" tabular>
+                  In progress
+                </Text>
+              </Flex>
             </Stack>
           </Surface>
         </Surface>
-
-        <Stack gap="md" className="p-5 sm:p-6">
-          <Flex gap="sm" align="center">
-            <Skeleton className="size-12 rounded-full" />
-            <Stack gap="xs" className="flex-1">
-              <Skeleton className="h-4 w-36" />
-              <Skeleton className="h-3 w-48" />
-            </Stack>
-          </Flex>
-
-          <Surface variant="card" padding="md">
-            <Flex
-              direction="responsive-row"
-              justify="between"
-              align="center"
-              gap="md"
-            >
-              <Stack gap="sm" className="flex-1">
-                <Flex gap="sm" align="center">
-                  <CheckCircle2
-                    className="size-4 shrink-0 text-status-success"
-                    aria-hidden="true"
-                  />
-                  <Stack gap="none">
-                    <Text size="xs" weight="semibold">
-                      Validating username &amp; UTC window
-                    </Text>
-                    <Text size="xs" tone="muted">
-                      Applying canonical bounds
-                    </Text>
-                  </Stack>
-                </Flex>
-
-                <Flex gap="sm" align="center">
-                  <Spinner className="size-4 shrink-0 text-primary" />
-                  <Stack gap="none">
-                    <Text size="xs" weight="semibold">
-                      Fetching public contribution calendar
-                    </Text>
-                    <Text size="xs" tone="muted">
-                      Reading daily public events from GitHub
-                    </Text>
-                  </Stack>
-                </Flex>
-
-                <Flex gap="sm" align="center">
-                  <Skeleton className="size-4 rounded-full" />
-                  <Stack gap="none">
-                    <Text size="xs" weight="semibold" tone="muted">
-                      Computing streaks &amp; monthly cadence
-                    </Text>
-                    <Text size="xs" tone="muted">
-                      Building deterministic annual story scenes
-                    </Text>
-                  </Stack>
-                </Flex>
-              </Stack>
-
-              <Surface className="mx-auto shrink-0 sm:mx-0">
-                <ModalDeveloperMedia priority />
-              </Surface>
-            </Flex>
-          </Surface>
-
-          <Stack gap="xs">
-            <Progress
-              value={null}
-              aria-label="Generating Yearbits story"
-            />
-            <Text size="xs" tone="muted" className="text-center">
-              Live public generation · Cache &amp; rate limits apply
-            </Text>
-          </Stack>
-        </Stack>
-      </Surface>
-    </Container>
+      </Container>
+    </Surface>
   )
 }
-
