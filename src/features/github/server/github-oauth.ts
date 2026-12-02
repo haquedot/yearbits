@@ -1,6 +1,7 @@
 import "server-only";
 
 import crypto from "node:crypto";
+import { cookies } from "next/headers";
 
 export const GITHUB_OAUTH_STATE_COOKIE = "yearbits_gh_oauth_state";
 export const GITHUB_OAUTH_SESSION_COOKIE = "yearbits_gh_session";
@@ -110,5 +111,14 @@ export function buildGitHubAuthorizeUrl(
   url.searchParams.set("scope", "read:user");
   url.searchParams.set("state", state);
   return url.toString();
+}
+
+export async function getAuthenticatedGitHubSession(): Promise<GitHubOAuthSession | null> {
+  const config = getGitHubOAuthConfig();
+  if (!config) return null;
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(GITHUB_OAUTH_SESSION_COOKIE)?.value;
+  if (!raw) return null;
+  return unsealGitHubSession(raw, config.sessionSecret);
 }
 

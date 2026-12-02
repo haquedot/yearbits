@@ -19,6 +19,7 @@ import { PlatformIcon } from "@/components/ui/platform-icon"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
+import { PrivateGitHubConnect } from "@/features/github/components/PrivateGitHubConnect"
 import { ProfileLookupForm } from "@/features/landing"
 import { LeetCodeImportExperience } from "@/features/leetcode"
 import { getPlatformMetadata } from "@/features/wrapped"
@@ -147,6 +148,7 @@ export default async function PlatformLandingPage({ params }: PlatformPageProps)
           </Flex>
 
           <ProfileLookupForm platform={meta.id} />
+          {meta.id === "github" ? <PrivateGitHubConnect /> : null}
         </Stack>
       </Surface>
 
