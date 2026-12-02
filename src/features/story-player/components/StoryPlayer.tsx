@@ -25,6 +25,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Flex } from "@/components/ui/flex"
+import { Heading } from "@/components/ui/heading"
 import {
   BrandLogo,
   HeroSceneMedia,
@@ -36,7 +37,9 @@ import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
 import { SceneRenderer } from "@/features/story-player/components/SceneRenderer"
+import { CinematicStage } from "@/features/story-player/components/CinematicStage"
 import { useStoryPlayer } from "@/features/story-player/hooks/use-story-player"
+import type { StoryManifest } from "@/features/story-player/lib/story-manifest"
 import type { Recap } from "@/features/wrapped"
 
 export interface StoryPlayerProps {
@@ -44,6 +47,7 @@ export interface StoryPlayerProps {
   isDemo?: boolean
   exitHref?: string
   appBaseUrl?: string
+  manifest?: StoryManifest
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -77,24 +81,41 @@ export function StoryPlayer({
   isDemo = false,
   exitHref,
   appBaseUrl,
+  manifest,
 }: StoryPlayerProps) {
   const [helpOpen, setHelpOpen] = React.useState(false)
   const touchStartRef = React.useRef<{ x: number; y: number } | null>(null)
+  const scenes = manifest?.scenes ?? recap.scenes
+  const sceneDurationsMs = React.useMemo(
+    () =>
+      manifest?.scenes.map(
+        ({ durationFrames }) => (durationFrames * 1000) / manifest.fps
+      ),
+    [manifest]
+  )
 
   const controller = useStoryPlayer({
-    totalScenes: recap.scenes.length,
+    totalScenes: scenes.length,
+    sceneDurationsMs,
+    playOpeningScene: Boolean(manifest),
     externalPause: helpOpen,
     startAtIntro: true,
   })
 
-  const currentScene = recap.scenes[controller.activeIndex] ?? recap.scenes[0]
+  const currentScene = scenes[controller.activeIndex] ?? scenes[0]
   const resolvedExitHref = exitHref ?? `/${recap.platform}`
 
   const { next, prev, togglePlayPause } = controller
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (helpOpen || isEditableElement(event.target)) {
+      if (
+        helpOpen ||
+        event.defaultPrevented ||
+        isEditableElement(event.target) ||
+        (event.target instanceof Element &&
+          event.target.closest("[data-slot=heatmap]"))
+      ) {
         return
       }
       if (event.key === "ArrowRight") {
@@ -116,6 +137,13 @@ export function StoryPlayer({
   }, [helpOpen, next, prev, togglePlayPause])
 
   const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest("[data-slot=heatmap]")
+    ) {
+      touchStartRef.current = null
+      return
+    }
     const touch = event.touches[0]
     if (!touch) {
       return
@@ -162,7 +190,8 @@ export function StoryPlayer({
             <Alert>
               <AlertTitle>Sample Demo Showcase</AlertTitle>
               <AlertDescription>
-                You are viewing illustrative demo data. Enter a GitHub username on the landing page to generate a live public recap.
+                You are viewing illustrative demo data. Enter a GitHub username
+                on the landing page to generate a live public recap.
               </AlertDescription>
             </Alert>
           )}
@@ -187,16 +216,17 @@ export function StoryPlayer({
                   </Flex>
 
                   <Flex gap="xs">
-                    <AppLink
-                      href={'/'}
-                      className="flex hover:underline-none"
-                    >
+                    <AppLink href={"/"} className="hover:underline-none flex">
                       <BrandLogo size={24} priority />
-                      <Text as="span" size="lg" weight="bold" className="font-heading hover:underline-none">
+                      <Text
+                        as="span"
+                        size="lg"
+                        weight="bold"
+                        className="hover:underline-none font-heading"
+                      >
                         yearbits.
                       </Text>
                     </AppLink>
-
                   </Flex>
 
                   <Flex gap="xs" align="center">
@@ -218,7 +248,10 @@ export function StoryPlayer({
                         <DialogHeader>
                           <DialogTitle>Story Controls &amp; Scope</DialogTitle>
                           <DialogDescription>
-                            Use keyboard arrows, Spacebar, horizontal swipes, or the scene controls below. Playback pauses automatically while this dialog is open or your tab is inactive.
+                            Use keyboard arrows, Spacebar, horizontal swipes, or
+                            the scene controls below. Playback pauses
+                            automatically while this dialog is open or your tab
+                            is inactive.
                           </DialogDescription>
                         </DialogHeader>
                         <Stack gap="xs">
@@ -237,7 +270,9 @@ export function StoryPlayer({
                             Pause / Play
                           </Text>
                           <Text size="xs" tone="muted">
-                            All metrics reflect public GitHub calendar data using UTC dates through {recap.period.asOf.slice(0, 10)}.
+                            {manifest
+                              ? `Calendar activity uses UTC dates through ${recap.period.asOf.slice(0, 10)}. Commit habits use accessible history in ${manifest.timezone}.`
+                              : `Calendar dates use UTC through ${recap.period.asOf.slice(0, 10)}.`}
                           </Text>
                         </Stack>
                       </DialogContent>
@@ -257,6 +292,12 @@ export function StoryPlayer({
                   </Flex>
                 </Flex>
 
+                {manifest && (
+                  <Heading level={1} size="h2" className="text-center">
+                    {manifest.year} on GitHub
+                  </Heading>
+                )}
+
                 {/* Segmented story progress strip + transport status */}
                 <Surface
                   variant="card"
@@ -270,7 +311,7 @@ export function StoryPlayer({
                       role="group"
                       aria-label="Story scenes progress"
                     >
-                      {recap.scenes.map((scene, index) => {
+                      {scenes.map((scene, index) => {
                         const isCompleted = index < controller.activeIndex
                         const isCurrent = index === controller.activeIndex
                         const segmentPercent = isCompleted
@@ -288,7 +329,7 @@ export function StoryPlayer({
                             variant="ghost"
                             size="xs"
                             onClick={() => controller.goTo(index)}
-                            aria-label={`Scene ${index + 1} of ${recap.scenes.length}: ${scene.title}`}
+                            aria-label={`Scene ${index + 1} of ${scenes.length}: ${scene.title}`}
                             aria-current={isCurrent ? "step" : undefined}
                             className="h-6 flex-1 px-0 hover:bg-transparent"
                           >
@@ -311,34 +352,39 @@ export function StoryPlayer({
                         aria-live="polite"
                         tabular
                       >
-                        Scene {controller.activeIndex + 1} of {recap.scenes.length} ·{" "}
+                        Scene {controller.activeIndex + 1} of {scenes.length} ·{" "}
                         {currentScene.title}
                       </Text>
 
                       <Flex gap="xs" align="center">
-                        {controller.hasStarted && !controller.isLast && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            onClick={controller.togglePlayPause}
-                            aria-label={
-                              controller.isPlaying
-                                ? "Pause story autoplay"
-                                : "Play story autoplay"
-                            }
-                            className="gap-1.5 rounded-full"
-                          >
-                            {controller.isPlaying ? (
-                              <Pause className="size-3.5" aria-hidden="true" />
-                            ) : (
-                              <Play className="size-3.5" aria-hidden="true" />
-                            )}
-                            <Text as="span" size="xs" weight="medium">
-                              {controller.isPlaying ? "Pause" : "Play"}
-                            </Text>
-                          </Button>
-                        )}
+                        {controller.hasStarted &&
+                          (!controller.isLast ||
+                            (manifest && controller.sceneProgress < 1)) && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={controller.togglePlayPause}
+                              aria-label={
+                                controller.isPlaying
+                                  ? "Pause story autoplay"
+                                  : "Play story autoplay"
+                              }
+                              className="gap-1.5 rounded-full"
+                            >
+                              {controller.isPlaying ? (
+                                <Pause
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Play className="size-3.5" aria-hidden="true" />
+                              )}
+                              <Text as="span" size="xs" weight="medium">
+                                {controller.isPlaying ? "Pause" : "Play"}
+                              </Text>
+                            </Button>
+                          )}
 
                         {controller.isReducedMotion && (
                           <Badge variant="outline">Reduced motion</Badge>
@@ -350,17 +396,29 @@ export function StoryPlayer({
 
                 {/* Main story stage over living modal canvas */}
                 <Surface className="mx-auto min-h-[280px] w-full max-w-2xl py-1 sm:min-h-[380px] sm:py-4">
-                  <SceneTransition sceneKey={currentScene.id}>
-                    <SceneRenderer
+                  {manifest ? (
+                    <CinematicStage
+                      manifest={manifest}
+                      controller={controller}
                       recap={recap}
-                      scene={currentScene}
-                      hasStarted={controller.hasStarted}
-                      isDemo={isDemo}
                       appBaseUrl={appBaseUrl}
-                      onStart={controller.start}
-                      onReplay={controller.replay}
                     />
-                  </SceneTransition>
+                  ) : (
+                    <SceneTransition sceneKey={currentScene.id}>
+                      <SceneRenderer
+                        recap={recap}
+                        scene={
+                          recap.scenes[controller.activeIndex] ??
+                          recap.scenes[0]
+                        }
+                        hasStarted={controller.hasStarted}
+                        isDemo={isDemo}
+                        appBaseUrl={appBaseUrl}
+                        onStart={controller.start}
+                        onReplay={controller.replay}
+                      />
+                    </SceneTransition>
+                  )}
                 </Surface>
 
                 {/* Persistent accessible footer controls framing bottom wildflowers */}

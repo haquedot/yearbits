@@ -3,6 +3,7 @@ import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import crypto from "node:crypto"
 
+import { buildGitHubStoryManifest } from "@/features/github/scenes/build-story-manifest"
 import { getAuthenticatedGitHubSession } from "@/features/github/server/github-oauth"
 import { StoryErrorRetryView, StoryPlayer } from "@/features/story-player"
 import {
@@ -208,9 +209,13 @@ export default async function WrappedStoryPage({ params }: StoryPageProps) {
   return (
     <StoryPlayer
       recap={recapResult.recap}
+      manifest={
+        meta.id === "github"
+          ? buildGitHubStoryManifest(recapResult.recap)
+          : undefined
+      }
       exitHref={`/${meta.id}`}
       appBaseUrl={getServerEnv().APP_URL}
     />
   )
 }
-

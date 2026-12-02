@@ -132,6 +132,31 @@ describe("useStoryPlayer lifecycle & controls", () => {
     expect(result.current.isPlaying).toBe(false)
   })
 
+  it("plays opening and departure on the cinematic timeline and preserves elapsed time when paused", () => {
+    const { result } = renderHook(() =>
+      useStoryPlayer({ totalScenes: 2, sceneDurationsMs: [5000, 3000], playOpeningScene: true })
+    )
+
+    act(() => result.current.start())
+    expect(result.current.activeIndex).toBe(0)
+    act(() => vi.advanceTimersByTime(2000))
+    expect(result.current.sceneProgress).toBe(0.4)
+    act(() => result.current.pause())
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(result.current.activeIndex).toBe(0)
+    act(() => result.current.resume())
+    act(() => vi.advanceTimersByTime(3000))
+    expect(result.current.activeIndex).toBe(1)
+    expect(result.current.isPlaying).toBe(true)
+    act(() => vi.advanceTimersByTime(3000))
+    expect(result.current.sceneProgress).toBe(1)
+    expect(result.current.isPlaying).toBe(false)
+    act(() => result.current.replay())
+    expect(result.current.activeIndex).toBe(0)
+    expect(result.current.sceneProgress).toBe(0)
+    expect(result.current.isPlaying).toBe(true)
+  })
+
   it("disables autoplay by default when prefers-reduced-motion is active and clamps goTo", () => {
     mockReducedMotion = true
     const { result } = renderHook(() =>

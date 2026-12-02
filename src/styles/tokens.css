@@ -57,6 +57,26 @@
   --heatmap-unknown: #d4d4bd;
   --heatmap-future: #ececd9;
 
+  /* The cinematic artwork keeps its own lighting as the story changes sky and season. */
+  --story-sky-morning: #f9d6a3;
+  --story-sky-day: #f5ebc9;
+  --story-sky-sunset: #dc886e;
+  --story-sky-night: #252842;
+  --story-water: #719b91;
+  --story-water-night: #39495d;
+  --story-snow: #e9ead8;
+  --story-grass: #7e8b4f;
+  --story-grass-light: #aeb66e;
+  --story-spring: #a0a864;
+  --story-summer: #6e8b4e;
+  --story-autumn: #b78a4d;
+  --story-winter: #d6dbc7;
+  --story-earth: #725947;
+  --story-wood: #a57650;
+  --story-ink: #392c2e;
+  --story-lantern: #ffda8d;
+  --story-cat: #cd824c;
+
   --sidebar: #f0f0dc;
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);

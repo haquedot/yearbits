@@ -10,6 +10,8 @@ import type {
   GitHubRawResult,
 } from "@/features/github/domain/github.types"
 import { normalizeGitHubData } from "@/features/github/domain/normalize-github"
+import { buildGitHubStoryManifest } from "@/features/github/scenes/build-story-manifest"
+import { worldAtFrame } from "@/features/story-player/lib/story-manifest"
 import { validateRecap, type RecapRequest } from "@/features/wrapped"
 import { buildUtcYearPeriod, enumerateUtcDays } from "@/lib/dates"
 import { rebucketTimestampsByTimezone } from "@/lib/timezone"
@@ -573,7 +575,28 @@ describe("Advanced GitHub Analytics — Enhancement Spec Section 20 Edge Cases",
         contributionCount: date === "2024-02-29" ? 12 : 0,
       })),
       commitsCount: 12,
-      enrichment: { commits: nightCommits },
+      commitByRepo: [
+        { name: "app", owner: "devuser", nameWithOwner: "devuser/app", commits: 12 },
+        { name: "hidden", owner: "devuser", nameWithOwner: "devuser/hidden", commits: 9, isPrivate: true },
+      ],
+      enrichment: {
+        commits: nightCommits,
+        pullRequestsOpened: [{
+          id: "PR_FIXTURE",
+          number: 1,
+          createdAt: "2024-02-29T22:00:00.000Z",
+          closedAt: "2024-02-29T23:00:00.000Z",
+          mergedAt: "2024-02-29T23:00:00.000Z",
+          merged: true,
+          state: "MERGED",
+          repository: {
+            name: "app",
+            nameWithOwner: "devuser/app",
+            url: "https://github.com/devuser/app",
+            owner: { login: "devuser" },
+          },
+        }],
+      },
     })
 
     const req2024: RecapRequest = {
@@ -588,6 +611,22 @@ describe("Advanced GitHub Analytics — Enhancement Spec Section 20 Edge Cases",
     )
     expect(recap2024.insights?.personality?.id).toBe("midnight-builder")
     expect(recap2024.insights?.personality?.label).toBe("The Midnight Builder")
+
+    const story = buildGitHubStoryManifest(recap2024)
+    expect(story.scenes.map(({ id }) => id)).toEqual([
+      "arrival", "garden", "trail", "seasons", "bridge", "village",
+      "projects", "rhythm", "clock", "badge", "finale", "departure",
+    ])
+    expect(story.totalFrames / story.fps).toBe(73)
+    expect(story.audioCues.map(({ frame }) => frame)).toEqual(story.scenes.map(({ startFrame }) => startFrame))
+    expect(JSON.parse(JSON.stringify(story))).toEqual(JSON.parse(JSON.stringify(buildGitHubStoryManifest(recap2024))))
+    expect(JSON.stringify(story)).not.toMatch(/devuser\/hidden|authoredTimestamps|n-0/)
+    const finale = story.scenes.find(({ id }) => id === "finale")!
+    expect(worldAtFrame(story, finale.startFrame).world).toMatchObject({
+      calendar: true, peakWeekday: 4, clockHour: 22, sky: "night", badge: "midnight-builder",
+    })
+    expect(worldAtFrame(story, finale.startFrame).world.flowers).toBeGreaterThan(0)
+    expect(worldAtFrame(story, 0).world.flowers).toBe(0)
 
     // Zero contributions & insufficient commit sample in YTD 2026 -> neutral The Builder fallback
     const ytdReq: RecapRequest = {
@@ -613,6 +652,9 @@ describe("Advanced GitHub Analytics — Enhancement Spec Section 20 Edge Cases",
     expect(recapYtd.insights?.overview?.totalContributions).toBe(0)
     expect(recapYtd.insights?.overview?.inactiveDays).toBe(ytdDates.length)
     expect(recapYtd.insights?.personality?.label).toBe("The Builder")
+    const zeroStory = buildGitHubStoryManifest(recapYtd)
+    expect(zeroStory.scenes.map(({ id }) => id)).toEqual(["arrival", "finale", "departure"])
+    expect(zeroStory.scenes[1].narration).toMatch(/no visible contributions/i)
 
     // Calling classifier twice with identical input yields exact same result (determinism)
     const repeat = classifyDeveloperPersonality({

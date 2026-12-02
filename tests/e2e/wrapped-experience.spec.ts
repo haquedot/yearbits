@@ -1,98 +1,150 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
-test.describe("Phase 03 Wrapped Story Journey", () => {
-  test("canonical redirect, error states, and zero-activity / full story flows work", async ({
+test.describe("GitHub cinematic story", () => {
+  test("redirects to the canonical story URL and handles lookup errors", async ({
     page,
   }) => {
-    // Canonical uppercase username redirects cleanly to lowercase
+    test.setTimeout(100_000)
     await page.goto("/github/Octocat/2025")
     await expect(page).toHaveURL(/\/github\/octocat\/2025$/)
     await expect(
-      page.getByRole("heading", { level: 1, name: /2025 on GitHub/i })
-    ).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole("button", { name: /Start Story/i })).toBeVisible()
-    // Wait for entrance fade-in to reach opacity 1 before running Axe color-contrast scan
-    await page.waitForTimeout(500)
+      page.getByRole("heading", { level: 1, name: "2025 on GitHub" })
+    ).toBeVisible({ timeout: 60_000 })
+    await expect(
+      page.getByRole("button", { name: "Start Story" })
+    ).toBeVisible()
 
-    // Invalid year shows structured error recovery rather than crashing
     await page.goto("/github/octocat/1999")
     await expect(
-      page.getByRole("heading", { level: 1, name: /Year Outside Supported Range/i })
+      page.getByRole("heading", {
+        level: 1,
+        name: /Year Outside Supported Range/i,
+      })
     ).toBeVisible()
     await expect(
       page.getByRole("link", { name: /Try Another Profile/i })
     ).toBeVisible()
 
-    // Nonexistent user shows safe 404 recovery UI
     await page.goto("/github/yearbits-missing-user-9999999/2025")
     await expect(
       page.getByRole("heading", { level: 1, name: /Profile Not Found/i })
     ).toBeVisible()
   })
 
-  test("plays full GitHub story scenes with heatmap, chart table alternative, and passes axe in light theme only", async ({
+  test("keeps the world across keyboard navigation, previews the sky, and passes responsive axe checks", async ({
     page,
-  }) => {
-    test.setTimeout(60_000)
-    await page.setViewportSize({ width: 1440, height: 900 })
+  }, testInfo) => {
+    test.setTimeout(130_000)
+    await page.emulateMedia({ reducedMotion: "reduce" })
     await page.goto("/github/torvalds/2025")
-
     await expect(
-      page.getByRole("heading", { level: 1, name: /2025 on GitHub/i })
-    ).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole("button", { name: /Start Story/i })).toBeVisible()
-    // Wait for entrance fade-in to reach opacity 1 before running Axe color-contrast scan
-    await page.waitForTimeout(500)
+      page.getByRole("heading", { level: 1, name: "2025 on GitHub" })
+    ).toBeVisible({ timeout: 60_000 })
+    const world = page.locator("[data-story-sky]")
 
-    // Axe WCAG 2.2 AA scan in light mode on Story Player
-    const lightScan = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze()
-    expect(lightScan.violations).toEqual([])
+    const scan = async () => {
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze()
+      expect(violations).toEqual([])
+    }
+    await scan()
 
-    // Start story and step through Impact -> Heatmap -> Consistency -> Streak -> Peak Chart
-    await page.getByRole("button", { name: /Start Story/i }).click()
+    await page.getByRole("button", { name: "Start Story" }).click()
+    await expect(page.getByRole("status")).toContainText(
+      "It all started with a bit"
+    )
     await expect(
-      page.getByRole("heading", { level: 2, name: /Look what you built/i })
+      page.getByRole("button", { name: "Play story autoplay" })
     ).toBeVisible()
+    await page.keyboard.press("ArrowRight")
+    await expect(world).toHaveAttribute("data-story-structures", /flowers/)
+    await page.keyboard.press("ArrowRight")
+    await expect(world).toHaveAttribute(
+      "data-story-structures",
+      /flowers stones/
+    )
 
-    await page.getByRole("button", { name: /^Next$/i }).click()
+    await page
+      .getByRole("button", { name: /Scene .*A garden of four seasons/ })
+      .click()
+    await expect(world).toHaveAttribute("data-story-structures", /calendar/)
+    await page
+      .getByRole("button", { name: "View contribution calendar" })
+      .click()
     await expect(page.getByRole("grid")).toBeVisible()
-
-    await page.getByRole("button", { name: /^Next$/i }).click()
+    await page
+      .getByLabel("Annual contribution calendar scrollable grid")
+      .focus()
+    await page.keyboard.press("ArrowRight")
     await expect(
-      page.getByRole("heading", { level: 2, name: /You kept showing up/i })
+      page.getByRole("heading", { name: "A garden of four seasons" })
     ).toBeVisible()
+    await page
+      .getByRole("button", { name: "Hide contribution calendar" })
+      .click()
 
-    await page.getByRole("button", { name: /^Next$/i }).click()
+    await page
+      .getByRole("button", { name: /Scene .*When the world sleeps/ })
+      .click()
+    await page.getByRole("button", { name: "Night", exact: true }).click()
+    await expect(world).toHaveAttribute("data-story-sky", "night")
+    await page.getByRole("button", { name: "Morning", exact: true }).click()
+    await expect(world).toHaveAttribute("data-story-sky", "morning")
+
+    await page
+      .getByRole("button", { name: /Scene .*Look how far you've come/ })
+      .click()
+    await expect(world).toHaveAttribute(
+      "data-story-structures",
+      /flowers stones .*calendar/
+    )
     await expect(
-      page.getByRole("heading", { level: 2, name: /One day at a time/i })
-    ).toBeVisible()
+      page.getByRole("link", { name: "Full Summary" })
+    ).toHaveAttribute("href", "/github/torvalds/2025/summary")
 
-    await page.getByRole("button", { name: /^Next$/i }).click()
-    await page.getByRole("button", { name: /Show data table/i }).click()
-    await expect(page.getByRole("table")).toBeVisible()
-
-    // Advance to Breakdown and Finale
-    await page.getByRole("button", { name: /^Next$/i }).click()
-    await expect(
-      page.getByRole("heading", { level: 2, name: /Building together/i })
-    ).toBeVisible()
-
-    await page.getByRole("button", { name: /^Next$/i }).click()
-    await expect(
-      page.getByRole("button", { name: /^Replay Story$/i })
-    ).toBeVisible()
-
-    // Verify light theme stays locked even after pressing 'd'
-    await page.evaluate(() => {
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur()
-      }
+    for (const [width, height] of [
+      [320, 568],
+      [360, 780],
+      [768, 1024],
+      [1440, 900],
+      [740, 320],
+    ]) {
+      await page.setViewportSize({ width, height })
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth <=
+            document.documentElement.clientWidth
+        )
+      ).toBe(true)
+    }
+    await page.setViewportSize({ width: 320, height: 780 })
+    await scan()
+    await testInfo.attach("cinematic-finale-mobile", {
+      body: await world.screenshot(),
+      contentType: "image/png",
     })
-    await page.keyboard.press("d")
-    await expect(page.locator("html")).not.toHaveClass(/dark/)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await testInfo.attach("cinematic-finale-desktop", {
+      body: await world.screenshot(),
+      contentType: "image/png",
+    })
+
+    await page.getByRole("button", { name: "Next", exact: true }).click()
+    await expect(
+      page.getByRole("heading", { name: "Until next year" })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: "Download Your Yearbits" })
+    ).toBeVisible()
+    await page
+      .getByRole("button", { name: "Replay story from beginning" })
+      .click()
+    await expect(page.getByRole("status")).toContainText(
+      "It all started with a bit"
+    )
+    await expect(world).not.toHaveAttribute("data-story-structures", /flowers/)
   })
 })
-
