@@ -19,3 +19,4 @@
 1. Keep `/linkedin` as **Coming Soon** (`enabled: false`) in `src/features/wrapped/registry/platforms.ts`.
 2. Do **not** implement automated LinkedIn lookup.
 3. If desired, authorize **Phase 06D (`phase/06d-linkedin-import`)** for a 100% client-side LinkedIn Data Export CSV import.
+
