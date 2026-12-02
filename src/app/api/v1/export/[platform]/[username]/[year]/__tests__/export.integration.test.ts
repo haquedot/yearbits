@@ -123,8 +123,32 @@ describe("GET /api/v1/export/[platform]/[username]/[year] integration", () => {
           source: "Collection",
           definition: "PRs opened",
         },
+        {
+          id: "favorite-weekday",
+          label: "Favorite weekday",
+          value: "Wednesday",
+          coverage: "partial",
+          source: "Calendar",
+          definition: "Top weekday",
+        },
+        {
+          id: "busiest-month",
+          label: "Busiest month",
+          value: "Oct",
+          coverage: "partial",
+          source: "Calendar",
+          definition: "Top month",
+        },
       ],
       series: {
+        daily: {
+          label: "Daily",
+          points: Array.from({ length: 14 }, (_, idx) => ({
+            x: `2025-01-${String(idx + 1).padStart(2, "0")}`,
+            y: idx % 3 === 0 ? 0 : idx,
+            level: (idx % 5) as 0 | 1 | 2 | 3 | 4,
+          })),
+        },
         monthly: {
           label: "Monthly",
           points: [

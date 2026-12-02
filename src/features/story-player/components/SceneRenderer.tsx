@@ -14,6 +14,7 @@ export interface SceneRendererProps {
   scene: Scene
   hasStarted: boolean
   isDemo?: boolean
+  appBaseUrl?: string
   onStart: () => void
   onReplay: () => void
 }
@@ -23,6 +24,7 @@ export function SceneRenderer({
   scene,
   hasStarted,
   isDemo = false,
+  appBaseUrl,
   onStart,
   onReplay,
 }: SceneRendererProps) {
@@ -52,6 +54,7 @@ export function SceneRenderer({
           recap={recap}
           scene={scene}
           isDemo={isDemo}
+          appBaseUrl={appBaseUrl}
           onReplay={onReplay}
         />
       )

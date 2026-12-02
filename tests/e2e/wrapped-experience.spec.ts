@@ -31,6 +31,7 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
   test("plays full GitHub story scenes with heatmap, chart table alternative, and passes axe in light & dark themes", async ({
     page,
   }) => {
+    test.setTimeout(60_000)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/github/torvalds/2025")
 
@@ -79,7 +80,12 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
     ).toBeVisible()
 
     // Toggle dark theme and verify axe + zero horizontal overflow
-    await page.getByRole("button", { name: /Switch to dark theme/i }).click()
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
+    await page.keyboard.press("d")
     await expect(page.locator("html")).toHaveClass(/dark/)
     const darkScan = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

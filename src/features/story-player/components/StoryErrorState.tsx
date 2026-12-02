@@ -18,7 +18,11 @@ import { Button } from "@/components/ui/button"
 import { Container } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
 import { Heading } from "@/components/ui/heading"
-import { BrandLogo, ModalBackgroundMedia } from "@/components/ui/media"
+import {
+  BrandLogo,
+  HeroSceneMedia,
+  ModalBackgroundMedia,
+} from "@/components/ui/media"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
@@ -138,111 +142,124 @@ export function StoryErrorState({
             : AlertTriangle
 
   return (
-    <Container size="lg" className="py-8 sm:py-12">
-      <Surface
-        as="section"
-        role="alert"
-        aria-live="assertive"
-        variant="elevated"
-        className="mx-auto w-full max-w-xl overflow-hidden rounded-3xl"
-      >
-        <Surface className="relative h-24 w-full overflow-hidden border-b border-border/60">
-          <ModalBackgroundMedia />
-          <Surface className="relative z-10 flex h-full items-center justify-between px-5">
-            <Surface
-              variant="pill"
-              padding="xs"
-              className="flex items-center gap-2 px-3 py-1"
-            >
-              <BrandLogo size={18} />
-              <Text as="span" size="xs" weight="bold">
-                yearbits.
-              </Text>
-            </Surface>
-            <Badge variant="outline">{meta.badge}</Badge>
+    <Surface className="relative min-h-svh w-full overflow-hidden py-8 sm:py-12">
+      <HeroSceneMedia className="opacity-30 blur-[2px] dark:opacity-20" />
+
+      <Container size="lg" className="relative z-10">
+        <Surface
+          as="section"
+          role="alert"
+          aria-live="assertive"
+          variant="elevated"
+          className="relative mx-auto w-full max-w-[780px] overflow-hidden rounded-[28px]"
+        >
+          <ModalBackgroundMedia className="dark:opacity-25" />
+
+          <Surface className="relative z-10 p-6 sm:p-8">
+            <Stack gap="lg">
+              <Flex justify="between" align="center" gap="sm">
+                <Surface
+                  variant="pill"
+                  padding="xs"
+                  className="flex items-center gap-2 px-3 py-1"
+                >
+                  <BrandLogo size={18} />
+                  <Text as="span" size="xs" weight="bold">
+                    yearbits.
+                  </Text>
+                </Surface>
+                <Badge variant="outline">{meta.badge}</Badge>
+              </Flex>
+
+              <Surface
+                variant="card"
+                padding="lg"
+                className="rounded-2xl bg-card/90 shadow-tactile-sm"
+              >
+                <Stack gap="md">
+                  <Flex gap="sm" align="center">
+                    <Surface variant="secondary" padding="sm" className="rounded-full">
+                      <Icon className="size-5 text-primary" aria-hidden="true" />
+                    </Surface>
+                    <Stack gap="none">
+                      <Heading
+                        ref={headingRef}
+                        level={1}
+                        size="h2"
+                        tabIndex={-1}
+                        className="outline-none"
+                      >
+                        {meta.title}
+                      </Heading>
+                      {username && (
+                        <Text size="xs" tone="muted" className="font-mono">
+                          /{platform}/{username}
+                          {year ? `/${year}` : ""}
+                        </Text>
+                      )}
+                    </Stack>
+                  </Flex>
+
+                  <Alert variant="destructive">
+                    <AlertTitle>{message}</AlertTitle>
+                    <AlertDescription>
+                      {meta.hint}
+                      {retryAfterSeconds !== undefined
+                        ? ` Suggested wait: ${retryAfterSeconds}s.`
+                        : ""}
+                    </AlertDescription>
+                  </Alert>
+
+                  <Flex gap="sm" wrap="wrap" className="pt-1">
+                    {retryable && onRetry && (
+                      <Button
+                        type="button"
+                        variant="default"
+                        onClick={onRetry}
+                        className="gap-2 rounded-full"
+                      >
+                        <RefreshCw className="size-4" aria-hidden="true" />
+                        <Text
+                          as="span"
+                          size="sm"
+                          weight="semibold"
+                          className="text-primary-foreground"
+                        >
+                          Retry
+                        </Text>
+                      </Button>
+                    )}
+                    <AppLink
+                      href={platform === "github" ? "/github" : "/"}
+                      variant={retryable && onRetry ? "secondary" : "primary"}
+                      className="gap-2 rounded-full"
+                    >
+                      <ArrowLeft className="size-4" aria-hidden="true" />
+                      <Text
+                        as="span"
+                        size="sm"
+                        weight="semibold"
+                        className={
+                          retryable && onRetry ? undefined : "text-primary-foreground"
+                        }
+                      >
+                        Try Another Profile
+                      </Text>
+                    </AppLink>
+                  </Flex>
+
+                  {requestId && (
+                    <Text size="xs" tone="muted" className="font-mono">
+                      Request ID: {requestId}
+                    </Text>
+                  )}
+                </Stack>
+              </Surface>
+            </Stack>
           </Surface>
         </Surface>
-
-        <Stack gap="md" className="p-6">
-          <Flex gap="sm" align="center">
-            <Surface variant="secondary" padding="sm" className="rounded-full">
-              <Icon className="size-5 text-primary" aria-hidden="true" />
-            </Surface>
-            <Stack gap="none">
-              <Heading
-                ref={headingRef}
-                level={1}
-                size="h2"
-                tabIndex={-1}
-                className="outline-none"
-              >
-                {meta.title}
-              </Heading>
-              {username && (
-                <Text size="xs" tone="muted" className="font-mono">
-                  /{platform}/{username}
-                  {year ? `/${year}` : ""}
-                </Text>
-              )}
-            </Stack>
-          </Flex>
-
-          <Alert variant="destructive">
-            <AlertTitle>{message}</AlertTitle>
-            <AlertDescription>
-              {meta.hint}
-              {retryAfterSeconds !== undefined
-                ? ` Suggested wait: ${retryAfterSeconds}s.`
-                : ""}
-            </AlertDescription>
-          </Alert>
-
-          <Flex gap="sm" wrap="wrap" className="pt-1">
-            {retryable && onRetry && (
-              <Button
-                type="button"
-                variant="default"
-                onClick={onRetry}
-                className="gap-2 rounded-full"
-              >
-                <RefreshCw className="size-4" aria-hidden="true" />
-                <Text
-                  as="span"
-                  size="sm"
-                  weight="semibold"
-                  className="text-primary-foreground"
-                >
-                  Retry
-                </Text>
-              </Button>
-            )}
-            <AppLink
-              href={platform === "github" ? "/github" : "/"}
-              variant={retryable && onRetry ? "secondary" : "primary"}
-              className="gap-2 rounded-full"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              <Text
-                as="span"
-                size="sm"
-                weight="semibold"
-                className={
-                  retryable && onRetry ? undefined : "text-primary-foreground"
-                }
-              >
-                Try Another Profile
-              </Text>
-            </AppLink>
-          </Flex>
-
-          {requestId && (
-            <Text size="xs" tone="muted" className="font-mono">
-              Request ID: {requestId}
-            </Text>
-          )}
-        </Stack>
-      </Surface>
-    </Container>
+      </Container>
+    </Surface>
   )
 }
 

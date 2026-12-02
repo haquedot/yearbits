@@ -32,23 +32,40 @@ export interface HeroSceneMediaProps {
 }
 
 /**
- * Renders the animated SVG hero landscape inside a safe unoptimized Next.js Image boundary
- * so internal CSS keyframes and prefers-reduced-motion rules remain active.
+ * Renders the animated SVG hero landscapes (desktop hero_bg.svg and mobile yearbits-mobile-living-world.svg)
+ * inside safe unoptimized Next.js Image boundaries so CSS keyframes and reduced-motion rules stay active.
  */
 export function HeroSceneMedia({
   className,
   priority = true,
 }: HeroSceneMediaProps) {
   return (
-    <Image
-      src="/assets/home/hero_bg.svg"
-      alt="Yearbits illustrated pixel-art developer landscape"
-      fill
-      unoptimized
-      priority={priority}
-      sizes="(max-width: 1280px) 100vw, 1200px"
-      className={cn("object-cover object-bottom-right select-none", className)}
-    />
+    <>
+      <Image
+        src="/assets/home/yearbits-mobile-living-world.svg"
+        alt="Yearbits mobile living pixel-art developer landscape"
+        fill
+        unoptimized
+        priority={priority}
+        sizes="100vw"
+        className={cn(
+          "block object-cover object-bottom select-none md:hidden",
+          className
+        )}
+      />
+      <Image
+        src="/assets/home/hero_bg.svg"
+        alt="Yearbits illustrated pixel-art developer landscape"
+        fill
+        unoptimized
+        priority={priority}
+        sizes="100vw"
+        className={cn(
+          "hidden object-cover object-bottom-right select-none md:block",
+          className
+        )}
+      />
+    </>
   )
 }
 
@@ -58,8 +75,8 @@ export interface ModalMediaProps {
 }
 
 /**
- * Renders the approved animated mountain, lake, and cherry blossom backdrop
- * for centered loading and recap modals.
+ * Renders the full 970x816 animated modal canvas artwork (cherry blossom sky, hills, lake,
+ * and corner wildflowers) for centered loading and result modals.
  */
 export function ModalBackgroundMedia({
   className,
@@ -73,8 +90,8 @@ export function ModalBackgroundMedia({
       fill
       unoptimized
       priority={priority}
-      sizes="(max-width: 768px) 100vw, 720px"
-      className={cn("object-cover object-right-top select-none", className)}
+      sizes="(max-width: 1024px) 100vw, 970px"
+      className={cn("object-cover object-center select-none", className)}
     />
   )
 }
@@ -91,11 +108,14 @@ export function ModalDeveloperMedia({
     <Image
       src="/assets/home/yearbits-modal-developer.svg"
       alt="Illustrated developer sitting with laptop and coffee mug under blossom petals"
-      width={260}
-      height={181}
+      width={320}
+      height={223}
       unoptimized
       priority={priority}
-      className={cn("h-auto w-full max-w-[220px] select-none object-contain", className)}
+      className={cn(
+        "h-auto w-full max-w-[260px] select-none object-contain sm:max-w-[290px]",
+        className
+      )}
     />
   )
 }

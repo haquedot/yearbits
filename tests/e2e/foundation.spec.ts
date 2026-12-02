@@ -9,20 +9,46 @@ const VIEWPORTS = [
   { name: "short-landscape-667x375", width: 667, height: 375 },
 ] as const
 
-test.describe("Yearbits Landing & Platform Shell Accessibility", () => {
-  test("renders landing hero, validation errors, sample story modal, and platform routes", async ({
+test.describe("Yearbits Hero-Only Landing & Platform Accessibility", () => {
+  test("renders hero-only landing page with living SVG background, validation, and platform routes", async ({
     page,
   }) => {
     await page.goto("/")
 
     await expect(page).toHaveTitle(/Yearbits/)
     await expect(
-      page.getByRole("heading", { level: 1, name: /Your GitHub, bit by bit/i })
+      page.getByRole("heading", { level: 1, name: /Your GitHub,\s*bit by bit/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: "Merajul Haque", exact: true })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: /Merajul Haque on GitHub/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: /Merajul Haque on LinkedIn/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: /Merajul Haque on X/i })
     ).toBeVisible()
 
-    // Platform cards distinguish enabled GitHub from coming-soon platforms
-    await expect(page.getByText("Enabled").first()).toBeVisible()
-    await expect(page.getByText("Coming Soon").first()).toBeVisible()
+    // OpenGraph preview metadata includes compressed /assets/og/yearbits-og.jpg
+    const ogImage = page.locator('meta[property="og:image"]')
+    await expect(ogImage).toHaveAttribute("content", /\/assets\/og\/yearbits-og\.jpg$/)
+
+    // Hero artwork is loaded on desktop viewport
+    await expect(
+      page.getByRole("img", {
+        name: /Yearbits illustrated pixel-art developer landscape/i,
+      })
+    ).toBeVisible()
+
+    // Landing page has ONLY the hero section (no navbar, no lower sections, no footer)
+    await expect(
+      page.getByRole("heading", { name: /Preview the Interactive Story Player/i })
+    ).not.toBeVisible()
+    await expect(page.locator("header")).toHaveCount(0)
+    await expect(page.locator("footer")).toHaveCount(0)
 
     // Client-side validation rejects repository URLs cleanly
     await page
@@ -31,16 +57,11 @@ test.describe("Yearbits Landing & Platform Shell Accessibility", () => {
     await page.getByRole("button", { name: /Yearbits/i }).click()
     await expect(page.getByText(/not a repository or subpath/i)).toBeVisible()
 
-    // Sample story dialog opens, steps through scenes, and closes on Escape
-    await page.getByRole("button", { name: /Launch Sample Story/i }).click()
-    await expect(
-      page.getByText(/Sample Demo Showcase/i)
-    ).toBeVisible()
-    await page.keyboard.press("Escape")
-    await expect(page.getByText(/Sample Demo Showcase/i)).not.toBeVisible()
-
-    // Coming soon platform route shows honest status with no crash
+    // Coming soon platform route shows honest status, top breadcrumb, and enhanced footer (no navbar)
     await page.goto("/leetcode")
+    await expect(page.locator("header")).toHaveCount(0)
+    await expect(page.getByRole("navigation", { name: /breadcrumb/i })).toBeVisible()
+    await expect(page.locator("footer")).toBeVisible()
     await expect(
       page.getByRole("heading", { level: 1, name: /LeetCode Yearbits/i })
     ).toBeVisible()
@@ -84,7 +105,12 @@ test.describe("Yearbits Landing & Platform Shell Accessibility", () => {
       .analyze()
     expect(lightResults.violations).toEqual([])
 
-    await page.getByRole("button", { name: /Switch to dark theme/i }).click()
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur()
+      }
+    })
+    await page.keyboard.press("d")
     await expect(page.locator("html")).toHaveClass(/dark/)
 
     const darkResults = await new AxeBuilder({ page })

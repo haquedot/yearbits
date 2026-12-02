@@ -9,6 +9,8 @@ import {
 } from "@/features/sharing/lib/canonical-url"
 import {
   buildSquareExportElement,
+  getExportResponseFonts,
+  loadTrustedAvatarDataUri,
   RENDER_EXPORT_SIZE,
 } from "@/features/sharing/server/render-image-card"
 import {
@@ -129,15 +131,21 @@ export async function GET(
       getServerEnv().APP_URL
     )
 
+    const avatarDataUri = await loadTrustedAvatarDataUri(
+      result.recap.profile.avatarUrl
+    )
+
     const element = buildSquareExportElement({
       recap: result.recap,
       size: "square",
       canonicalUrl,
+      avatarDataUri,
     })
 
     const rendered = new ImageResponse(element, {
       width: RENDER_EXPORT_SIZE.width,
       height: RENDER_EXPORT_SIZE.height,
+      fonts: getExportResponseFonts(),
     })
 
     const pngBuffer = await rendered.arrayBuffer()

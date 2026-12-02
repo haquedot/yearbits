@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { ArrowLeft, CheckCircle2, Clock, ShieldCheck } from "lucide-react"
 
+import { ContentPageShell } from "@/components/layout/content-page-shell"
 import { AppLink } from "@/components/ui/app-link"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -11,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Container } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
 import { Grid } from "@/components/ui/grid"
 import { Heading } from "@/components/ui/heading"
@@ -58,7 +58,10 @@ export default async function PlatformLandingPage({ params }: PlatformPageProps)
 
   if (!meta.enabled) {
     return (
-      <Container size="md" className="py-10 sm:py-16">
+      <ContentPageShell
+        size="md"
+        breadcrumbs={[{ label: meta.name }]}
+      >
         <Card>
           <CardHeader>
             <Flex gap="sm" align="center" justify="between" wrap="wrap">
@@ -103,93 +106,94 @@ export default async function PlatformLandingPage({ params }: PlatformPageProps)
             </Stack>
           </CardContent>
         </Card>
-      </Container>
+      </ContentPageShell>
     )
   }
 
   return (
-    <Container size="lg" className="py-8 sm:py-12">
-      <Stack gap="lg">
-        <Surface id="generate" variant="elevated" padding="lg">
-          <Stack gap="md">
-            <Flex gap="sm" align="center" wrap="wrap" justify="between">
-              <Flex gap="sm" align="center">
-                <Surface variant="secondary" padding="sm" className="rounded-xl">
-                  <PlatformIcon
-                    name={meta.iconName}
-                    className="size-6 text-primary"
-                  />
-                </Surface>
-                <Stack gap="none">
-                  <Heading level={1} size="h1">
-                    {meta.name} Year in Review
-                  </Heading>
-                  <Text size="sm" tone="muted">
-                    {meta.description}
-                  </Text>
-                </Stack>
-              </Flex>
-              <Badge variant="default">MVP Enabled</Badge>
+    <ContentPageShell
+      size="lg"
+      breadcrumbs={[{ label: meta.name }]}
+    >
+      <Surface id="generate" variant="elevated" padding="lg">
+        <Stack gap="md">
+          <Flex gap="sm" align="center" wrap="wrap" justify="between">
+            <Flex gap="sm" align="center">
+              <Surface variant="secondary" padding="sm" className="rounded-xl">
+                <PlatformIcon
+                  name={meta.iconName}
+                  className="size-6 text-primary"
+                />
+              </Surface>
+              <Stack gap="none">
+                <Heading level={1} size="h1">
+                  {meta.name} Year in Review
+                </Heading>
+                <Text size="sm" tone="muted">
+                  {meta.description}
+                </Text>
+              </Stack>
             </Flex>
+            <Badge variant="default">MVP Enabled</Badge>
+          </Flex>
 
-            <ProfileLookupForm platform={meta.id} />
-          </Stack>
-        </Surface>
+          <ProfileLookupForm platform={meta.id} />
+        </Stack>
+      </Surface>
 
-        <Grid columns={3} gap="md">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Public Scope Only</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Flex gap="xs" align="start">
-                <ShieldCheck
-                  className="mt-0.5 size-4 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
-                <Text size="xs" tone="muted">
-                  No visitor OAuth login needed. Reads only public contributions recognized by GitHub.
-                </Text>
-              </Flex>
-            </CardContent>
-          </Card>
+      <Grid columns={3} gap="md">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Public Scope Only</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Flex gap="xs" align="start">
+              <ShieldCheck
+                className="mt-0.5 size-4 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              <Text size="xs" tone="muted">
+                No visitor OAuth login needed. Reads only public contributions recognized by GitHub.
+              </Text>
+            </Flex>
+          </CardContent>
+        </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Historical UTC Years</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Flex gap="xs" align="start">
-                <CheckCircle2
-                  className="mt-0.5 size-4 shrink-0 text-status-success"
-                  aria-hidden="true"
-                />
-                <Text size="xs" tone="muted">
-                  Supports {meta.minYear} through the current UTC calendar year, excluding future days.
-                </Text>
-              </Flex>
-            </CardContent>
-          </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Historical UTC Years</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Flex gap="xs" align="start">
+              <CheckCircle2
+                className="mt-0.5 size-4 shrink-0 text-status-success"
+                aria-hidden="true"
+              />
+              <Text size="xs" tone="muted">
+                Supports {meta.minYear} through the current UTC calendar year, excluding future days.
+              </Text>
+            </Flex>
+          </CardContent>
+        </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Interactive Heatmap</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Flex gap="xs" align="start">
-                <CheckCircle2
-                  className="mt-0.5 size-4 shrink-0 text-status-success"
-                  aria-hidden="true"
-                />
-                <Text size="xs" tone="muted">
-                  Daily intensity grid with distinct zero, unknown, and future UTC day markers.
-                </Text>
-              </Flex>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Stack>
-    </Container>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Interactive Heatmap</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Flex gap="xs" align="start">
+              <CheckCircle2
+                className="mt-0.5 size-4 shrink-0 text-status-success"
+                aria-hidden="true"
+              />
+              <Text size="xs" tone="muted">
+                Daily intensity grid with distinct zero, unknown, and future UTC day markers.
+              </Text>
+            </Flex>
+          </CardContent>
+        </Card>
+      </Grid>
+    </ContentPageShell>
   )
 }
 
