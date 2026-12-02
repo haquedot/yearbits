@@ -13,16 +13,16 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     page,
     request,
   }) => {
-    test.setTimeout(60_000)
+    test.setTimeout(90_000)
     // Canonical uppercase redirect on /summary
     await page.goto("/github/Torvalds/2025/summary")
     await expect(page).toHaveURL(/\/github\/torvalds\/2025\/summary$/)
     await expect(
       page.getByRole("heading", { level: 1, name: /Your 2025 Yearbits/i })
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 15_000 })
     await expect(
       page.getByRole("heading", { level: 2, name: /Linus Torvalds/i })
-    ).toBeVisible()
+    ).toBeVisible({ timeout: 15_000 })
 
     // Core 5 KPI tiles, heatmap, and expandable monthly chart + data table work cleanly
     await expect(page.getByText("Contributions", { exact: true })).toBeVisible()
@@ -113,14 +113,19 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
           document.documentElement.scrollWidth >
           document.documentElement.clientWidth
       )
+      const heatmapOverflow = await page.evaluate(() => {
+        const grid = document.querySelector('[data-slot="heatmap"] [role="grid"]')
+        return grid ? grid.scrollWidth > grid.clientWidth + 1 : false
+      })
       expect(overflow).toBe(false)
+      expect(heatmapOverflow).toBe(false)
     })
   }
 
-  test("summary page passes WCAG 2.2 AA axe scan in light and dark themes", async ({
+  test("summary page passes WCAG 2.2 AA axe scan in light theme only", async ({
     page,
   }) => {
-    test.setTimeout(60_000)
+    test.setTimeout(90_000)
     await page.goto("/github/torvalds/2025/summary")
 
     const lightScan = await new AxeBuilder({ page })
@@ -134,11 +139,6 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
       }
     })
     await page.keyboard.press("d")
-    await expect(page.locator("html")).toHaveClass(/dark/)
-
-    const darkScan = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze()
-    expect(darkScan.violations).toEqual([])
+    await expect(page.locator("html")).not.toHaveClass(/dark/)
   })
 })

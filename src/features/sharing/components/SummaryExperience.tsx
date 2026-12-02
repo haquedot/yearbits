@@ -194,16 +194,16 @@ export function SummaryExperience({
     <Surface className="relative min-h-svh w-full overflow-hidden py-6 sm:py-10">
       <HeroSceneMedia className="opacity-30 blur-[2px] dark:opacity-20" />
 
-      <Container size="lg" className="relative z-10">
+      <Container size="lg" className="relative z-10 px-2.5 sm:px-6">
         <Surface
           as="section"
           aria-labelledby="summary-heading"
           variant="elevated"
-          className="relative mx-auto w-full max-w-[970px] overflow-hidden rounded-[28px]"
+          className="relative mx-auto w-full max-w-[970px] overflow-hidden rounded-[24px] sm:rounded-[28px]"
         >
-          <ModalBackgroundMedia priority className="dark:opacity-25" />
+          <ModalBackgroundMedia priority />
 
-          <Surface className="relative z-10 p-5 sm:p-8">
+          <Surface className="relative z-10 p-3.5 pb-10 sm:p-8 sm:pb-10">
             <Stack gap="md">
               {/* Top centered brand bar + Story & Close controls */}
               <Flex justify="between" align="center" gap="sm">
@@ -265,19 +265,20 @@ export function SummaryExperience({
 
               {/* Profile strip sitting above lake/horizon */}
               <Flex
-                direction="responsive-row"
+                direction="row"
                 justify="between"
                 align="center"
-                gap="md"
-                className="px-1"
+                wrap="wrap"
+                gap="sm"
+                className="px-0.5 sm:px-1"
               >
-                <Flex gap="md" align="center">
+                <Flex gap="sm" align="center" className="min-w-0 sm:gap-4">
                   <Surface
                     variant="elevated"
                     padding="xs"
                     className="shrink-0 rounded-2xl"
                   >
-                    <Avatar className="size-16 rounded-xl sm:size-20">
+                    <Avatar className="size-14 rounded-xl sm:size-20">
                       {avatarSrc && (
                         <AvatarImage
                           src={avatarSrc}
@@ -346,17 +347,21 @@ export function SummaryExperience({
                   Annual Overview
                 </Heading>
                 <Surface
-                  className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-5"
                   aria-label="Key annual metrics"
                 >
-                  {kpiTiles.map((tile) => {
+                  {kpiTiles.map((tile, index) => {
                     const TileIcon = tile.icon
                     return (
                       <Surface
                         key={tile.label}
                         variant="card"
                         padding="sm"
-                        className="rounded-2xl bg-card/95 shadow-tactile-sm"
+                        className={`rounded-2xl bg-card/95 p-2.5 shadow-tactile-sm sm:p-3 ${
+                          index === kpiTiles.length - 1
+                            ? "col-span-2 sm:col-span-1"
+                            : ""
+                        }`}
                       >
                         <Flex gap="sm" align="center">
                           <Surface
@@ -389,8 +394,8 @@ export function SummaryExperience({
               {dailySeries && dailySeries.points.length > 0 && (
                 <Surface
                   variant="card"
-                  padding="md"
-                  className="rounded-2xl bg-card/95 shadow-tactile-sm"
+                  padding="sm"
+                  className="rounded-2xl bg-card/95 p-2.5 shadow-tactile-sm sm:p-4"
                 >
                   <Heatmap
                     points={dailySeries.points}

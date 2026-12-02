@@ -43,6 +43,16 @@ test.describe("Yearbits Hero-Only Landing & Platform Accessibility", () => {
       })
     ).toBeVisible()
 
+    // Living world interactive hotspots (tree, grass, flowers) respond to hover/touch
+    const desktopOverlay = page.locator("svg[viewBox='0 0 1672 941']")
+    await expect(desktopOverlay.locator('[data-living="tree"]')).toBeVisible()
+    const firstGrass = desktopOverlay.locator('[data-living="grass"]').nth(2)
+    await firstGrass.hover({ force: true })
+    await expect(firstGrass).toHaveAttribute("data-touched", "true")
+    const firstFlower = desktopOverlay.locator('[data-living="flower"]').first()
+    await firstFlower.hover({ force: true })
+    await expect(firstFlower).toHaveAttribute("data-touched", "true")
+
     // Landing page has ONLY the hero section (no navbar, no lower sections, no footer)
     await expect(
       page.getByRole("heading", { name: /Preview the Interactive Story Player/i })
@@ -56,6 +66,16 @@ test.describe("Yearbits Hero-Only Landing & Platform Accessibility", () => {
       .fill("https://github.com/octocat/Spoon-Knife")
     await page.getByRole("button", { name: /Yearbits/i }).click()
     await expect(page.getByText(/not a repository or subpath/i)).toBeVisible()
+
+    // /github platform page shows live environment, Private Contributions option, and zero horizontal overflow
+    await page.goto("/github")
+    await expect(
+      page.getByRole("heading", { level: 1, name: /GitHub Year in Review/i })
+    ).toBeVisible()
+    await expect(
+      page.getByText(/Include Private Contributions/i)
+    ).toBeVisible()
+    await expect(page.getByRole("button", { name: /Switch to dark theme/i })).toHaveCount(0)
 
     // Coming soon platform route shows honest status, top breadcrumb, and enhanced footer (no navbar)
     await page.goto("/twitter")
@@ -88,7 +108,7 @@ test.describe("Yearbits Hero-Only Landing & Platform Accessibility", () => {
     })
   }
 
-  test("passes WCAG 2.2 AA axe scan in light and dark themes and supports keyboard focus", async ({
+  test("passes WCAG 2.2 AA axe scan in light theme only and supports keyboard focus", async ({
     page,
   }) => {
     await page.goto("/")
@@ -105,17 +125,13 @@ test.describe("Yearbits Hero-Only Landing & Platform Accessibility", () => {
       .analyze()
     expect(lightResults.violations).toEqual([])
 
+    // Light-only theme remains active even when 'd' hotkey is pressed
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) {
         document.activeElement.blur()
       }
     })
     await page.keyboard.press("d")
-    await expect(page.locator("html")).toHaveClass(/dark/)
-
-    const darkResults = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze()
-    expect(darkResults.violations).toEqual([])
+    await expect(page.locator("html")).not.toHaveClass(/dark/)
   })
 })

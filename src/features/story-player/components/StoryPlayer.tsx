@@ -156,7 +156,7 @@ export function StoryPlayer({
         <HeroSceneMedia className="opacity-30 blur-[2px] dark:opacity-20" />
       )}
 
-      <Container size="lg" className="relative z-10">
+      <Container size="lg" className="relative z-10 px-2.5 sm:px-6">
         <Stack gap="md">
           {isDemo && (
             <Alert>
@@ -171,14 +171,14 @@ export function StoryPlayer({
             as="section"
             aria-label={`${recap.profile.username} ${recap.period.year} story player`}
             variant="elevated"
-            className="relative mx-auto w-full max-w-[970px] overflow-hidden rounded-[28px]"
+            className="relative mx-auto w-full max-w-[970px] overflow-hidden rounded-[24px] sm:rounded-[28px]"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
             {/* Full-modal living artwork background matching Yearbits result & loading modals */}
-            <ModalBackgroundMedia priority className="dark:opacity-25" />
+            <ModalBackgroundMedia priority />
 
-            <Surface className="relative z-10 p-5 sm:p-8">
+            <Surface className="relative z-10 p-3.5 pb-10 sm:p-8 sm:pb-10">
               <Stack gap="md">
                 {/* Top centered brand bar + controls */}
                 <Flex justify="between" align="center" gap="sm">
@@ -290,7 +290,7 @@ export function StoryPlayer({
                             onClick={() => controller.goTo(index)}
                             aria-label={`Scene ${index + 1} of ${recap.scenes.length}: ${scene.title}`}
                             aria-current={isCurrent ? "step" : undefined}
-                            className="h-5 flex-1 px-0 hover:bg-transparent"
+                            className="h-6 flex-1 px-0 hover:bg-transparent"
                           >
                             <Progress
                               value={segmentPercent}
@@ -349,7 +349,7 @@ export function StoryPlayer({
                 </Surface>
 
                 {/* Main story stage over living modal canvas */}
-                <Surface className="mx-auto min-h-[340px] w-full max-w-2xl py-2 sm:min-h-[380px] sm:py-4">
+                <Surface className="mx-auto min-h-[280px] w-full max-w-2xl py-1 sm:min-h-[380px] sm:py-4">
                   <SceneTransition sceneKey={currentScene.id}>
                     <SceneRenderer
                       recap={recap}
