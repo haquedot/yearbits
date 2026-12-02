@@ -72,6 +72,7 @@ export interface SummaryExperienceProps {
   recap: Recap
   canonicalShareUrl: string
   appBaseUrl?: string
+  children?: React.ReactNode
 }
 
 function isTrustedAvatarUrl(url?: string): url is string {
@@ -126,6 +127,7 @@ export function SummaryExperience({
   recap,
   canonicalShareUrl,
   appBaseUrl,
+  children,
 }: SummaryExperienceProps) {
   const actionableWarnings = filterActionableWarnings(recap.warnings)
   const [showMonthlyDetails, setShowMonthlyDetails] = React.useState(false)
@@ -637,6 +639,7 @@ export function SummaryExperience({
                   </Surface>
                 )}
               </Stack>
+              {children}
             </Stack>
           </Surface>
         </Surface>

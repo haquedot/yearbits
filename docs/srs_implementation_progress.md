@@ -599,11 +599,11 @@ No future platform is assumed to support public username lookup or full-year dat
 ### 9.4 Enhancement Sequence — Advanced GitHub Analytics, Cinematic Stories & Animated Video Export
 
 **Prerequisite baseline:** Phases `01`–`09` merged on `main` (`6587286`).  
-**Status:** `IN_PROGRESS` (`Enhancement Phase A` on `enhancement/01-github-analytics`).  
+**Status:** `IN_PROGRESS` (`Enhancement Phase B` on `enhancement/02-results-insights`).
 **Rule:** Work one phase branch at a time (`enhancement/01-*`..`enhancement/06-*`). Stop after raising each PR for manual review. Do not falsify task checkmarks.
 
 #### Enhancement Phase A — Advanced GitHub Analytics
-**Branch:** `enhancement/01-github-analytics` · **State:** `READY_FOR_REVIEW`
+**Branch:** `enhancement/01-github-analytics` · **State:** `MERGED` (PR #15, `5ad33b4`)
 - [x] **ENH-A-01** Audit existing GitHub provider and document API capabilities/limits (completed pre-branch).
 - [x] **ENH-A-02** Implement merged pull request cohort analytics (`openedInYear`, `mergedInYear`, cohort merge rate = `mergedFromYearOpened / openedInYear * 100`, open/closed without merge at historical cutoff).
 - [x] **ENH-A-03** Implement issue analytics (`issuesOpened`, `authoredIssuesClosed`, `openAtCutoff`, `closedBy` personal closure distinction, `COMPLETED` vs `NOT_PLANNED`).
@@ -616,14 +616,16 @@ No future platform is assumed to support public username lookup or full-year dat
 - [ ] **ENH-A-10** Update SRS/methodology docs & implementation tracker; run lint/typecheck/tests/build; raise PR for manual review.
 
 #### Enhancement Phase B — Advanced Results Modal
-**Branch:** `enhancement/02-results-insights` · **State:** `NOT_STARTED`
-- [ ] **ENH-B-01** Extend Section A & B metrics (merged PRs, authored issues closed, inactive days, peak date, public/private split where authorized).
-- [ ] **ENH-B-02** Add Collaboration Insights chart (`shadcn/ui` Chart / Recharts) for PR merge cohorts, issues, and reviews.
-- [ ] **ENH-B-03** Add Favourite Project spotlight card with pixel-art island/workspace illustration and repository metadata.
-- [ ] **ENH-B-04** Add Top 5 Repositories leaderboard with ranking criteria and coverage disclosures.
-- [ ] **ENH-B-05** Add Coding Habits section (weekday chart, 24h hour chart, 7×24 day-and-hour rhythm heatmap).
-- [ ] **ENH-B-06** Add Developer Personality card & IANA time zone selector UI (`UTC` / browser local / explicit list).
+**Branch:** `enhancement/02-results-insights` · **State:** `READY_FOR_REVIEW`
+- [x] **ENH-B-01** Extend Section A & B metrics (merged PRs, authored issues closed, inactive days, peak date, public/private split where authorized).
+- [x] **ENH-B-02** Add Collaboration Insights chart (`shadcn/ui` Chart / Recharts) for PR merge cohorts, issues, and reviews.
+- [x] **ENH-B-03** Add Favourite Project spotlight card with pixel-art island/workspace illustration and repository metadata.
+- [x] **ENH-B-04** Add Top 5 Repositories leaderboard with ranking criteria and coverage disclosures.
+- [x] **ENH-B-05** Add Coding Habits section (weekday chart, 24h hour chart, 7×24 day-and-hour rhythm heatmap).
+- [x] **ENH-B-06** Add Developer Personality card & IANA time zone selector UI (`UTC` / browser local / explicit list).
 - [ ] **ENH-B-07** Verify Yearbits design skill compliance, responsive 320px–1440px layouts, WCAG 2.2 AA accessibility, and raise PR.
+
+**Verification:** Live GitHub summary suite passed 7/7 in Chromium. It covered time-zone selection, summary and PNG export, light-theme WCAG 2.2 AA axe checks, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Keyboard focus return and reduced-motion rendering were checked separately. The review PR is pending.
 
 #### Enhancement Phase C — Cinematic Story Engine (`docs/yearbits_scenes.md`)
 **Branch:** `enhancement/03-cinematic-story` · **State:** `NOT_STARTED`

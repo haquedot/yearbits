@@ -15,15 +15,9 @@ import { cn } from "@/lib/utils"
 export interface ActivityBarChartProps {
   points: readonly SeriesPoint[]
   label: string
+  valueLabel?: string
   className?: string
 }
-
-const chartConfig = {
-  value: {
-    label: "Contributions",
-    color: "var(--chart-1)",
-  },
-} satisfies ChartConfig
 
 /**
  * Shared accessible monthly/categorical bar chart built with shadcn Chart + Recharts
@@ -32,13 +26,17 @@ const chartConfig = {
 export function ActivityBarChart({
   points,
   label,
+  valueLabel = "Contributions",
   className,
 }: ActivityBarChartProps) {
+  const chartConfig = {
+    value: { label: valueLabel, color: "var(--chart-1)" },
+  } satisfies ChartConfig
   const data = React.useMemo(
     () =>
       points.map((point) => ({
         label: point.x,
-        value: point.y ?? 0,
+        value: point.y,
         status: point.level ?? (point.y === null ? "future" : "observed"),
       })),
     [points]
@@ -81,6 +79,7 @@ export function ActivityBarChart({
             content={<ChartTooltipContent hideIndicator />}
           />
           <Bar
+            isAnimationActive={false}
             dataKey="value"
             fill="var(--color-value)"
             radius={[6, 6, 2, 2]}
@@ -91,4 +90,3 @@ export function ActivityBarChart({
     </div>
   )
 }
-

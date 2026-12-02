@@ -3,6 +3,7 @@ import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
 import crypto from "node:crypto"
 
+import { AdvancedResults } from "@/features/github/components/AdvancedResults"
 import { getAuthenticatedGitHubSession } from "@/features/github/server/github-oauth"
 import {
   buildCanonicalShareUrl,
@@ -228,7 +229,14 @@ export default async function WrappedSummaryPage({ params }: SummaryPageProps) {
       recap={recapResult.recap}
       canonicalShareUrl={canonicalShareUrl}
       appBaseUrl={appUrl}
-    />
+    >
+      {recapResult.recap.platform === "github" && recapResult.recap.insights && (
+        <AdvancedResults
+          insights={recapResult.recap.insights}
+          calendarCoverage={recapResult.recap.coverage}
+        />
+      )}
+    </SummaryExperience>
   )
 }
 
