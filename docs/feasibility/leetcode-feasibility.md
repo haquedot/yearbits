@@ -38,3 +38,4 @@
 
 - **Recommendation:** **NO-GO** for live server-side LeetCode username lookup. Keep `/leetcode` in its honest `Coming Soon` state.
 - **Next Step:** Owner reviews this feasibility report on `phase/06a-provider-feasibility`. Either close Phase 06A as a clean **No-Go** (keeping MVP focused on GitHub) or authorize a separate **client-side/user-archive import** spec or another platform feasibility study (`LinkedIn`, `X`, or `Instagram`).
+
