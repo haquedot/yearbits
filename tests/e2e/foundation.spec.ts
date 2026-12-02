@@ -20,10 +20,23 @@ test.describe("Yearbits Hero-Only Landing & Platform Accessibility", () => {
       page.getByRole("heading", { level: 1, name: /Your GitHub,\s*bit by bit/i })
     ).toBeVisible()
     await expect(
-      page.getByRole("link", { name: /Merajul Haque/i })
+      page.getByRole("link", { name: "Merajul Haque", exact: true })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: /Merajul Haque on GitHub/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: /Merajul Haque on LinkedIn/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: /Merajul Haque on X/i })
     ).toBeVisible()
 
-    // Hero artwork is loaded on /
+    // OpenGraph preview metadata includes compressed /assets/og/yearbits-og.jpg
+    const ogImage = page.locator('meta[property="og:image"]')
+    await expect(ogImage).toHaveAttribute("content", /\/assets\/og\/yearbits-og\.jpg$/)
+
+    // Hero artwork is loaded on desktop viewport
     await expect(
       page.getByRole("img", {
         name: /Yearbits illustrated pixel-art developer landscape/i,

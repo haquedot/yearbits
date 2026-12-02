@@ -37,13 +37,39 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     await page.getByRole("button", { name: /Show data table/i }).click()
     await expect(page.getByRole("table")).toBeVisible()
 
-    // Primary export & replay actions match result design
+    // Primary export, video export & replay actions match result design
     await expect(
       page.getByRole("button", { name: /Download Your Yearbits/i })
     ).toBeVisible()
     await expect(
+      page.getByRole("button", { name: /Export Story Video/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: /@haquedot/i })
+    ).toHaveAttribute("href", "https://github.com/haquedot")
+    await expect(
       page.getByRole("link", { name: /Replay Story/i })
     ).toHaveAttribute("href", "/github/torvalds/2025")
+
+    // Share modal opens with X/LinkedIn/WhatsApp/Instagram buttons and template URL
+    await page.getByRole("button", { name: /^Share$/i }).click()
+    await expect(
+      page.getByRole("heading", { name: /Share Your 2025 Yearbits/i })
+    ).toBeVisible()
+    await expect(page.getByRole("button", { name: /Share on X/i })).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: /Share on LinkedIn/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: /Share on WhatsApp/i })
+    ).toBeVisible()
+    await expect(
+      page.getByRole("button", { name: /Share on Instagram/i })
+    ).toBeVisible()
+    await expect(page.getByLabel("Share message template")).toHaveValue(
+      /check your own at .*\/github\/torvalds/i
+    )
+    await page.keyboard.press("Escape")
 
     // Verify direct PNG export endpoint returns real image/png with PNG header & 1080x1080 dimensions
     const pngRes = await request.get(

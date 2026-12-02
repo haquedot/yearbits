@@ -75,7 +75,7 @@ describe("ShareExportActions", () => {
     )
   })
 
-  it("handles native share AbortError quietly without reporting failure and recovers from PNG errors", async () => {
+  it("opens social share modal with custom APP_URL template, handles native share AbortError quietly, and recovers from PNG errors", async () => {
     const shareMock = vi
       .fn()
       .mockRejectedValueOnce(new DOMException("Canceled", "AbortError"))
@@ -83,6 +83,8 @@ describe("ShareExportActions", () => {
       configurable: true,
       value: shareMock,
     })
+
+    const windowOpenSpy = vi.spyOn(window, "open").mockImplementation(() => null)
 
     vi.stubGlobal(
       "fetch",
@@ -111,12 +113,41 @@ describe("ShareExportActions", () => {
           displayName="The Octocat"
           year={2025}
           isYearToDate={false}
+          appBaseUrl="https://yearbits.dev/"
           canonicalShareUrl="https://yearbits.dev/github/octocat/2025"
         />
       </TooltipProvider>
     )
 
     fireEvent.click(screen.getByRole("button", { name: /^Share$/i }))
+
+    expect(
+      await screen.findByRole("heading", { name: /Share Your 2025 Yearbits/i })
+    ).toBeInTheDocument()
+    const templateField = screen.getByLabelText("Share message template")
+    expect(templateField).toHaveValue(
+      "Explore The Octocat's 2025 Yearbits (@octocat) — check your own at https://yearbits.dev/github/octocat"
+    )
+
+    expect(screen.getByRole("button", { name: /Share on X/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Share on LinkedIn/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Share on WhatsApp/i })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: /Share on Instagram/i })
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: /Share on X/i }))
+    expect(windowOpenSpy).toHaveBeenCalledWith(
+      expect.stringContaining("https%3A%2F%2Fyearbits.dev%2Fgithub%2Foctocat"),
+      "_blank",
+      "noopener,noreferrer"
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /Open device share sheet/i }))
     await waitFor(() => {
       expect(shareMock).toHaveBeenCalledTimes(1)
     })
@@ -124,6 +155,9 @@ describe("ShareExportActions", () => {
     expect(
       screen.queryByRole("heading", { name: /Copy Canonical Recap Link/i })
     ).not.toBeInTheDocument()
+
+    // Close modal via Escape key before testing PNG error recovery
+    fireEvent.keyDown(document, { key: "Escape" })
 
     fireEvent.click(screen.getByRole("button", { name: /Download Your Yearbits/i }))
     expect(await screen.findByText(/PNG export failed/i)).toBeInTheDocument()
