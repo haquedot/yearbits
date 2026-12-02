@@ -2,7 +2,6 @@ import * as React from "react"
 import { Home } from "lucide-react"
 
 import { AppFooter } from "@/components/layout/app-footer"
-import { ThemeToggle } from "@/components/layout/theme-toggle"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,7 +12,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Container, type ContainerProps } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
-import { BrandLogo } from "@/components/ui/media"
+import { BrandLogo, PageEnvironmentMedia } from "@/components/ui/media"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 
@@ -30,7 +29,7 @@ export interface ContentPageShellProps {
 
 /**
  * Shared layout shell for non-landing content routes (/[platform], /about, /privacy, /terms).
- * Provides an accessible top breadcrumb trail and enhanced footer with zero top navbar.
+ * Provides an accessible top breadcrumb trail, living pixel-art environment, and enhanced footer (light theme only).
  */
 export function ContentPageShell({
   breadcrumbs,
@@ -38,11 +37,13 @@ export function ContentPageShell({
   children,
 }: ContentPageShellProps) {
   return (
-    <Surface className="flex min-h-svh flex-col bg-background">
-      <Container size={size} className="pt-6 sm:pt-8">
+    <Surface className="relative flex min-h-svh flex-col overflow-x-hidden bg-background">
+      <PageEnvironmentMedia />
+
+      <Container size={size} className="relative z-10 pt-6 sm:pt-8">
         <Surface
           variant="pill"
-          className="border border-border/75 bg-card/85 px-4 py-2.5 shadow-tactile-sm"
+          className="border border-border/75 bg-card/90 px-4 py-2.5 shadow-tactile-sm backdrop-blur-[2px]"
         >
           <Flex justify="between" align="center" gap="sm">
             <Breadcrumb>
@@ -74,13 +75,11 @@ export function ContentPageShell({
                 })}
               </BreadcrumbList>
             </Breadcrumb>
-
-            <ThemeToggle />
           </Flex>
         </Surface>
       </Container>
 
-      <Container size={size} className="flex-1 py-6 sm:py-10">
+      <Container size={size} className="relative z-10 flex-1 py-6 sm:py-10">
         <Stack gap="lg">{children}</Stack>
       </Container>
 
@@ -88,4 +87,3 @@ export function ContentPageShell({
     </Surface>
   )
 }
-

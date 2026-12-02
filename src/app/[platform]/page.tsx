@@ -1,6 +1,12 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
-import { ArrowLeft, CheckCircle2, Clock, ShieldCheck } from "lucide-react"
+import {
+  ArrowLeft,
+  Calendar,
+  Clock,
+  Flame,
+  ShieldCheck,
+} from "lucide-react"
 
 import { ContentPageShell } from "@/components/layout/content-page-shell"
 import { AppLink } from "@/components/ui/app-link"
@@ -15,6 +21,7 @@ import {
 import { Flex } from "@/components/ui/flex"
 import { Grid } from "@/components/ui/grid"
 import { Heading } from "@/components/ui/heading"
+import { GardenCornerMedia, PlatformCardArtwork } from "@/components/ui/media"
 import { PlatformIcon } from "@/components/ui/platform-icon"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
@@ -134,14 +141,31 @@ export default async function PlatformLandingPage({ params }: PlatformPageProps)
       size="lg"
       breadcrumbs={[{ label: meta.name }]}
     >
-      <Surface id="generate" variant="elevated" padding="lg">
-        <Stack gap="md">
-          <Flex gap="sm" align="center" wrap="wrap" justify="between">
-            <Flex gap="sm" align="center">
-              <Surface variant="secondary" padding="sm" className="rounded-xl">
+      <Surface
+        id="generate"
+        variant="elevated"
+        padding="lg"
+        className="relative overflow-hidden rounded-3xl bg-card/90 pb-10 backdrop-blur-[2px]"
+      >
+        <PlatformCardArtwork />
+
+        <Stack gap="lg" className="relative z-10">
+          <Flex
+            gap="sm"
+            align="start"
+            wrap="wrap"
+            justify="between"
+            className="md:min-h-[116px] md:pt-2"
+          >
+            <Flex gap="sm" align="center" className="md:max-w-lg">
+              <Surface
+                variant="secondary"
+                padding="sm"
+                className="shrink-0 rounded-2xl shadow-tactile-sm"
+              >
                 <PlatformIcon
                   name={meta.iconName}
-                  className="size-6 text-primary"
+                  className="size-7 text-primary"
                 />
               </Surface>
               <Stack gap="none">
@@ -162,54 +186,78 @@ export default async function PlatformLandingPage({ params }: PlatformPageProps)
       </Surface>
 
       <Grid columns={3} gap="md">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Public Scope Only</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Flex gap="xs" align="start">
-              <ShieldCheck
-                className="mt-0.5 size-4 shrink-0 text-primary"
-                aria-hidden="true"
-              />
-              <Text size="xs" tone="muted">
-                No visitor OAuth login needed. Reads only public contributions recognized by GitHub.
-              </Text>
+        <Card className="relative overflow-hidden bg-card/90 pb-8 backdrop-blur-[2px]">
+          <GardenCornerMedia size="sm" showRight />
+          <CardHeader className="relative z-10">
+            <Flex gap="sm" align="center">
+              <Surface
+                variant="secondary"
+                padding="sm"
+                className="rounded-xl shadow-tactile-sm"
+              >
+                <ShieldCheck
+                  className="size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+              </Surface>
+              <CardTitle className="text-base">Public &amp; Private Scope</CardTitle>
             </Flex>
+          </CardHeader>
+          <CardContent className="relative z-10">
+            <Text size="xs" tone="muted">
+              No login needed for public profiles. Optionally connect your
+              GitHub account to include your own private contributions.
+            </Text>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Historical UTC Years</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Flex gap="xs" align="start">
-              <CheckCircle2
-                className="mt-0.5 size-4 shrink-0 text-status-success"
-                aria-hidden="true"
-              />
-              <Text size="xs" tone="muted">
-                Supports {meta.minYear} through the current UTC calendar year, excluding future days.
-              </Text>
+        <Card className="relative overflow-hidden bg-card/90 pb-8 backdrop-blur-[2px]">
+          <GardenCornerMedia size="sm" showRight />
+          <CardHeader className="relative z-10">
+            <Flex gap="sm" align="center">
+              <Surface
+                variant="secondary"
+                padding="sm"
+                className="rounded-xl shadow-tactile-sm"
+              >
+                <Calendar
+                  className="size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+              </Surface>
+              <CardTitle className="text-base">Historical UTC Years</CardTitle>
             </Flex>
+          </CardHeader>
+          <CardContent className="relative z-10">
+            <Text size="xs" tone="muted">
+              Supports {meta.minYear} through the current UTC calendar year,
+              excluding future days.
+            </Text>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Interactive Heatmap</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Flex gap="xs" align="start">
-              <CheckCircle2
-                className="mt-0.5 size-4 shrink-0 text-status-success"
-                aria-hidden="true"
-              />
-              <Text size="xs" tone="muted">
-                Daily intensity grid with distinct zero, unknown, and future UTC day markers.
-              </Text>
+        <Card className="relative overflow-hidden bg-card/90 pb-8 backdrop-blur-[2px]">
+          <GardenCornerMedia size="sm" showRight />
+          <CardHeader className="relative z-10">
+            <Flex gap="sm" align="center">
+              <Surface
+                variant="secondary"
+                padding="sm"
+                className="rounded-xl shadow-tactile-sm"
+              >
+                <Flame
+                  className="size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+              </Surface>
+              <CardTitle className="text-base">Interactive Heatmap</CardTitle>
             </Flex>
+          </CardHeader>
+          <CardContent className="relative z-10">
+            <Text size="xs" tone="muted">
+              Daily intensity grid with distinct zero, unknown, and future UTC
+              day markers.
+            </Text>
           </CardContent>
         </Card>
       </Grid>

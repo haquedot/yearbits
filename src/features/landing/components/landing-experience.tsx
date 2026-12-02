@@ -27,13 +27,16 @@ export function LandingExperience() {
       aria-labelledby="landing-hero-heading"
       className="relative flex min-h-screen w-full items-start overflow-hidden bg-background md:items-center"
     >
-      <HeroSceneMedia className="opacity-100 md:opacity-100 dark:opacity-20" />
+      <HeroSceneMedia
+        interactive
+        className="opacity-100 md:opacity-100 dark:opacity-20"
+      />
 
       <Container
         size="xl"
-        className="relative z-10 pt-8 pb-[340px] sm:pt-12 sm:pb-[380px] md:py-20"
+        className="pointer-events-none relative z-10 pt-8 pb-[340px] sm:pt-12 sm:pb-[380px] md:py-20"
       >
-        <Surface className="mx-auto max-w-xl rounded-3xl bg-background/45 p-2 backdrop-blur-[1px] sm:bg-transparent sm:p-0 md:mx-0">
+        <Surface className="pointer-events-auto mx-auto max-w-xl rounded-3xl bg-background/45 p-2 backdrop-blur-[1px] sm:bg-transparent sm:p-0 md:mx-0">
           <MotionBox preset="stagger">
             <Stack gap="lg">
               <AppLink
