@@ -5,8 +5,8 @@
 > **Source of truth:** `profile-wrapped-srs.md` (v1.0.0)  
 > **Product:** Profile Wrapped (working name)  
 > **Release scope:** GitHub Wrapped MVP (public activity)  
-> **Status:** Phase 01 (`137540f`), Phase 02 (`1a7006e`), and Phase 03 (`f4d2c2d`) merged; Phase 04 ready for review  
-> **Active phase:** Phase 04 (`phase/04-sharing-export`) — `READY_FOR_REVIEW`  
+> **Status:** Phase 01–04 merged (`f7e4cfd`); Patch Update (`phase/04p-patch-update`) in progress  
+> **Active phase:** Patch Update (`phase/04p-patch-update`) — `IN_PROGRESS`  
 > **Workflow:** One phase → one branch → incremental commits → one PR → manual review → merge → next phase
 
 ---
@@ -49,7 +49,8 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 | 01 | Foundation, design system, architecture and CI | `phase/01-foundation` | COMPLETED | PR #1 (`137540f`) |
 | 02 | GitHub provider, analytics, API and cache | `phase/02-github-engine` | COMPLETED | PR #2 (`1a7006e`) |
 | 03 | Landing, generation flow and animated story | `phase/03-wrapped-experience` | COMPLETED | PR #3 (`f4d2c2d`) |
-| 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | READY_FOR_REVIEW | — |
+| 04 | Summary, sharing, PNG export and disclosures | `phase/04-sharing-export` | COMPLETED | PR #4 (`f7e4cfd`) |
+| 04P | Patch Update — Visual fidelity, living artwork & Google Fonts | `phase/04p-patch-update` | IN_PROGRESS | — |
 | 05 | Hardening, staging and production readiness | `phase/05-production-readiness` | NOT_STARTED | — |
 | 06A | Next provider feasibility and architecture review | `phase/06a-provider-feasibility` | NOT_STARTED | — |
 | 06B+ | Approved provider implementation(s), one at a time | `phase/06b-<provider>` | NOT_STARTED | — |
@@ -59,7 +60,8 @@ All tasks in Phases 01–05 are P0 unless marked otherwise. Phase 06 is post-MVP
 - [x] Phase 01 — Foundation approved, merged and verified.
 - [x] Phase 02 — GitHub data engine approved, merged and verified.
 - [x] Phase 03 — Wrapped experience approved, merged and verified.
-- [ ] Phase 04 — Sharing and export approved, merged and verified.
+- [x] Phase 04 — Sharing and export approved, merged and verified.
+- [ ] Phase 04P — Patch Update approved, merged and verified.
 - [ ] Phase 05 — Production readiness approved, merged and verified.
 - [ ] MVP release explicitly authorized and production smoke tests verified.
 - [ ] Phase 06A — Future-provider feasibility approved, merged and verified (post-MVP).
@@ -442,12 +444,44 @@ git log -1 --oneline
 ### 7.3 Phase 04 gate
 
 - [x] Implementation and verification complete; optional work resolved. *(`P04-O1` portrait export deferred via D-007.)*
-- [ ] Tracker updated; PNG samples/screenshots attached; branch pushed; PR raised to `main`.
-- [ ] Human approval received; checks green; conversations resolved.
-- [ ] PR merged; merged main verified; closeout recorded.
-- [ ] Owner explicitly authorizes Phase 05.
+- [x] Tracker updated; PNG samples/screenshots attached; branch pushed; PR raised to `main`.
+- [x] Human approval received; checks green; conversations resolved.
+- [x] PR merged; merged main verified; closeout recorded.
+- [ ] Owner explicitly authorizes Phase 05. *(Paused for Patch Update `phase/04p-patch-update` before Phase 05.)*
 
-**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `f4d2c2d` · PR: pending push/PR · Test SHA/results: `459987f` (`lint`, `typecheck`, `test:unit` 29/29, `test:integration` 19/19, `build`, `test:e2e` 15/15 passed) · Reviewer: — · Merge SHA/date: — · Blockers/deferrals: `P04-O1` deferred (`D-007`) · Next authorization: —
+**Evidence / notes:** State: COMPLETED · Base SHA: `f4d2c2d` · PR: PR #4 · Test SHA/results: `459987f` / `32b5488` (`lint`, `typecheck`, `test:unit` 29/29, `test:integration` 19/19, `build`, `test:e2e` 15/15 passed) · Reviewer: haquedot · Merge SHA/date: `f7e4cfd` (2026-12-02) · Blockers/deferrals: `P04-O1` deferred (`D-007`) · Next authorization: Patch Update (`phase/04p-patch-update`) authorized before Phase 05
+
+---
+
+## 7B. Patch Update — Visual Fidelity, Living Artwork & Google Fonts (`phase/04p-patch-update`)
+
+**Branch:** `phase/04p-patch-update`  
+**Dependencies:** Phase 04 merged (`f7e4cfd`) and Patch Update requested by owner  
+**Scope:** Hero landing fidelity, living SVG modal loading/result design, Google Fonts typography, and `result_modal`-aligned PNG export  
+**Goal:** Align the live landing page, loading modal, result summary modal, Google Fonts typography, and exported 1080×1080 PNG card tightly with the approved mockups using the real living SVG artworks (`hero_bg.svg`, `yearbits-modal-background.svg`, `yearbits-modal-developer.svg`) while preserving SRS factual integrity and accessibility.
+
+### 7B.1 Tasks
+
+- [x] **PATCH-01 — Google Fonts pairing.** Load Google Fonts (`Outfit` display/heading and `Plus_Jakarta_Sans` body/UI, alongside `Geist_Mono`) matching `hero_design.png` and map them via `--font-heading` and `--font-sans` in root layout and global theme tokens.
+- [x] **PATCH-02 — Hero-only `/` landing & breadcrumb/footer navigation on secondary routes.** Render `/` exclusively as the full-width living pixel-art hero over `/assets/home/hero_bg.svg` (inline `yearbits.` mark, `Outfit` headline, recessed username pill + year selector + deep-red CTA, and Merajul Haque attribution), remove the global navbar (`AppHeader`), and wrap secondary content pages (`/[platform]`, `/about`, `/privacy`, `/terms`) in accessible top `Breadcrumb` navigation + enhanced `AppFooter`.
+- [x] **PATCH-03 — Modal Loading & Error states with living artwork.** Redesign `StoryLoadingState` (and `StoryErrorState`) to match `result_loading_ui_modal.png` centered over blurred `hero_bg.svg`, backed across the full modal card by `/assets/home/yearbits-modal-background.svg`, framed profile chip, real staged P0 checklist paired beside `/assets/home/yearbits-modal-developer.svg`, and tactile indeterminate progress bar without fabricated percentages.
+- [x] **PATCH-04 — Living artwork across Story scenes & Summary modal.** Apply full-viewport blurred `hero_bg.svg` and full-card `/assets/home/yearbits-modal-background.svg` to both `StoryPlayer` (every story scene + transport controls) and `SummaryExperience` (`result_modal.png` layout with framed square avatar, 5 compact KPI tiles of verified SRS metrics, full-year `Heatmap` with `Jan–Dec` & `Mon/Wed/Fri` axis labels, 3-column verified highlight strip, and tactile Download + Share pills).
+- [x] **PATCH-05 — Branded `result_modal`-matched PNG export.** Upgrade `render-image-card.tsx` (1080×1080 `ImageResponse`) to embed the baked static pixel-art background (`yearbits-modal-background-export.png`), real brand mark (`public/assets/logos/logo_icon.png`), bundled `Outfit` & `Plus Jakarta Sans` TTF fonts, trusted live avatar photo with monogram fallback, 5 pastel icon KPI tiles, 53×7 Yearbits heatmap grid, 3-column highlight callouts, and factual disclosure pill.
+
+### 7B.2 Verification / acceptance
+
+- [x] **VPATCH-01** Google Fonts (`Outfit`, `Plus Jakarta Sans`, `Geist Mono`) compile and apply across headings, UI, and PNG export (`next build` + `export.integration.test.ts`).
+- [x] **VPATCH-02** `/` renders only the full-width hero (no navbar, no lower sections, no footer) with animated `hero_bg.svg`, top breadcrumb + enhanced footer appear on `/[platform]`, `/about`, `/privacy`, `/terms`, and zero horizontal overflow passes across `320`, `360`, `768`, `1440`, and `667x375`.
+- [x] **VPATCH-03** Story scenes, loading, error, and result/summary modals display living `hero_bg.svg`, `yearbits-modal-background.svg`, and `yearbits-modal-developer.svg` artwork cleanly, keep verified SRS metrics only, and pass WCAG 2.2 AA `axe-core` scans in light & dark themes.
+- [x] **VPATCH-04** Exported PNG returns valid 1080×1080 `image/png` with pixel-art landscape background, `logo_icon.png`, 5 pastel KPI tiles, real daily heatmap grid, and non-ASCII/long username resilience; full lint, typecheck, Vitest, build, and Playwright suites pass.
+
+### 7B.3 Patch Update gate
+
+- [x] Implementation and verification complete.
+- [x] Tracker updated; branch pushed; PR ready for `main`.
+- [ ] Human approval received; checks green; PR merged into `main`.
+
+**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `f7e4cfd` · PR: pending PR on `phase/04p-patch-update` · Test SHA/results: `23a2717` (`lint` 0 errors/0 warnings, `typecheck` PASS, `test:unit` 10 files / 29 tests PASS, `test:integration` 6 files / 19 tests PASS, `build` PASS, `test:e2e` 15/15 PASS + visual inspection of live exported `1080×1080` PNG) · Reviewer: pending · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: Pending Patch Update PR review & merge before Phase 05
 
 ---
 
@@ -626,7 +660,8 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 2026-12-01T21:55+05:30 | Phase 01 (P01-01..P01-16, P01-O1) | Created `phase/01-foundation` from `115cf49`; scaffolded `src/` architecture, tokens, tactile shadcn variants, sanctioned primitives, ESLint enforcement, contracts/registry, Vitest/Playwright/axe/CI, and docs; merged via PR #1 | `137540f` (PR #1) | Coding agent |
 | 2026-12-01T23:16+05:30 | Phase 02 (P02-01..P02-16) | Branched `phase/02-github-engine` from `137540f`; built GitHub input/UTC period validation, server GraphQL client, calendar normalization, core/streak/monthly analytics, scene builder, cached recap pipeline, rate limits, redacted logs, `GET /api/v1/wrapped/[platform]/[username]/[year]`, tests, and methodology docs; deferred P1 enrichment; merged via PR #2; live `V02-06` smoke passed after `GITHUB_TOKEN` configured | `1a7006e` (PR #2) | Coding agent |
 | 2026-12-02T00:18+05:30 | Phase 03 (P03-01..P03-19, P03-O2) | Branched `phase/03-wrapped-experience` from `1a7006e`; implemented landing hero, lookup form, `[platform]` and `[platform]/[username]/[year]` routes, indeterminate loading & typed error states, provider-neutral `StoryPlayer`, scene renderers, WCAG 2.2 AA heatmap/chart alternatives, tests, and `docs/story-player.md`; merged via PR #3 | `f4d2c2d` (PR #3) | Coding agent |
-| 2026-12-02T10:06+05:30 | Phase 04 (P04-01..P04-12) | Branched `phase/04-sharing-export` from `f4d2c2d`; implemented `/[platform]/[username]/[year]/summary`, `ShareExportActions` (copy fallback, share cancellation, PNG download), server-only `ImageResponse` 1080×1080 renderer & `GET /api/v1/export/[platform]/[username]/[year]` with 5/min rate limits, Finale activation, `/about`/`/privacy`/`/terms`, and full unit/integration/E2E verification | `0d248f7`..`459987f` | Coding agent |
+| 2026-12-02T10:06+05:30 | Phase 04 (P04-01..P04-12) | Branched `phase/04-sharing-export` from `f4d2c2d`; implemented `/[platform]/[username]/[year]/summary`, `ShareExportActions` (copy fallback, share cancellation, PNG download), server-only `ImageResponse` 1080×1080 renderer & `GET /api/v1/export/[platform]/[username]/[year]` with 5/min rate limits, Finale activation, `/about`/`/privacy`/`/terms`, and full unit/integration/E2E verification; merged via PR #4 | `f7e4cfd` (PR #4) | Coding agent |
+| 2026-12-02T11:02+05:30 | Patch Update (PATCH-01..PATCH-05) | Branched `phase/04p-patch-update` from `f7e4cfd`; applied `Outfit` + `Plus Jakarta Sans` Google Fonts, hero-only landing over `hero_bg.svg`, removed navbar globally, added top `Breadcrumb` + enhanced `AppFooter` on secondary pages, applied full living artwork across story/loading/error/result modals, and upgraded 1080×1080 PNG export with baked pixel-art modal PNG, real `logo_icon.png`, bundled TTFs, trusted avatar portrait, and pastel KPI tiles | `8d5729c`..`23a2717` (`phase/04p-patch-update`) | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
@@ -657,6 +692,12 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 04 | 459987f | `npm run test:integration` | PASS | 6 files, 19 tests passed (includes `export.integration` PNG magic bytes + `1080×1080` IHDR dimensions + non-ASCII + rate limit `429`) |
 | 04 | 459987f | `npm run build` | PASS | Built all routes including `/[platform]/[username]/[year]/summary`, `/api/v1/export/...`, `/about`, `/privacy`, `/terms` |
 | 04 | 459987f | `npm run test:e2e` | PASS | 15/15 Playwright tests passed (Story↔Summary consistency, real PNG download verification, responsive & light/dark WCAG 2.2 AA axe scans) |
+| 04p | 23a2717 | `npm run lint` | PASS | 0 errors, 0 warnings across Breadcrumb/ContentPageShell, enhanced footer, hero-only `/` landing, living story/error modals, and `ImageResponse` |
+| 04p | 23a2717 | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
+| 04p | 23a2717 | `npm run test:unit` | PASS | 10 files, 29 tests passed |
+| 04p | 23a2717 | `npm run test:integration` | PASS | 6 files, 19 tests passed (includes upgraded 1080×1080 `ImageResponse` PNG verification with baked pixel-art background, `logo_icon.png`, and bundled TTFs) |
+| 04p | 23a2717 | `npm run build` | PASS | Next.js 16.4.6 Turbopack built all static & dynamic routes cleanly |
+| 04p | 23a2717 | `npm run test:e2e` | PASS | 15/15 Playwright tests passed (hero-only `/`, no navbar, top Breadcrumb + enhanced footer on `/leetcode` & `/about`/`/privacy`/`/terms`, living story scenes, summary modal, live 1080×1080 PNG bytes, responsive & light/dark WCAG 2.2 AA axe scans) |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
@@ -679,7 +720,9 @@ Severity: critical/high = release blocker; medium/low assessed by owner. An unav
 | D-005 | 2026-12-01 | Deferred optional P1 enrichment (`P02-O1` Repository spotlight, `P02-O2` Language spotlight, `P02-O3` Coding identity) so Phase 02 ships deterministic core P0 analytics cleanly without unapproved scope expansion | P02-O1/O2/O3, P03-O1, FR-015 | Approved via PR #2 | `docs/srs_implementation_progress.md` §5.1 & §6.1 |
 | D-006 | 2026-12-02 | Moved keyboard focus from 365 individual 12×12px heatmap cells to the scrollable heatmap container while preserving `grid`/`row`/`gridcell` ARIA roles and text summary to satisfy WCAG 2.2 AA `2.5.8` target-size | P03-11/17, V03-06 | Approved via PR #3 | `src/components/ui/heatmap.tsx`, `foundation.spec.ts`, `wrapped-experience.spec.ts` |
 | D-007 | 2026-12-02 | Deferred optional P1 `P04-O1` (1080×1920 portrait PNG export); `GET /api/v1/export/...` strictly allowlists `format=png&size=square` (`1080×1080`) | P04-O1, P04-06 | Pending PR #4 review | `src/app/api/v1/export/[platform]/[username]/[year]/route.ts`, `export.integration.test.ts` |
-| D-008 | 2026-12-02 | Updated `AvatarFallback` to `bg-primary text-primary-foreground` and Summary `"Read Methodology"` link to `outline` pill to satisfy `>= 4.5:1` WCAG AA contrast in both light and dark modes (`axe-core`) | P04-02, V04-06 | Pending PR #4 review | `SummaryExperience.tsx`, `HeroScene.tsx`, `SummaryScene.tsx` |
+| D-008 | 2026-12-02 | Updated `AvatarFallback` to `bg-primary text-primary-foreground` and Summary `"Read Methodology"` link to `outline` pill to satisfy `>= 4.5:1` WCAG AA contrast in both light and dark modes (`axe-core`) | P04-02, V04-06 | Approved via PR #4 | `SummaryExperience.tsx`, `HeroScene.tsx`, `SummaryScene.tsx` |
+| D-009 | 2026-12-02 | Created Patch Update phase (`phase/04p-patch-update`) prior to Phase 05 per owner request: full-width hero-only `/` matching `hero_design.png`, full living SVG modal loading/result layouts (`yearbits-modal-background.svg`, `yearbits-modal-developer.svg`), Google Fonts `Outfit` + `Plus_Jakarta_Sans`, and `result_modal`-matched 1080×1080 PNG export while strictly retaining verified SRS metrics only | PATCH-01..05 | Owner authorized | `docs/srs_implementation_progress.md` §7B |
+| D-010 | 2026-12-02 | Removed global navbar (`AppHeader`), kept `/` strictly hero-only, added top `Breadcrumb` + enhanced `AppFooter` via `ContentPageShell` on `/[platform]`, `/about`, `/privacy`, and `/terms`, extended living `HeroSceneMedia` + `ModalBackgroundMedia` across `StoryPlayer` & `StoryErrorState`, and baked static pixel-art PNG + bundled TTF fonts for `ImageResponse` | PATCH-02..05 | Owner directed & verified | `src/app/layout.tsx`, `src/components/layout/content-page-shell.tsx`, `StoryPlayer.tsx`, `render-image-card.tsx` |
 
 Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
 
