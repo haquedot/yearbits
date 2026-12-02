@@ -8,9 +8,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
+  --font-heading: var(--font-yearbits-heading), var(--font-yearbits-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-yearbits-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-yearbits-mono), ui-monospace, monospace;
 
   --color-brand-cream: var(--brand-cream);
   --color-brand-coral: var(--brand-coral);

@@ -10,6 +10,21 @@ export interface HeatmapProps {
   className?: string
 }
 
+const MONTH_SHORT_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const
+
 const levelClassMap: Record<
   NonNullable<SeriesPoint["level"]>,
   string
@@ -53,9 +68,29 @@ function chunkIntoWeeks(points: readonly SeriesPoint[]): SeriesPoint[][] {
   return weeks
 }
 
+function computeWeekMonthLabels(weeks: readonly SeriesPoint[][]): string[] {
+  if (weeks.length < 4) {
+    return []
+  }
+  let lastMonth = -1
+  return weeks.map((week) => {
+    const firstDate = week[0]?.x ?? ""
+    const match = /^\d{4}-(\d{2})-\d{2}$/.exec(firstDate)
+    if (!match) {
+      return ""
+    }
+    const monthIndex = Number(match[1]) - 1
+    if (monthIndex >= 0 && monthIndex < 12 && monthIndex !== lastMonth) {
+      lastMonth = monthIndex
+      return MONTH_SHORT_NAMES[monthIndex]
+    }
+    return ""
+  })
+}
+
 /**
  * Shared accessible contribution/activity heatmap primitive.
- * Distinguishes explicit zero, intensity levels 1-4, unknown coverage, and future dates.
+ * Renders month and weekday labels for multi-week grids while keeping semantic ARIA grid roles.
  */
 export function Heatmap({
   points,
@@ -64,6 +99,8 @@ export function Heatmap({
   className,
 }: HeatmapProps) {
   const weeks = chunkIntoWeeks(points)
+  const monthLabels = computeWeekMonthLabels(weeks)
+  const showAxes = weeks.length >= 4
 
   return (
     <div
@@ -77,42 +114,74 @@ export function Heatmap({
         aria-label={`${label} scrollable grid`}
         className="overflow-x-auto rounded-lg pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        <div
-          role="grid"
-          aria-label={label}
-          className="flex w-max flex-row gap-1"
-        >
-          {weeks.map((week, weekIndex) => (
-            <div
-              key={week[0]?.x ?? `week-${weekIndex}`}
-              role="row"
-              className="flex flex-col gap-1"
-            >
-              {week.map((point) => {
-                const level = resolveLevel(point)
-                const description =
-                  point.label ??
-                  (level === "unknown"
-                    ? `${point.x}: coverage unknown`
-                    : level === "future"
-                      ? `${point.x}: upcoming date`
-                      : `${point.x}: ${point.y ?? 0} contributions`)
-
-                return (
-                  <div
-                    key={point.x}
-                    role="gridcell"
-                    title={description}
-                    aria-label={description}
-                    className={cn(
-                      "size-3 rounded-[3px] transition-transform",
-                      levelClassMap[level]
-                    )}
-                  />
-                )
-              })}
+        <div className="flex w-max flex-col gap-1.5">
+          {showAxes && (
+            <div className="flex flex-row gap-1 pl-9" aria-hidden="true">
+              {weeks.map((week, idx) => (
+                <div
+                  key={week[0]?.x ?? `m-${idx}`}
+                  className="w-3 shrink-0 overflow-visible text-[10px] leading-none font-medium text-muted-foreground"
+                >
+                  {monthLabels[idx] || ""}
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+
+          <div className="flex flex-row items-start gap-2">
+            {showAxes && (
+              <div
+                className="flex w-7 shrink-0 flex-col gap-1 text-[10px] leading-3 font-medium text-muted-foreground"
+                aria-hidden="true"
+              >
+                <span className="h-3" />
+                <span className="h-3">Mon</span>
+                <span className="h-3" />
+                <span className="h-3">Wed</span>
+                <span className="h-3" />
+                <span className="h-3">Fri</span>
+                <span className="h-3" />
+              </div>
+            )}
+
+            <div
+              role="grid"
+              aria-label={label}
+              className="flex w-max flex-row gap-1"
+            >
+              {weeks.map((week, weekIndex) => (
+                <div
+                  key={week[0]?.x ?? `week-${weekIndex}`}
+                  role="row"
+                  className="flex flex-col gap-1"
+                >
+                  {week.map((point) => {
+                    const level = resolveLevel(point)
+                    const description =
+                      point.label ??
+                      (level === "unknown"
+                        ? `${point.x}: coverage unknown`
+                        : level === "future"
+                          ? `${point.x}: upcoming date`
+                          : `${point.x}: ${point.y ?? 0} contributions`)
+
+                    return (
+                      <div
+                        key={point.x}
+                        role="gridcell"
+                        title={description}
+                        aria-label={description}
+                        className={cn(
+                          "size-3 rounded-[3px] transition-transform",
+                          levelClassMap[level]
+                        )}
+                      />
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 

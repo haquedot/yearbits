@@ -46,7 +46,7 @@ export function HeroSceneMedia({
       fill
       unoptimized
       priority={priority}
-      sizes="(max-width: 1280px) 100vw, 1200px"
+      sizes="100vw"
       className={cn("object-cover object-bottom-right select-none", className)}
     />
   )
@@ -58,8 +58,8 @@ export interface ModalMediaProps {
 }
 
 /**
- * Renders the approved animated mountain, lake, and cherry blossom backdrop
- * for centered loading and recap modals.
+ * Renders the full 970x816 animated modal canvas artwork (cherry blossom sky, hills, lake,
+ * and corner wildflowers) for centered loading and result modals.
  */
 export function ModalBackgroundMedia({
   className,
@@ -73,8 +73,8 @@ export function ModalBackgroundMedia({
       fill
       unoptimized
       priority={priority}
-      sizes="(max-width: 768px) 100vw, 720px"
-      className={cn("object-cover object-right-top select-none", className)}
+      sizes="(max-width: 1024px) 100vw, 970px"
+      className={cn("object-cover object-center select-none", className)}
     />
   )
 }
@@ -91,11 +91,14 @@ export function ModalDeveloperMedia({
     <Image
       src="/assets/home/yearbits-modal-developer.svg"
       alt="Illustrated developer sitting with laptop and coffee mug under blossom petals"
-      width={260}
-      height={181}
+      width={320}
+      height={223}
       unoptimized
       priority={priority}
-      className={cn("h-auto w-full max-w-[220px] select-none object-contain", className)}
+      className={cn(
+        "h-auto w-full max-w-[260px] select-none object-contain sm:max-w-[290px]",
+        className
+      )}
     />
   )
 }
