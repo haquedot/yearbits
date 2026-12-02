@@ -481,7 +481,7 @@ git log -1 --oneline
 - [x] Tracker updated; branch pushed; PR ready for `main`.
 - [ ] Human approval received; checks green; PR merged into `main`.
 
-**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `f7e4cfd` · PR: pending PR on `phase/04p-patch-update` · Test SHA/results: `23a2717` (`lint` 0 errors/0 warnings, `typecheck` PASS, `test:unit` 10 files / 29 tests PASS, `test:integration` 6 files / 19 tests PASS, `build` PASS, `test:e2e` 15/15 PASS + visual inspection of live exported `1080×1080` PNG) · Reviewer: pending · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: Pending Patch Update PR review & merge before Phase 05
+**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `f7e4cfd` · PR: pending PR on `phase/04p-patch-update` · Test SHA/results: `9dcdec0` (`lint` 0 errors/0 warnings, `typecheck` PASS, `test:unit` 10 files / 29 tests PASS, `test:integration` 6 files / 19 tests PASS, `build` PASS, `test:e2e` 15/15 PASS + visual inspection of live exported `1080×1080` PNG) · Reviewer: pending · Merge SHA/date: — · Blockers/deferrals: — · Next authorization: Pending Patch Update PR review & merge before Phase 05
 
 ---
 
@@ -661,7 +661,7 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 2026-12-01T23:16+05:30 | Phase 02 (P02-01..P02-16) | Branched `phase/02-github-engine` from `137540f`; built GitHub input/UTC period validation, server GraphQL client, calendar normalization, core/streak/monthly analytics, scene builder, cached recap pipeline, rate limits, redacted logs, `GET /api/v1/wrapped/[platform]/[username]/[year]`, tests, and methodology docs; deferred P1 enrichment; merged via PR #2; live `V02-06` smoke passed after `GITHUB_TOKEN` configured | `1a7006e` (PR #2) | Coding agent |
 | 2026-12-02T00:18+05:30 | Phase 03 (P03-01..P03-19, P03-O2) | Branched `phase/03-wrapped-experience` from `1a7006e`; implemented landing hero, lookup form, `[platform]` and `[platform]/[username]/[year]` routes, indeterminate loading & typed error states, provider-neutral `StoryPlayer`, scene renderers, WCAG 2.2 AA heatmap/chart alternatives, tests, and `docs/story-player.md`; merged via PR #3 | `f4d2c2d` (PR #3) | Coding agent |
 | 2026-12-02T10:06+05:30 | Phase 04 (P04-01..P04-12) | Branched `phase/04-sharing-export` from `f4d2c2d`; implemented `/[platform]/[username]/[year]/summary`, `ShareExportActions` (copy fallback, share cancellation, PNG download), server-only `ImageResponse` 1080×1080 renderer & `GET /api/v1/export/[platform]/[username]/[year]` with 5/min rate limits, Finale activation, `/about`/`/privacy`/`/terms`, and full unit/integration/E2E verification; merged via PR #4 | `f7e4cfd` (PR #4) | Coding agent |
-| 2026-12-02T11:02+05:30 | Patch Update (PATCH-01..PATCH-05) | Branched `phase/04p-patch-update` from `f7e4cfd`; applied `Outfit` + `Plus Jakarta Sans` Google Fonts, hero-only landing over `hero_bg.svg`, removed navbar globally, added top `Breadcrumb` + enhanced `AppFooter` on secondary pages, applied full living artwork across story/loading/error/result modals, and upgraded 1080×1080 PNG export with baked pixel-art modal PNG, real `logo_icon.png`, bundled TTFs, trusted avatar portrait, and pastel KPI tiles | `8d5729c`..`23a2717` (`phase/04p-patch-update`) | Coding agent |
+| 2026-12-02T11:02+05:30 | Patch Update (PATCH-01..PATCH-05) | Branched `phase/04p-patch-update` from `f7e4cfd`; applied `Outfit` + `Plus Jakarta Sans` Google Fonts, hero-only landing over `hero_bg.svg`, removed navbar globally, added top `Breadcrumb` + enhanced `AppFooter` on secondary pages, applied full living artwork across story/loading/error/result modals, and upgraded 1080×1080 PNG export with baked pixel-art modal PNG, real `logo_icon.png`, bundled TTFs, trusted avatar portrait, and pastel KPI tiles | `8d5729c`..`9dcdec0` (`phase/04p-patch-update`) | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
@@ -692,12 +692,12 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 04 | 459987f | `npm run test:integration` | PASS | 6 files, 19 tests passed (includes `export.integration` PNG magic bytes + `1080×1080` IHDR dimensions + non-ASCII + rate limit `429`) |
 | 04 | 459987f | `npm run build` | PASS | Built all routes including `/[platform]/[username]/[year]/summary`, `/api/v1/export/...`, `/about`, `/privacy`, `/terms` |
 | 04 | 459987f | `npm run test:e2e` | PASS | 15/15 Playwright tests passed (Story↔Summary consistency, real PNG download verification, responsive & light/dark WCAG 2.2 AA axe scans) |
-| 04p | 23a2717 | `npm run lint` | PASS | 0 errors, 0 warnings across Breadcrumb/ContentPageShell, enhanced footer, hero-only `/` landing, living story/error modals, and `ImageResponse` |
-| 04p | 23a2717 | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
-| 04p | 23a2717 | `npm run test:unit` | PASS | 10 files, 29 tests passed |
-| 04p | 23a2717 | `npm run test:integration` | PASS | 6 files, 19 tests passed (includes upgraded 1080×1080 `ImageResponse` PNG verification with baked pixel-art background, `logo_icon.png`, and bundled TTFs) |
-| 04p | 23a2717 | `npm run build` | PASS | Next.js 16.4.6 Turbopack built all static & dynamic routes cleanly |
-| 04p | 23a2717 | `npm run test:e2e` | PASS | 15/15 Playwright tests passed (hero-only `/`, no navbar, top Breadcrumb + enhanced footer on `/leetcode` & `/about`/`/privacy`/`/terms`, living story scenes, summary modal, live 1080×1080 PNG bytes, responsive & light/dark WCAG 2.2 AA axe scans) |
+| 04p | 9dcdec0 | `npm run lint` | PASS | 0 errors, 0 warnings across Breadcrumb/ContentPageShell, enhanced footer, hero-only `/` landing, living story/error modals, and `ImageResponse` |
+| 04p | 9dcdec0 | `npm run typecheck` | PASS | `tsc --noEmit` exited 0 |
+| 04p | 9dcdec0 | `npm run test:unit` | PASS | 10 files, 29 tests passed |
+| 04p | 9dcdec0 | `npm run test:integration` | PASS | 6 files, 19 tests passed (includes upgraded 1080×1080 `ImageResponse` PNG verification with baked pixel-art background, `logo_icon.png`, and bundled TTFs) |
+| 04p | 9dcdec0 | `npm run build` | PASS | Next.js 16.4.6 Turbopack built all static & dynamic routes cleanly |
+| 04p | 9dcdec0 | `npm run test:e2e` | PASS | 15/15 Playwright tests passed (hero-only `/`, no navbar, top Breadcrumb + enhanced footer on `/leetcode` & `/about`/`/privacy`/`/terms`, living story scenes, summary modal, live 1080×1080 PNG bytes, responsive & light/dark WCAG 2.2 AA axe scans) |
 
 Use actual run links, sanitized output summaries, screenshots or local evidence paths. Record date/environment for performance and smoke checks. For N/A, state why and record reviewer acknowledgment. Never include credential values.
 
