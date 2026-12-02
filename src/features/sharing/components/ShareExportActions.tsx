@@ -218,7 +218,7 @@ export function ShareExportActions({
             weight="semibold"
             className="text-primary-foreground"
           >
-            {isDownloading ? "Exporting PNG..." : "Download PNG"}
+            {isDownloading ? "Preparing PNG..." : "Download Your Yearbits"}
           </Text>
         </Button>
 
