@@ -625,26 +625,26 @@ No future platform is assumed to support public username lookup or full-year dat
 - [ ] **ENH-B-06** Add Developer Personality card & IANA time zone selector UI (`UTC` / browser local / explicit list).
 - [ ] **ENH-B-07** Verify Yearbits design skill compliance, responsive 320px–1440px layouts, WCAG 2.2 AA accessibility, and raise PR.
 
-#### Enhancement Phase C — Cinematic Story Engine
+#### Enhancement Phase C — Cinematic Story Engine (`docs/yearbits_scenes.md`)
 **Branch:** `enhancement/03-cinematic-story` · **State:** `NOT_STARTED`
-- [ ] **ENH-C-01** Implement serializable `StoryManifest` (scene timeline in frames, seed, time zone, coverage, theme, audio cues; zero OAuth tokens/private raw payloads).
-- [ ] **ENH-C-02** Implement dynamic scene selector & deterministic timeline covering Scenes 01–15 (~55–65s total, omitting unsupported scenes).
-- [ ] **ENH-C-03** Build reusable scenes 01–15 (`Journey Begins`, `Year in Code`, `Showing Up`, `Year That Grew`, `Shipping`, `Making Better`, `Better Together`, `Favourite Project`, `Projects Built`, `Favourite Day`, `Code Comes Alive`, `Coding Rhythm`, `Personality`, `Bit by Bit`, `Outro`).
-- [ ] **ENH-C-04** Implement environmental themes (`morning`, `afternoon`, `sunset`, `nighttime`), pixel particle counter assembly, camera pan/zoom/parallax, and deterministic frame-based transitions.
-- [ ] **ENH-C-05** Upgrade responsive `StoryPlayer` & verify analytics synchronization, reduced motion, and accessibility; raise PR.
+- [ ] **ENH-C-01** Implement serializable `StoryManifest` & persistent world-state timeline (65–75s target across Scenes 01–12 in frames, seed, time zone, coverage, environmental sky phase, audio cues; zero OAuth tokens/private raw payloads).
+- [ ] **ENH-C-02** Implement dynamic scene selector & deterministic persistent-world progression (`empty world -> blooming garden -> stepping-stone streak path -> 4 seasons -> island bridge -> repaired village -> multi-island repos -> 7 weekday islands -> sky clock -> backpack badge -> full-world pullback -> departure outro`), omitting unsupported scenes cleanly without fabricated data.
+- [ ] **ENH-C-03** Build reusable connected Scenes 01–12 matching `docs/yearbits_scenes.md`: `01 It all started with a bit`, `02 You planted something extraordinary`, `03 The path you walked`, `04 A garden of four seasons`, `05 Building bridges`, `06 Leaving things better`, `07 The worlds you created`, `08 Your rhythm`, `09 When the world sleeps`, `10 The developer you became`, `11 Look how far you've come`, and `12 Until next year`.
+- [ ] **ENH-C-04** Implement interactive/data-driven sky & time-of-day transitions (`Morning`/`Day`/`Sunset`/`Night` pixel sky clock), seasonal transformations (spring/summer/autumn/winter), pixel flower/bridge/island assembly, and camera pan/zoom/pullback.
+- [ ] **ENH-C-05** Upgrade responsive `StoryPlayer` & verify persistent world-state synchronization, verified analytics accuracy, reduced motion, and WCAG 2.2 AA accessibility; raise PR.
 
-#### Enhancement Phase D — Music and Living Artwork
+#### Enhancement Phase D — Music, Soundscapes and Living Pixel-Art Sprites (`docs/yearbits_scenes.md`)
 **Branch:** `enhancement/04-audio-living-art` · **State:** `NOT_STARTED`
-- [ ] **ENH-D-01** Create/source approved cozy soundtrack (`main` & `night` themes), UI/story SFX cues, and nature ambience under `public/audio/` with complete `public/audio/LICENSES.md`.
-- [ ] **ENH-D-02** Implement shared audio timeline (`features/audio/`) synchronized to `StoryManifest` frame cues without restarting music across scenes.
+- [ ] **ENH-D-01** Create/source cozy piano/chiptune/acoustic soundtrack & climax progression plus scene-specific nature ambience (`morning birds`, `wind`, `seasonal ambience`, `flowing water`, `nighttime insects`) and tactile SFX (`footsteps`, `typing/pixel pops`, `lantern/streak chime`, `wood bridge/merge confirmation`, `village repair/click`, `achievement badge`, `waterfall reveal`) under `public/audio/` with `public/audio/LICENSES.md`.
+- [ ] **ENH-D-02** Implement shared audio timeline (`features/audio/`) synchronized to `StoryManifest` frame cues without restarting music across scenes, crossfading cleanly from daytime birds to peaceful nighttime piano/ambience and outro water/wind fade.
 - [ ] **ENH-D-03** Implement user audio controls (mute/unmute, volume, music/SFX/ambience toggles, seek sync, no autoplay before interaction).
-- [ ] **ENH-D-04** Refactor existing animated SVGs into deterministic, seekable living environment layers (`features/environment/animation/` for petals, steam, grass, water, birds, tapping cat, developer, lanterns, sun/moon) compatible with both React story playback and HyperFrames HTML/SVG video capture.
+- [ ] **ENH-D-04** Build deterministic, seekable living environment layers and new `yearbits_scenes.md` pixel-art sprites (`features/environment/`: walking developer w/ backpack, orange cat walk/tap/sleep/stretch, growing meadow flowers, bridge planks, repaired village lanterns/fences, 4-season flora/snow, proportional repository/weekday islands, pixel sky clock, backpack badge pixels, petal-to-logo reveal, plus rising steam/petals/grass/water) compatible with both React playback and HyperFrames HTML/SVG capture.
 - [ ] **ENH-D-05** Verify audio seeking, licenses, and frame-deterministic SVG/sprite rendering; raise PR.
 
-#### Enhancement Phase E — Video Composition and Export
+#### Enhancement Phase E — HyperFrames Video Composition and Export (`docs/yearbits_scenes.md`)
 **Branch:** `enhancement/05-video-export` · **State:** `NOT_STARTED`
 - [ ] **ENH-E-01** Record HyperFrames (Apache 2.0) architecture decision, headless Chrome/FFmpeg runtime requirements, and local CLI/Node worker vs. dedicated worker deployment choice.
-- [ ] **ENH-E-02** Build HyperFrames HTML/CSS/SVG/JS video composition engine (`portrait` 1080×1920 first, then `landscape` 1920×1080 and `square` 1080×1080) driven by `StoryManifest`, reusing existing pixel-art SVG assets, living animations, and synchronized audio mixing at 30 FPS.
+- [ ] **ENH-E-02** Build HyperFrames HTML/CSS/SVG/JS video composition engine (`portrait` 1080×1920 first, then `landscape` 1920×1080 and `square` 1080×1080) driven by `StoryManifest` & persistent world state across all 12 scenes (~65–75s at 30 FPS), reusing pixel-art sprites/SVGs and synchronized audio mixing.
 - [ ] **ENH-E-03** Replace current placeholder Canvas+WebM export with dedicated Download Video dialog (aspect ratio, resolution, duration, audio toggles, time zone, explicit private stats consent).
 - [ ] **ENH-E-04** Implement server/worker video render queue (`POST /api/v1/export/video`, job status polling, cancellation, retry, temp cleanup, sanitized filenames, `no-store`/expiring download).
 - [ ] **ENH-E-05** Verify rendered `.mp4` (H.264 + AAC) via FFprobe inspection, visual determinism tests, and privacy checks; raise PR.
@@ -736,6 +736,7 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 2026-12-02T23:00+05:30 | Enhancement Audit & Planning | Audited codebase, GitHub API limits, `public/assets/`, missing audio/video engine, and SRS conflicts; added Enhancement Phases A–F roadmap (`NOT_STARTED`) awaiting owner authorization | `6587286` (uncommitted tracker plan) | Coding agent |
 | 2026-12-02T23:08+05:30 | Enhancement Plan Update (`D-012`) | Replaced Remotion with HeyGen HyperFrames (Apache 2.0) in `§9.3` & `§9.4` Enhancement Phase D/E to preserve native HTML/SVG/CSS pixel-art asset compatibility and eliminate Remotion licensing constraints | `6587286` (uncommitted tracker plan) | Coding agent |
 | 2026-12-02T23:34+05:30 | Enhancement Phase A (`ENH-A-01`..`ENH-A-09`) | Implemented extended `RecapInsights` contracts, cohort PR/issue search queries, repo leaderboard connections, bounded public commit timestamp scanning, DST-safe IANA time zone utilities, deterministic personality classifier, Section 20 unit/integration fixtures, and methodology docs on `enhancement/01-github-analytics` | `enhancement/01-github-analytics` | Coding agent |
+| 2026-12-02T23:51+05:30 | Enhancement Plan Update (`D-013`) | Aligned §9.4 Enhancement Phases C, D, and E with `docs/yearbits_scenes.md` 12-scene (~65–75s) persistent pixel-art world progression, audio cues, sprite assets, and shared HyperFrames world-state composition | `enhancement/01-github-analytics` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
@@ -803,6 +804,7 @@ Severity: critical/high = release blocker; medium/low assessed by owner. An unav
 | D-010 | 2026-12-02 | Removed global navbar (`AppHeader`), kept `/` strictly hero-only, added top `Breadcrumb` + enhanced `AppFooter` via `ContentPageShell` on `/[platform]`, `/about`, `/privacy`, and `/terms`, extended living `HeroSceneMedia` + `ModalBackgroundMedia` across `StoryPlayer` & `StoryErrorState`, and baked static pixel-art PNG + bundled TTF fonts for `ImageResponse` | PATCH-02..05 | Owner directed & verified | `src/app/layout.tsx`, `src/components/layout/content-page-shell.tsx`, `StoryPlayer.tsx`, `render-image-card.tsx` |
 | D-011 | 2026-12-02 | Added mobile hero artwork (`yearbits-mobile-living-world.svg`) matching `hero_design_mobile.png`, sleek scrollbar styling, compressed 1200×630 `yearbits-og.jpg`, YTD alert filtering + human source formatting, Merajul Haque social links across hero/footer/`@haquedot` results, `APP_URL`-backed social share modal (`X`/`LinkedIn`/`WhatsApp`/`Instagram`/etc.), and client-side Canvas+`MediaRecorder` animated story video export | PATCH-02, PATCH-04, PATCH-05 | Owner directed | `src/features/landing/`, `src/features/sharing/`, `src/features/story-player/` |
 | D-012 | 2026-12-02 | Adopted HyperFrames (`heygen-com/hyperframes`, Apache 2.0) over Remotion for Enhancement Phase E video composition & MP4 export, allowing direct reuse of Yearbits' HTML/CSS/SVG pixel-art assets and built-in audio mixing without proprietary licensing restrictions | ENH-D-04, ENH-E-01, ENH-E-02 | Owner directed | `docs/srs_implementation_progress.md` §9.3, §9.4 |
+| D-013 | 2026-12-02 | Adopted `docs/yearbits_scenes.md` **A World You Built** 12-scene (~65–75s) persistent world-state narrative for Enhancement Phases C, D, and E (replacing isolated card slides with connected garden/path/seasons/bridge/village/islands/clock/badge progression shared with HyperFrames MP4 export) | ENH-C-01..05, ENH-D-01/04, ENH-E-02 | Owner directed | `docs/yearbits_scenes.md`, `docs/srs_implementation_progress.md` §9.4 |
 
 Record all P1 deferrals here, with reason and owner approval. If P0 needs removal or change, update the SRS in the reviewed phase PR and record revised acceptance criteria; do not silently skip it.
 
