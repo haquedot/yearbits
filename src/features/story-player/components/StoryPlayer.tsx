@@ -310,6 +310,7 @@ export function StoryPlayer({
                       align="center"
                       role="group"
                       aria-label="Story scenes progress"
+                      className={manifest ? "grid grid-cols-6 sm:flex" : undefined}
                     >
                       {scenes.map((scene, index) => {
                         const isCompleted = index < controller.activeIndex
@@ -331,7 +332,9 @@ export function StoryPlayer({
                             onClick={() => controller.goTo(index)}
                             aria-label={`Scene ${index + 1} of ${scenes.length}: ${scene.title}`}
                             aria-current={isCurrent ? "step" : undefined}
-                            className="h-6 flex-1 px-0 hover:bg-transparent"
+                            className={manifest
+                              ? "h-7 min-w-6 flex-1 px-0 hover:bg-transparent"
+                              : "h-6 flex-1 px-0 hover:bg-transparent"}
                           >
                             <Progress
                               value={segmentPercent}
