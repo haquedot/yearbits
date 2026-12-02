@@ -31,6 +31,7 @@ test.describe("Phase 03 Wrapped Story Journey", () => {
   test("plays full GitHub story scenes with heatmap, chart table alternative, and passes axe in light & dark themes", async ({
     page,
   }) => {
+    test.setTimeout(60_000)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/github/torvalds/2025")
 

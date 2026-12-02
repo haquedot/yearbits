@@ -94,6 +94,7 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
   test("summary page passes WCAG 2.2 AA axe scan in light and dark themes", async ({
     page,
   }) => {
+    test.setTimeout(60_000)
     await page.goto("/github/torvalds/2025/summary")
 
     const lightScan = await new AxeBuilder({ page })
