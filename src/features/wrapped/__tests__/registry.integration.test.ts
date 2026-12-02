@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { createFakeLeetCodeProvider } from "@/features/wrapped/__tests__/fixtures/fake-provider"
 import { createProviderRegistry } from "@/features/wrapped/registry/providers.server"
@@ -40,12 +40,12 @@ describe("Provider registry and orchestration isolation", () => {
 
   it("blocks disabled platforms before any provider lookup", async () => {
     const registry = createProviderRegistry()
-    registry.register(createFakeLeetCodeProvider())
+    const getProvider = vi.spyOn(registry, "get")
 
     await expect(
       generateRecap(
         {
-          platform: "leetcode",
+          platform: "instagram",
           username: "algobuilder",
           year: 2025,
         },
@@ -57,6 +57,7 @@ describe("Provider registry and orchestration isolation", () => {
     ).rejects.toMatchObject({
       code: "PLATFORM_DISABLED",
     } satisfies Partial<AppError>)
+    expect(getProvider).not.toHaveBeenCalled()
   })
 
   it("rejects future or unsupported years server-side", async () => {

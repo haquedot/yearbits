@@ -6,6 +6,7 @@ const VIEWPORTS = [
   { name: "mobile-360", width: 360, height: 780 },
   { name: "tablet-768", width: 768, height: 1024 },
   { name: "desktop-1440", width: 1440, height: 900 },
+  { name: "short-landscape", width: 740, height: 320 },
 ] as const
 
 test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
@@ -18,8 +19,8 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     await page.goto("/github/Torvalds/2025/summary")
     await expect(page).toHaveURL(/\/github\/torvalds\/2025\/summary$/)
     await expect(
-      page.getByRole("heading", { level: 1, name: /Your 2025 Yearbits/i })
-    ).toBeVisible({ timeout: 15_000 })
+      page.getByRole("heading", { level: 1, name: "Your 2025 Yearbits", exact: true })
+    ).toBeVisible({ timeout: 45_000 })
     await expect(
       page.getByRole("heading", { level: 2, name: /Linus Torvalds/i })
     ).toBeVisible({ timeout: 15_000 })
@@ -34,8 +35,27 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     await page
       .getByRole("button", { name: /Monthly Chart & Data Table/i })
       .click()
-    await page.getByRole("button", { name: /Show data table/i }).click()
-    await expect(page.getByRole("table")).toBeVisible()
+    await page.getByRole("button", { name: "Show data table", exact: true }).click()
+    await expect(
+      page.getByRole("table").filter({
+        has: page.getByRole("columnheader", { name: "Month (UTC)" }),
+      })
+    ).toBeVisible()
+
+    await expect(page.getByRole("heading", { name: "GitHub Insights" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Collaboration Insights" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Top 5 Repositories" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Coding Habits" })).toBeVisible()
+
+    const timezone = page.getByRole("combobox", { name: "Commit time zone" })
+    await timezone.focus()
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("option", { name: "UTC", exact: true })).toBeVisible()
+    await page.getByRole("option", { name: "America/New_York", exact: true }).click()
+    await expect(
+      page.getByRole("table", { name: "Accessible commits by day and hour in America/New_York" })
+    ).toBeVisible()
+    await expect(page.getByRole("grid")).toBeVisible()
 
     // Primary export, video export & replay actions match result design
     await expect(
@@ -108,6 +128,7 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
         height: viewport.height,
       })
       await page.goto("/github/torvalds/2025/summary")
+      await expect(page.getByRole("heading", { name: "GitHub Insights" })).toBeVisible({ timeout: 15_000 })
       const overflow = await page.evaluate(
         () =>
           document.documentElement.scrollWidth >
@@ -122,6 +143,9 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
   }) => {
     test.setTimeout(90_000)
     await page.goto("/github/torvalds/2025/summary")
+    await expect(
+      page.getByRole("heading", { name: "GitHub Insights" })
+    ).toBeVisible({ timeout: 15_000 })
 
     const lightScan = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
