@@ -22,6 +22,7 @@ import { Text } from "@/components/ui/text"
 import { PrivateGitHubConnect } from "@/features/github/components/PrivateGitHubConnect"
 import { ProfileLookupForm } from "@/features/landing"
 import { LeetCodeImportExperience } from "@/features/leetcode"
+import { LinkedInImportExperience } from "@/features/linkedin"
 import { getPlatformMetadata } from "@/features/wrapped"
 
 type PlatformPageProps = {
@@ -116,6 +117,14 @@ export default async function PlatformLandingPage({ params }: PlatformPageProps)
     return (
       <ContentPageShell size="lg" breadcrumbs={[{ label: meta.name }]}>
         <LeetCodeImportExperience />
+      </ContentPageShell>
+    )
+  }
+
+  if (meta.id === "linkedin") {
+    return (
+      <ContentPageShell size="lg" breadcrumbs={[{ label: meta.name }]}>
+        <LinkedInImportExperience />
       </ContentPageShell>
     )
   }

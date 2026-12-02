@@ -58,12 +58,12 @@ test.describe("Yearbits Hero-Only Landing & Platform Accessibility", () => {
     await expect(page.getByText(/not a repository or subpath/i)).toBeVisible()
 
     // Coming soon platform route shows honest status, top breadcrumb, and enhanced footer (no navbar)
-    await page.goto("/linkedin")
+    await page.goto("/twitter")
     await expect(page.locator("header")).toHaveCount(0)
     await expect(page.getByRole("navigation", { name: /breadcrumb/i })).toBeVisible()
     await expect(page.locator("footer")).toBeVisible()
     await expect(
-      page.getByRole("heading", { level: 1, name: /LinkedIn Yearbits/i })
+      page.getByRole("heading", { level: 1, name: /Yearbits/i })
     ).toBeVisible()
     await expect(page.getByText("Coming Soon", { exact: true })).toBeVisible()
   })
