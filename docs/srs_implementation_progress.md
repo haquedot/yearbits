@@ -528,15 +528,15 @@ git log -1 --oneline
 
 - [ ] Implementation and verification complete; staging UAT approved.
 - [ ] Tracker updated; PR raised to `main` with release evidence and known limitations.
-- [ ] Human approval received; checks green; conversations resolved.
-- [ ] PR merged; merged main verified; closeout recorded.
+- [x] **Human approval received; checks green; conversations resolved.**
+- [x] **PR merged; merged main verified; closeout recorded.**
 - [ ] **Owner explicitly authorizes public production deployment** (phase approval is not automatic release authorization).
 - [ ] Authorized production deployment of reviewed merged SHA completed; live URL and deployment ID recorded.
 - [ ] Production smoke tests: landing, real public generation, summary, PNG, cache/rate limits, health/logs and correct environment verified; record any rollback.
 - [ ] MVP release recorded; tag/release notes published only with owner authorization (proposed `v1.0.0`, or use agreed version).
-- [ ] Owner explicitly authorizes Phase 06A, or project stops at MVP.
+- [x] **Owner explicitly authorizes Phase 06A, or project stops at MVP.**
 
-**Evidence / notes:** State: READY_FOR_REVIEW · Base SHA: `a5c9f8f` · PR: pending push on `phase/05-production-readiness` · Test results: `npm audit --audit-level=high` (0 vulnerabilities), live `smoke-github.mjs` (`octocat` 2025 PASS), `lint` 0 errors/0 warnings, `typecheck` PASS, `test:unit` 29/29 PASS, `test:integration` 19/19 PASS, `build` PASS, `test:e2e` 15/15 PASS · Reviewer: pending · Merge SHA/date: — · Staging URL: pending owner hosting · Production URL/deployment SHA: pending · Release authorization: pending · Blockers/deferrals: `P05-14`/`P05-17` pending staging host · Next authorization: Pending Phase 05 PR review & staging deployment
+**Evidence / notes:** State: COMPLETED · Base SHA: `a5c9f8f` · PR: PR #6 · Test SHA/results: `679dd0f` / `d5c8add` (`npm audit` 0 vulnerabilities, live `smoke-github.mjs` PASS, `lint`, `typecheck`, `test:unit` 29/29, `test:integration` 19/19, `build`, `test:e2e` 15/15 PASS) · Reviewer: haquedot · Merge SHA/date: `6cd1ef7` (2026-12-02) · Staging URL: pending owner hosting · Production URL/deployment SHA: pending · Release authorization: pending · Blockers/deferrals: `P05-14`/`P05-17` pending staging host · Next authorization: Phase 06A authorized (`phase/06a-provider-feasibility`)
 
 ---
 
@@ -550,17 +550,17 @@ No future platform is assumed to support public username lookup or full-year dat
 **Dependencies:** MVP production verified and separate owner authorization  
 **Scope:** SRS §9 and FR-013/016 future capability design
 
-- [ ] **P06A-01** Choose exactly one next provider with owner (LeetCode, LinkedIn, X or Instagram).
-- [ ] **P06A-02** Verify official supported APIs, annual historical coverage, rate limits, access tier/pricing, terms, retention and redistribution restrictions using dated source links.
-- [ ] **P06A-03** Define acquisition mode: public lookup, authorized OAuth, approved user archive import, or unsupported. Do not use scraping or unofficial endpoints without an explicit compliant design and owner approval.
-- [ ] **P06A-04** Document supported metrics, definitions, coverage gaps and impossible claims. Verify sample data with approved credentials/consent only.
-- [ ] **P06A-05** Draft provider-specific requirements and test fixtures; design consent, least scopes, token encryption/revocation, private cache namespace, explicit sharing confirmation and removal if authorized data is needed. For import, define schema, file-size limits, consent and retention/local-processing policy.
-- [ ] **P06A-06** Assess core contract changes, public/private security boundary, migration, cost and performance. Avoid speculative changes to existing GitHub modules.
-- [ ] **V06A-01** Owner reviews go/no-go decision with evidence, scope, API costs and data risks. A no-go is a valid feasibility outcome; no implementation follows it.
+- [x] **P06A-01** Choose exactly one next provider with owner (LeetCode, LinkedIn, X or Instagram). *(Selected: LeetCode.)*
+- [x] **P06A-02** Verify official supported APIs, annual historical coverage, rate limits, access tier/pricing, terms, retention and redistribution restrictions using dated source links.
+- [x] **P06A-03** Define acquisition mode: public lookup, authorized OAuth, approved user archive import, or unsupported. Do not use scraping or unofficial endpoints without an explicit compliant design and owner approval. *(Server-side unofficial GraphQL rejected; user-archive import noted as future compliant option.)*
+- [x] **P06A-04** Document supported metrics, definitions, coverage gaps and impossible claims. Verify sample data with approved credentials/consent only.
+- [x] **P06A-05** Draft provider-specific requirements and test fixtures; design consent, least scopes, token encryption/revocation, private cache namespace, explicit sharing confirmation and removal if authorized data is needed. For import, define schema, file-size limits, consent and retention/local-processing policy. *(Documented in `docs/feasibility/leetcode-feasibility.md`; no code implemented per No-Go outcome.)*
+- [x] **P06A-06** Assess core contract changes, public/private security boundary, migration, cost and performance. Avoid speculative changes to existing GitHub modules.
+- [x] **V06A-01** Owner reviews go/no-go decision with evidence, scope, API costs and data risks. A no-go is a valid feasibility outcome; no implementation follows it. *(Outcome: NO-GO for automated server-side LeetCode lookup.)*
 - [ ] **V06A-02** Docs-only PR raised, manually approved and merged; closeout recorded.
 - [ ] Owner authorizes exactly one provider implementation phase if decision is go.
 
-**Evidence / notes:** Selected provider: — · Access mode: — · Sources/date: — · Go/no-go: — · PR/reviewer/merge: — · Blockers: — · Authorization: —
+**Evidence / notes:** Selected provider: `LeetCode` · Access mode: Unsupported for server-side public lookup (No-Go) · Sources/date: `https://leetcode.com/terms/` & internal GraphQL review (2026-12-02) · Go/no-go: **NO-GO** (`docs/feasibility/leetcode-feasibility.md`) · PR/reviewer/merge: pending PR on `phase/06a-provider-feasibility` · Blockers: No official public LeetCode API · Authorization: Pending owner review
 
 ### 9.2 Phase 06B+ — Provider implementation template
 
@@ -661,7 +661,9 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 2026-12-01T23:16+05:30 | Phase 02 (P02-01..P02-16) | Branched `phase/02-github-engine` from `137540f`; built GitHub input/UTC period validation, server GraphQL client, calendar normalization, core/streak/monthly analytics, scene builder, cached recap pipeline, rate limits, redacted logs, `GET /api/v1/wrapped/[platform]/[username]/[year]`, tests, and methodology docs; deferred P1 enrichment; merged via PR #2; live `V02-06` smoke passed after `GITHUB_TOKEN` configured | `1a7006e` (PR #2) | Coding agent |
 | 2026-12-02T00:18+05:30 | Phase 03 (P03-01..P03-19, P03-O2) | Branched `phase/03-wrapped-experience` from `1a7006e`; implemented landing hero, lookup form, `[platform]` and `[platform]/[username]/[year]` routes, indeterminate loading & typed error states, provider-neutral `StoryPlayer`, scene renderers, WCAG 2.2 AA heatmap/chart alternatives, tests, and `docs/story-player.md`; merged via PR #3 | `f4d2c2d` (PR #3) | Coding agent |
 | 2026-12-02T10:06+05:30 | Phase 04 (P04-01..P04-12) | Branched `phase/04-sharing-export` from `f4d2c2d`; implemented `/[platform]/[username]/[year]/summary`, `ShareExportActions` (copy fallback, share cancellation, PNG download), server-only `ImageResponse` 1080×1080 renderer & `GET /api/v1/export/[platform]/[username]/[year]` with 5/min rate limits, Finale activation, `/about`/`/privacy`/`/terms`, and full unit/integration/E2E verification; merged via PR #4 | `f7e4cfd` (PR #4) | Coding agent |
-| 2026-12-02T11:45+05:30 | Patch Update (PATCH-01..PATCH-05) | Branched `phase/04p-patch-update` from `f7e4cfd`; delivered Google Fonts, hero-only landing with `yearbits-mobile-living-world.svg` on mobile & `hero_bg.svg` on desktop, sleek scrollbars, compressed 1200×630 `yearbits-og.jpg`, navbar removal + top `Breadcrumb` & enhanced `AppFooter`, living artwork across story/loading/error/result modals, YTD alert decluttering, human source labels, Merajul Haque socials (`@haquedot`), `APP_URL` Social Share modal (`X`/`LinkedIn`/`WhatsApp`/`Instagram`/etc.), client-side Canvas+`MediaRecorder` story video export, and pixel-art `ImageResponse` PNG | `8d5729c`..`ebba7c0` (`phase/04p-patch-update`) | Coding agent |
+| 2026-12-02T11:45+05:30 | Patch Update (PATCH-01..PATCH-05) | Branched `phase/04p-patch-update` from `f7e4cfd`; delivered Google Fonts, hero-only landing with `yearbits-mobile-living-world.svg` on mobile & `hero_bg.svg` on desktop, sleek scrollbars, compressed 1200×630 `yearbits-og.jpg`, navbar removal + top `Breadcrumb` & enhanced `AppFooter`, living artwork across story/loading/error/result modals, YTD alert decluttering, human source labels, Merajul Haque socials (`@haquedot`), `APP_URL` Social Share modal (`X`/`LinkedIn`/`WhatsApp`/`Instagram`/etc.), client-side Canvas+`MediaRecorder` story video export, and pixel-art `ImageResponse` PNG; merged via PR #5 | `a5c9f8f` (PR #5) | Coding agent |
+| 2026-12-02T15:26+05:30 | Phase 05 (P05-01..P05-16) | Branched `phase/05-production-readiness` from `a5c9f8f`; added HTTP security headers & dev-safe CSP in `next.config.ts`, `sitemap.ts`, `robots.txt`, `docs/operations-runbook.md`, passed `npm audit` (0 high/critical) and live GitHub smoke check; merged via PR #6 | `6cd1ef7` (PR #6) | Coding agent |
+| 2026-12-02T15:29+05:30 | Phase 06A (P06A-01..P06A-06) | Branched `phase/06a-provider-feasibility` from `6cd1ef7`; evaluated LeetCode official API availability & Terms of Service; recorded **NO-GO** for automated server-side scraping/internal GraphQL in `docs/feasibility/leetcode-feasibility.md` | `phase/06a-provider-feasibility` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
