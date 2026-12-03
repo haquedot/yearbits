@@ -1,5 +1,14 @@
 import type { EnvironmentFrame } from "@/features/environment/story-environment"
+import { StoryImage, art } from "./cinematic-art"
 
+type MotionOptions = { animationTimeSeconds?: number; reducedMotion?: boolean }
+const wave = (t: number, period: number) =>
+  Math.sin((t / period) * Math.PI * 2)
+
+/**
+ * World-space coordinates remain aligned with the 320 × 180 stage.
+ * All transforms are pure functions of sampled story time (`animationTimeSeconds`).
+ */
 export function DeveloperSprite({
   x,
   y,
@@ -10,48 +19,125 @@ export function DeveloperSprite({
   badge,
   typing,
   night,
-}: EnvironmentFrame["actor"]) {
-  const lift = walking ? step % 2 : 0
+  animationTimeSeconds,
+  reducedMotion = false,
+}: EnvironmentFrame["actor"] & MotionOptions) {
+  const t = animationTimeSeconds ?? step / 8
+  const stride = reducedMotion || !walking ? 0 : wave(t, 0.72)
+  const strideCos = reducedMotion || !walking ? 0 : Math.cos((t / 0.72) * Math.PI * 2)
+  const rightLift = walking ? Math.max(0, strideCos) * -2.6 : 0
+  const leftLift = walking ? Math.max(0, -strideCos) * -2.6 : 0
+  const torsoSway = reducedMotion ? 0 : walking ? stride * 2.2 : wave(t, 3.6) * 0.45
+  const bob = reducedMotion
+    ? 0
+    : walking
+      ? -Math.abs(stride) * 0.75
+      : wave(t, 3.6) * 0.14
+  const keyTap = !reducedMotion && typing ? Math.abs(wave(t, 0.24)) : 0
+  const blink = !reducedMotion && seated && (t % 4.5) > 4.34 ? 0.92 : 1
+
   return (
     <g
-      transform={`translate(${Math.round(x)} ${Math.round(y)}) scale(${facing} 1)`}
+      transform={`translate(${x} ${y}) scale(${facing} 1)`}
+      data-actor-pose={seated ? "seated" : walking ? "walk" : "idle"}
     >
-      <path d="M-10 1h22v2h-22Z" fill="var(--story-ink)" opacity=".26" />
-      <g transform={`translate(0 ${-lift + (seated ? 4 : 0)})`}>
-        <path d="M-7-21h10v3h2v8H2v2h-8v-3h-2v-7h1Z" fill="var(--story-wood)" />
-        <path d="M-7-22h9v2h3v4h-4v-2h-5v5h-4v-7h1Z" fill="var(--story-ink)" />
-        <path d="M2-15h1v2H2Z" fill="var(--story-ink)" />
-        <path d="M-6-11h8v3h2v7h-11v-7h1Z" fill="var(--brand-red)" />
-        <path d="M-5-5h6v4h-6Z" fill="var(--brand-deep-red)" />
-        <path d="M-11-9h2v-2h4v10h-6Z" fill="var(--story-earth)" />
-        <path d="M-10-8h3v2h-3Z" fill="var(--story-wood)" />
-        {badge && <path d="M-10-5h3v3h-3Z" fill="var(--story-lantern)" />}
-        <path
-          d={seated ? "M-5-2H4v2h3v2H-5Z" : "M-5-2h4v4h-4zM0-2h4v4H0Z"}
-          fill="var(--story-ink)"
-        />
-        {walking && (
-          <path
-            d={
-              step < 2 ? "M-6 1h5v3h-5zM2 0h5v2H2Z" : "M-8 0h5v2h-5zM1 1h6v3H1Z"
-            }
-            fill="var(--story-ink)"
-          />
-        )}
-      </g>
-      {seated && (
-        <>
-          <path d="M5-6h7v4H6v2H2v-2h3Z" fill="var(--story-snow)" />
-          <path
-            d="M6-5h5v2H6Z"
-            fill={night ? "var(--story-lantern)" : "var(--story-water)"}
-          />
-          <path
-            d={typing && step % 2 ? "M1-3h5v1H1Z" : "M1-2h5v1H1Z"}
-            fill="var(--story-wood)"
-          />
-          <path d="M13-3h3v3h-3zM16-2h1v1h-1Z" fill="var(--story-snow)" />
-        </>
+      <ellipse
+        cx={0}
+        cy={1}
+        rx={seated ? 15 : 7.7 - Math.abs(stride) * 0.6}
+        ry={2.1}
+        fill={art.ink}
+        opacity={0.22}
+      />
+      {seated ? (
+        <g transform={`translate(0 ${bob}) scale(1 ${blink === 1 ? 1 : 0.992})`}>
+          {/* Original illustration faces left; flip within actor group to face right. */}
+          <g transform="scale(-1 1)">
+            <StoryImage
+              name="developer-seated"
+              x={-12.7}
+              y={-26.5}
+              width={24.55}
+              height={26.5}
+            />
+          </g>
+          {night && (
+            <path
+              d="M4-15L11-16 14-7 6-6Z"
+              fill={art.goldLight}
+              opacity={0.14 + keyTap * 0.08}
+            />
+          )}
+          {typing && (
+            <g transform={`translate(0 ${keyTap * 0.22})`}>
+              <path
+                d="M4.4-8.6l2.5-.4 1.2.7-1.2.6-2.4.2z"
+                fill={art.skin}
+              />
+              <path
+                d="M4.6-8.8l1.9-.3"
+                stroke={art.skinLight}
+                strokeWidth={0.35}
+              />
+            </g>
+          )}
+          {/* Coffee mug anchored at exact steam emission origin (x + facing * 14). */}
+          <g transform="translate(14 -1)">
+            <path
+              d="M-2.1-3.8h4.2v.7h1.4v2.5H2v.7h-4.1z"
+              fill={art.woodDark}
+            />
+            <path d="M-1.8-3.5h3.5v3.4h-3.5z" fill={art.cream} />
+            <path d="M-1.4-3.3h2.7v.65h-2.7z" fill={art.wood} />
+            <path
+              d="M1.8-2.8h1.05v1.65h-1.05"
+              fill="none"
+              stroke={art.cream}
+              strokeWidth={0.42}
+            />
+            <path
+              d="M-.95-1.95h.7v.45h.45v-.45h.7v.8h-.45v.45h-.9v-.45h-.5z"
+              fill={art.red}
+            />
+          </g>
+        </g>
+      ) : (
+        <g transform={`translate(0 ${bob}) scale(.22)`}>
+          {/* Independently articulated legs with alternating foot lift and forward swing */}
+          <g transform={`translate(${stride * -3.5} ${rightLift}) rotate(${stride * -14} -1 -56)`}>
+            <StoryImage
+              name="developer-leg-right"
+              x={-6}
+              y={-60}
+              width={40}
+              height={60}
+            />
+          </g>
+          <g transform={`translate(${stride * 3.5} ${leftLift}) rotate(${stride * 14} -8 -56)`}>
+            <StoryImage
+              name="developer-leg-left"
+              x={-30}
+              y={-60}
+              width={37}
+              height={61}
+            />
+          </g>
+          <g transform={`rotate(${torsoSway} -2 -70)`}>
+            <StoryImage
+              name="developer-walk-body"
+              x={-32}
+              y={-147}
+              width={63}
+              height={94}
+            />
+            {badge && (
+              <g transform="translate(-16 -78)">
+                <path d="M-4-4h8v8h-8z" fill={art.gold} />
+                <path d="M-2-2h4v4h-4z" fill={art.cream} />
+              </g>
+            )}
+          </g>
+        </g>
       )}
     </g>
   )
@@ -63,43 +149,75 @@ export function CatSprite({
   facing,
   pose,
   step,
-}: EnvironmentFrame["cat"]) {
-  const body = {
-    walk: "M-5-4h9v-2h2v2h2v4H-5Z",
-    tap: "M-5-5h8v-2h2v2h2v4h-2v1H-5Z",
-    sleep: "M-6-2h2v-2h9v2h2v2H-6Z",
-    stretch: "M-7-4h4v1h7v-2h3v4H4v1H-7Z",
-    sit: "M-3-5h4v-3h2v2h2v-1h2v5h-2v2h-8Z",
-  }[pose]
+  animationTimeSeconds,
+  reducedMotion = false,
+}: EnvironmentFrame["cat"] & MotionOptions) {
+  const t = animationTimeSeconds ?? step / 8
+  const resting = pose === "sleep" || pose === "tap" || pose === "sit"
+  const breath = reducedMotion ? 1 : 1 + wave(t, 3.8) * 0.022
+  const tap =
+    !reducedMotion && pose === "tap" ? Math.max(0, wave(t, 0.7)) * 0.75 : 0
+  const sitTail =
+    !reducedMotion && pose === "sit" ? wave(t, 2.2) * 0.45 : 0
+  const walkSin = reducedMotion || pose !== "walk" ? 0 : wave(t, 0.38)
+  const bounce =
+    !reducedMotion && pose === "walk" ? -Math.abs(walkSin) * 0.55 : 0
+  const trotTilt = !reducedMotion && pose === "walk" ? walkSin * 3.2 : 0
+  const stretch =
+    !reducedMotion && pose === "stretch"
+      ? 1 + Math.max(0, wave(t, 2)) * 0.11
+      : 1
+  const stretchDip =
+    !reducedMotion && pose === "stretch"
+      ? Math.max(0, wave(t, 2)) * 0.45
+      : 0
+
   return (
     <g
-      transform={`translate(${Math.round(x)} ${Math.round(y)}) scale(${facing} 1)`}
+      transform={`translate(${x} ${y}) scale(${facing} 1)`}
       data-cat-pose={pose}
     >
-      <path d="M-7 1h15v1H-7Z" fill="var(--story-ink)" opacity=".24" />
-      <path
-        d={
-          pose === "sleep"
-            ? "M-7-2h2v2h-2Z"
-            : step < 2
-              ? "M-8-6h2v3h2v2h-3v-2h-1Z"
-              : "M-9-4h2v1h3v2h-4v-1h-1Z"
-        }
-        fill="var(--story-cat)"
+      <ellipse
+        cx={0}
+        cy={0.6}
+        rx={pose === "walk" ? 6.6 - Math.abs(walkSin) * 0.6 : 7}
+        ry={1.45}
+        fill={art.ink}
+        opacity={0.21}
       />
-      <path d={body} fill="var(--story-cat)" />
-      <path
-        d={pose === "sleep" ? "M3-2h2v1H3Z" : "M5-4h1v1H5Z"}
-        fill="var(--story-ink)"
-      />
-      {pose === "walk" && (
-        <path
-          d={step < 2 ? "M-5 0h2v2h-2zM1 0h2v1H1Z" : "M-3 0h2v1h-2zM3 0h2v2H3Z"}
-          fill="var(--story-wood)"
-        />
-      )}
-      {((pose === "tap" && step < 2) || pose === "stretch") && (
-        <path d="M5-1h4v1H5Z" fill="var(--story-cat)" />
+      {resting ? (
+        <g transform={`scale(1 ${breath})`}>
+          <StoryImage
+            name="cat-sleep"
+            x={-7.5}
+            y={-9.3}
+            width={15}
+            height={9.3}
+          />
+          <g
+            transform={`translate(${tap * 0.35 + sitTail * 0.2} ${-tap}) rotate(${sitTail * 2} -4 -3)`}
+          >
+            <StoryImage
+              name="cat-part-1"
+              x={-7.5}
+              y={-9.3}
+              width={15}
+              height={9.3}
+            />
+          </g>
+        </g>
+      ) : (
+        <g
+          transform={`translate(0 ${bounce + stretchDip}) rotate(${trotTilt} 0 -6) scale(${stretch} ${pose === "stretch" ? 1 / Math.sqrt(stretch) : 1})`}
+        >
+          <StoryImage
+            name="cat-walk"
+            x={-7}
+            y={-14.8}
+            width={14}
+            height={14.8}
+          />
+        </g>
       )}
     </g>
   )

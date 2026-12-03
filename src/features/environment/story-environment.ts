@@ -6,15 +6,15 @@ import type {
 
 const camera = {
   arrival: [121, 100, 1.12],
-  garden: [76, 116, 1.23],
+  garden: [84, 115, 1.2],
   trail: [105, 116, 1.2],
-  seasons: [93, 109, 1.18],
+  seasons: [96, 109, 1.18],
   bridge: [171, 121, 1.22],
-  village: [233, 115, 1.23],
+  village: [228, 115, 1.2],
   projects: [172, 97, 1.08],
-  rhythm: [159, 115, 1.06],
+  rhythm: [159, 112, 1.06],
   clock: [161, 88, 1.06],
-  badge: [230, 116, 1.2],
+  badge: [236, 114, 1.18],
   finale: [160, 90, 1],
   departure: [175, 91, 1.02],
 } as const satisfies Record<CinematicSceneId, readonly [number, number, number]>
@@ -22,16 +22,16 @@ const camera = {
 const cast = {
   arrival: [64, 145],
   garden: [64, 145],
-  trail: [132, 146],
+  trail: [132, 144],
   seasons: [94, 136],
-  bridge: [207, 144],
-  village: [247, 152],
-  projects: [247, 152],
-  rhythm: [197, 166],
-  clock: [229, 151],
-  badge: [229, 151],
-  finale: [229, 151],
-  departure: [319, 146],
+  bridge: [207, 138],
+  village: [247, 146],
+  projects: [247, 146],
+  rhythm: [216, 141],
+  clock: [252, 142],
+  badge: [252, 142],
+  finale: [252, 142],
+  departure: [319, 142],
 } as const satisfies Record<CinematicSceneId, readonly [number, number]>
 
 export const SEASON_FLORA = {
@@ -41,6 +41,50 @@ export const SEASON_FLORA = {
   winter: { flower: "var(--story-snow)", leaf: "var(--story-winter)" },
 } as const satisfies Record<Season, { flower: string; leaf: string }>
 
+const BRIDGE_START_X = 137
+const BRIDGE_END_X = 205
+const BRIDGE_SPAN = BRIDGE_END_X - BRIDGE_START_X
+
+function interpolateActorPosition(
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  t: number
+): [number, number] {
+  if (t <= 0) return [fromX, fromY]
+  if (t >= 1) return [toX, toY]
+
+  const crossesRiver =
+    (fromX < BRIDGE_START_X && toX > BRIDGE_END_X) ||
+    (fromX > BRIDGE_END_X && toX < BRIDGE_START_X)
+
+  if (!crossesRiver) {
+    return [lerp(fromX, toX, t), lerp(fromY, toY, t)]
+  }
+
+  const forward = fromX < toX
+  const entryX = forward ? BRIDGE_START_X : BRIDGE_END_X
+  const exitX = forward ? BRIDGE_END_X : BRIDGE_START_X
+  const d1 = Math.hypot(entryX - fromX, 132 - fromY)
+  const d2 = BRIDGE_SPAN
+  const d3 = Math.hypot(toX - exitX, toY - 132)
+  const total = Math.max(1, d1 + d2 + d3)
+  const s = t * total
+
+  if (s <= d1) {
+    const local = d1 > 0 ? s / d1 : 1
+    return [lerp(fromX, entryX, local), lerp(fromY, 132, local)]
+  }
+  if (s <= d1 + d2) {
+    const local = (s - d1) / d2
+    const x = lerp(entryX, exitX, local)
+    const archRatio = (x - BRIDGE_START_X) / BRIDGE_SPAN
+    return [x, 132 - 5 * Math.sin(Math.PI * archRatio)]
+  }
+  const local = d3 > 0 ? (s - d1 - d2) / d3 : 1
+  return [lerp(exitX, toX, local), lerp(132, toY, local)]
+}
 const repositories = [
   [138, 118],
   [177, 102],
@@ -95,8 +139,13 @@ export function sampleEnvironmentFrame({
       : sceneId === "departure"
         ? clamp((progress - 0.19) / 0.78)
         : clamp(progress * 1.6)
-  const x = lerp(actorFromX, actorToX, walk)
-  const y = lerp(actorFromY, actorToY, walk)
+  const [x, y] = interpolateActorPosition(
+    actorFromX,
+    actorFromY,
+    actorToX,
+    actorToY,
+    walk
+  )
   const walking =
     walk > 0 && walk < 1 && (actorFromX !== actorToX || actorFromY !== actorToY)
   const facing = actorFromX > actorToX && walking ? -1 : 1
@@ -192,8 +241,8 @@ export function sampleEnvironmentFrame({
       ? Array.from({ length: 3 }, (_, i) => {
           const lift = (seconds * 0.65 + i / 3) % 1
           return {
-            x: Math.round(x + 12 + Math.sin(lift * 4) * 1.9),
-            y: Math.round(y - 3 - lift * 13),
+            x: Math.round(x + facing * 14 + Math.sin(lift * 4) * 1.6),
+            y: Math.round(y - 5 - lift * 12),
             opacity: (1 - lift) * 0.68,
           }
         })
