@@ -622,6 +622,12 @@ describe("Advanced GitHub Analytics — Enhancement Spec Section 20 Edge Cases",
     expect(JSON.parse(JSON.stringify(story))).toEqual(JSON.parse(JSON.stringify(buildGitHubStoryManifest(recap2024))))
     expect(JSON.stringify(story)).not.toMatch(/devuser\/hidden|authoredTimestamps|n-0/)
     const finale = story.scenes.find(({ id }) => id === "finale")!
+    const arrival = story.scenes.find(({ id }) => id === "arrival")!
+    const departure = story.scenes.at(-1)!
+    expect(arrival.facts.length).toBeGreaterThan(0)
+    expect(departure.id).toBe("departure")
+    expect(departure.facts.length).toBeGreaterThanOrEqual(finale.facts.length)
+    expect(departure.facts.map(({ label }) => label)).toContain("Developer personality")
     expect(worldAtFrame(story, finale.startFrame).world).toMatchObject({
       calendar: true, peakWeekday: 4, clockHour: 22, sky: "night", badge: "midnight-builder",
     })

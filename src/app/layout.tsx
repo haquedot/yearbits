@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Outfit, Plus_Jakarta_Sans } from "next/font/google"
+import localFont from "next/font/local"
 
 import { MotionProvider } from "@/components/providers/motion-provider"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -31,6 +32,30 @@ const outfit = Outfit({
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-yearbits-mono",
+})
+
+const fraunces = localFont({
+  src: [
+    {
+      path: "../features/sharing/server/fonts/fraunces-latin.woff2",
+      weight: "600 700",
+      style: "normal",
+    },
+    {
+      path: "../features/sharing/server/fonts/fraunces-italic-latin.woff2",
+      weight: "500 600",
+      style: "italic",
+    },
+  ],
+  variable: "--font-yearbits-story",
+  display: "swap",
+})
+
+const pixelifySans = localFont({
+  src: "../features/sharing/server/fonts/pixelify-sans-latin.woff2",
+  weight: "500 700",
+  variable: "--font-yearbits-pixel",
+  display: "swap",
 })
 
 export const metadata: Metadata = {
@@ -76,6 +101,8 @@ export default function RootLayout({
         plusJakartaSans.variable,
         outfit.variable,
         geistMono.variable,
+        fraunces.variable,
+        pixelifySans.variable,
         "font-sans"
       )}
     >
