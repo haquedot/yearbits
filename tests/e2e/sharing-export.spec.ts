@@ -62,7 +62,7 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
       page.getByRole("button", { name: /Download Your Yearbits/i })
     ).toBeVisible()
     await expect(
-      page.getByRole("button", { name: /Export Story Video/i })
+      page.getByRole("button", { name: "Download Video" })
     ).toBeVisible()
     await expect(
       page.getByRole("link", { name: /@haquedot/i })
@@ -159,5 +159,33 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     })
     await page.keyboard.press("d")
     await expect(page.locator("html")).not.toHaveClass(/dark/)
+  })
+
+  test("Download Video dialog displays configuration controls, living vignette, and passes WCAG 2.2 AA axe scan", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    await page.goto("/github/torvalds/2025/summary", { waitUntil: "load" })
+    const trigger = page.getByRole("button", { name: "Download Video" })
+    await expect(trigger).toBeVisible({ timeout: 25_000 })
+    await trigger.click()
+
+    const dialog = page.getByRole("dialog", { name: "Download your Yearbits video" })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText("2025 (UTC)")).toBeVisible()
+    await expect(dialog.getByText("~73s full story")).toBeVisible()
+    await expect(dialog.getByRole("button", { name: "Music" })).toBeVisible()
+    await expect(dialog.getByRole("button", { name: "Ambience" })).toBeVisible()
+    await expect(dialog.getByRole("button", { name: "Sound effects" })).toBeVisible()
+    await expect(dialog.getByRole("button", { name: "Render MP4" })).toBeVisible()
+
+    const dialogScan = await new AxeBuilder({ page })
+      .include('[role="dialog"]')
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze()
+    expect(dialogScan.violations).toEqual([])
+
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
   })
 })
