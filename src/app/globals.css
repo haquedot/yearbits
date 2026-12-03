@@ -114,3 +114,11 @@
     background-color: color-mix(in oklab, var(--primary) 55%, transparent);
   }
 }
+
+.heatmap-cell-dense {
+  background-color: color-mix(
+    in srgb,
+    var(--brand-deep-red) var(--heatmap-density, 25%),
+    var(--heatmap-0)
+  );
+}

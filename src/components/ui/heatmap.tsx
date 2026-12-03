@@ -60,21 +60,63 @@ function resolveLevel(point: SeriesPoint): NonNullable<SeriesPoint["level"]> {
   return 4
 }
 
-function chunkIntoWeeks(points: readonly SeriesPoint[]): SeriesPoint[][] {
-  const weeks: SeriesPoint[][] = []
-  for (let i = 0; i < points.length; i += 7) {
-    weeks.push(points.slice(i, i + 7))
+/**
+ * Aligns daily UTC calendar points into Sunday-first 7-day columns so every date
+ * lands on its true calendar weekday row (Sun=0 .. Sat=6).
+ */
+export function alignCalendarWeeks(
+  points: readonly SeriesPoint[]
+): (SeriesPoint | null)[][] {
+  if (points.length === 0) {
+    return []
+  }
+
+  let leadingEmptyDays = 0
+  const firstDate = points[0]?.x ?? ""
+  if (/^\d{4}-\d{2}-\d{2}$/.test(firstDate) && points.length >= 4) {
+    const dayOfWeek = new Date(`${firstDate}T00:00:00Z`).getUTCDay()
+    if (Number.isInteger(dayOfWeek) && dayOfWeek >= 0 && dayOfWeek <= 6) {
+      leadingEmptyDays = dayOfWeek
+    }
+  }
+
+  const slots: (SeriesPoint | null)[] = [
+    ...Array<null>(leadingEmptyDays).fill(null),
+    ...points,
+  ]
+  const weeks: (SeriesPoint | null)[][] = []
+  for (let i = 0; i < slots.length; i += 7) {
+    weeks.push(slots.slice(i, i + 7))
   }
   return weeks
 }
 
-function computeWeekMonthLabels(weeks: readonly SeriesPoint[][]): string[] {
+/**
+ * Computes monotonically increasing red density (%) per commit count using log scaling
+ * so 1 commit vs 15 commits vs peak count always show distinct shades of the same red hue.
+ */
+export function computeCommitDensityPercent(
+  count: number,
+  maxCount: number
+): number {
+  if (count <= 0) {
+    return 0
+  }
+  const denominator = Math.log1p(Math.max(2, maxCount))
+  const ratio = Math.min(1, Math.max(0, Math.log1p(count) / denominator))
+  return Math.round(16 + 84 * ratio)
+}
+
+function computeWeekMonthLabels(
+  weeks: readonly (SeriesPoint | null)[][]
+): string[] {
   if (weeks.length < 4) {
     return []
   }
   let lastMonth = -1
   return weeks.map((week) => {
-    const firstDate = week[0]?.x ?? ""
+    const firstReal = week.find((slot): slot is SeriesPoint => slot !== null)
+    const firstDate = firstReal?.x ?? ""
     const match = /^\d{4}-(\d{2})-\d{2}$/.exec(firstDate)
     if (!match) {
       return ""
@@ -90,7 +132,7 @@ function computeWeekMonthLabels(weeks: readonly SeriesPoint[][]): string[] {
 
 /**
  * Shared accessible contribution/activity heatmap primitive.
- * Renders crisp fixed-size cells with horizontal scroll on narrower viewports and full ARIA grid semantics.
+ * Aligns dates accurately to Sun–Sat UTC weekday rows and scales color density continuously by commit count.
  */
 export function Heatmap({
   points,
@@ -98,9 +140,13 @@ export function Heatmap({
   summaryText,
   className,
 }: HeatmapProps) {
-  const weeks = chunkIntoWeeks(points)
+  const weeks = alignCalendarWeeks(points)
   const monthLabels = computeWeekMonthLabels(weeks)
   const showAxes = weeks.length >= 4
+  const maxCount = points.reduce(
+    (max, point) => (typeof point.y === "number" && point.y > max ? point.y : max),
+    0
+  )
 
   return (
     <div
@@ -119,7 +165,7 @@ export function Heatmap({
             <div className="flex flex-row gap-1 pl-9" aria-hidden="true">
               {weeks.map((week, idx) => (
                 <div
-                  key={week[0]?.x ?? `m-${idx}`}
+                  key={week.find(Boolean)?.x ?? `m-${idx}`}
                   className="w-3 shrink-0 overflow-visible text-[10px] leading-none font-medium text-muted-foreground"
                 >
                   {monthLabels[idx] || ""}
@@ -151,12 +197,31 @@ export function Heatmap({
             >
               {weeks.map((week, weekIndex) => (
                 <div
-                  key={week[0]?.x ?? `week-${weekIndex}`}
+                  key={week.find(Boolean)?.x ?? `week-${weekIndex}`}
                   role="row"
                   className="flex flex-col gap-1"
                 >
-                  {week.map((point) => {
+                  {week.map((point, rowIndex) => {
+                    if (!point) {
+                      return (
+                        <div
+                          key={`spacer-${weekIndex}-${rowIndex}`}
+                          aria-hidden="true"
+                          className="size-3"
+                        />
+                      )
+                    }
+
                     const level = resolveLevel(point)
+                    const isPositiveCount =
+                      typeof point.y === "number" &&
+                      point.y > 0 &&
+                      level !== "unknown" &&
+                      level !== "future"
+                    const density = isPositiveCount
+                      ? computeCommitDensityPercent(point.y!, maxCount)
+                      : null
+
                     const description =
                       point.label ??
                       (level === "unknown"
@@ -171,9 +236,19 @@ export function Heatmap({
                         role="gridcell"
                         title={description}
                         aria-label={description}
+                        data-heatmap-level={level}
+                        style={
+                          density !== null
+                            ? ({
+                                "--heatmap-density": `${density}%`,
+                              } as React.CSSProperties)
+                            : undefined
+                        }
                         className={cn(
                           "size-3 rounded-[3px] transition-transform",
-                          levelClassMap[level]
+                          density !== null
+                            ? "heatmap-cell-dense"
+                            : levelClassMap[level]
                         )}
                       />
                     )
@@ -190,10 +265,13 @@ export function Heatmap({
         <div className="flex items-center gap-1.5" aria-hidden="true">
           <span>Less</span>
           <span className="size-2.5 rounded-[2px] bg-heatmap-0" />
-          <span className="size-2.5 rounded-[2px] bg-heatmap-1" />
-          <span className="size-2.5 rounded-[2px] bg-heatmap-2" />
-          <span className="size-2.5 rounded-[2px] bg-heatmap-3" />
-          <span className="size-2.5 rounded-[2px] bg-heatmap-4" />
+          {[22, 46, 72, 100].map((pct) => (
+            <span
+              key={pct}
+              className="heatmap-cell-dense size-2.5 rounded-[2px]"
+              style={{ "--heatmap-density": `${pct}%` } as React.CSSProperties}
+            />
+          ))}
           <span>More</span>
           <span className="ml-2 size-2.5 rounded-[2px] border border-dashed border-border bg-heatmap-unknown" />
           <span>Unknown</span>
