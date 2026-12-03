@@ -86,10 +86,9 @@ export function CinematicStage({
     controller.hasPlayback && !controller.isReducedMotion
       ? controller.sceneProgress
       : 1
-  const { scene, previous, world } = worldAtFrame(
-    manifest,
+  const frame =
     active.startFrame + Math.round(progress * (active.durationFrames - 1))
-  )
+  const { scene, previous, world } = worldAtFrame(manifest, frame)
   const sky = skyPreview
     ? { ...world, sky: skyPreview, clockHour: skyHours[skyPreview] }
     : world
@@ -105,7 +104,11 @@ export function CinematicStage({
           progress={progress}
           seed={manifest.seed}
           calendar={manifest.calendar}
-          bridgeTotal={scene.world.bridge}
+          frame={frame}
+          fps={manifest.fps}
+          targetWorld={scene.world}
+          reducedMotion={controller.isReducedMotion}
+          skyPreview={skyPreview !== null}
         />
       </Surface>
       <Surface variant="card" padding="md">
