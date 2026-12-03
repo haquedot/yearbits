@@ -130,7 +130,7 @@ export async function renderStoryVideo(
   composition: VideoComposition,
   directory: string,
   signal: AbortSignal,
-  progress: (value: number) => void
+  progress: (percent: number) => void
 ) {
   await ensureHeadlessShellPath()
   const project = join(directory, "composition")

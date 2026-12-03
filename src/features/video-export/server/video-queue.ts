@@ -14,7 +14,7 @@ const fullRenderLimitMs = 30 * 60 * 1000
 const maxJobs = 12
 const maxActive = 4
 const root = join(tmpdir(), "yearbits-video")
-type RenderVideo = (input: VideoComposition, directory: string, signal: AbortSignal, progress: (fraction: number) => void) => Promise<void>
+type RenderVideo = (input: VideoComposition, directory: string, signal: AbortSignal, progress: (percent: number) => void) => Promise<void>
 
 interface Job extends VideoJobView {
   owner: string
@@ -153,8 +153,8 @@ export class VideoRenderQueue {
       }))
       job.directory = await mkdtemp(join(root, "job-"))
       signal.throwIfAborted()
-      await this.render(input, job.directory, signal, (fraction) => {
-        if (Number.isFinite(fraction)) job.progress = Math.max(job.progress, Math.min(99, Math.floor(fraction * 100)))
+      await this.render(input, job.directory, signal, (percent) => {
+        if (Number.isFinite(percent)) job.progress = Math.max(job.progress, Math.min(99, Math.round(percent)))
       })
       signal.throwIfAborted()
       job.progress = 100
