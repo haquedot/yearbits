@@ -4,9 +4,14 @@ import "server-only"
 import fs from "node:fs"
 import path from "node:path"
 
+import {
+  alignCalendarWeeks,
+  computeCommitDensityPercent,
+} from "@/components/ui/heatmap"
 import { TRUSTED_AVATAR_HOSTS } from "@/config/app"
 import { EXPORT_LIMITS } from "@/config/limits"
 import type { Metric, Recap, SeriesPoint } from "@/features/wrapped"
+import { formatHour12 } from "@/lib/timezone"
 
 export interface ExportCardRenderInput {
   recap: Recap
@@ -18,8 +23,8 @@ export interface ExportCardRenderInput {
 const COLORS = {
   cream: "#EAEBD0",
   card: "#FAF4E4",
-  panelBg: "rgba(253, 248, 236, 0.92)",
-  pillBg: "rgba(253, 248, 236, 0.94)",
+  panelBg: "rgba(253, 248, 236, 0.94)",
+  pillBg: "rgba(253, 248, 236, 0.96)",
   border: "rgba(41, 37, 31, 0.12)",
   divider: "rgba(41, 37, 31, 0.14)",
   frameBorder: "rgba(41, 37, 31, 0.16)",
@@ -27,11 +32,8 @@ const COLORS = {
   mutedForeground: "#4A473B",
   deepRed: "#AF3E3E",
   red: "#CD5656",
+  coral: "#DA6C6C",
   heatmap0: "#E4E2CE",
-  heatmap1: "#F0B9B0",
-  heatmap2: "#E07872",
-  heatmap3: "#CD5656",
-  heatmap4: "#AF3E3E",
   heatmapUnknown: "#D4D4BD",
   heatmapFuture: "#ECECD9",
   white: "#FFFFFF",
@@ -209,13 +211,6 @@ function formatStat(metric: Metric | undefined): string {
   return metric.value
 }
 
-function truncateText(value: string, maxLength: number): string {
-  if (value.length <= maxLength) {
-    return value
-  }
-  return `${value.slice(0, Math.max(0, maxLength - 1))}…`
-}
-
 function formatCoverageText(recap: Recap): string {
   if (recap.coverage === "unavailable") {
     return "Calendar Unavailable"
@@ -226,49 +221,36 @@ function formatCoverageText(recap: Recap): string {
   return recap.period.isYearToDate ? "Year to Date (UTC)" : "Complete Year (UTC)"
 }
 
-function resolveHeatmapCellColor(point: SeriesPoint): string {
-  const level =
-    point.level !== undefined
-      ? point.level
-      : point.y === null
-        ? "unknown"
-        : point.y <= 0
-          ? 0
-          : point.y <= 2
-            ? 1
-            : point.y <= 5
-              ? 2
-              : point.y <= 9
-                ? 3
-                : 4
-
-  switch (level) {
-    case 0:
-      return COLORS.heatmap0
-    case 1:
-      return COLORS.heatmap1
-    case 2:
-      return COLORS.heatmap2
-    case 3:
-      return COLORS.heatmap3
-    case 4:
-      return COLORS.heatmap4
-    case "future":
-      return COLORS.heatmapFuture
-    default:
-      return COLORS.heatmapUnknown
-  }
+function blendHex(baseHex: string, accentHex: string, fraction: number): string {
+  const clamped = Math.max(0, Math.min(1, fraction))
+  const parse = (hex: string) => [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ]
+  const [r1, g1, b1] = parse(baseHex)
+  const [r2, g2, b2] = parse(accentHex)
+  const r = Math.round(r1 + (r2 - r1) * clamped)
+  const g = Math.round(g1 + (g2 - g1) * clamped)
+  const b = Math.round(b1 + (b2 - b1) * clamped)
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`
 }
 
-function chunkIntoWeeks(points: readonly SeriesPoint[]): SeriesPoint[][] {
-  const weeks: SeriesPoint[][] = []
-  for (let i = 0; i < points.length; i += 7) {
-    weeks.push(points.slice(i, i + 7))
+function resolveHeatmapCellColor(point: SeriesPoint, maxCount: number): string {
+  if (point.level === "future") {
+    return COLORS.heatmapFuture
   }
-  return weeks
+  if (point.level === "unknown" || point.y === null) {
+    return COLORS.heatmapUnknown
+  }
+  if (point.y <= 0) {
+    return COLORS.heatmap0
+  }
+  const density = computeCommitDensityPercent(point.y, maxCount)
+  return blendHex(COLORS.heatmap0, COLORS.deepRed, density / 100)
 }
 
-type KpiIconKind = "code" | "commit" | "pr" | "calendar" | "flame"
+type KpiIconKind = "code" | "commit" | "pr" | "calendar" | "flame" | "award"
 type HighlightIconKind = "trophy" | "trend" | "target"
 
 function renderKpiIcon(kind: KpiIconKind, color: string) {
@@ -314,6 +296,13 @@ function renderKpiIcon(kind: KpiIconKind, color: string) {
           <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
         </svg>
       )
+    case "award":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="8" r="6" />
+          <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+        </svg>
+      )
   }
 }
 
@@ -357,9 +346,9 @@ function renderGitHubMark() {
 }
 
 /**
- * Renders the 1080x1080 square Yearbits PNG matching designs/result_modal.png,
- * embedding the approved pixel-art background, authentic logo_icon.png,
- * Outfit + Plus Jakarta Sans fonts, 5 pastel KPI tiles, daily heatmap, and 3 callouts.
+ * Renders the upgraded 1080x1080 Yearbits PNG card with zero word truncation,
+ * 2-row spacious tactile metric cards, weekday-aligned monotonic-density heatmap,
+ * and integrated highlight insights.
  */
 export function buildSquareExportElement(input: ExportCardRenderInput) {
   const { recap, canonicalUrl, avatarDataUri } = input
@@ -375,18 +364,24 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
   const favoriteWeekday = pickMetric(recap.metrics, "favorite-weekday")
   const busiestMonth = pickMetric(recap.metrics, "busiest-month")
 
-  const displayName = truncateText(
-    recap.profile.displayName || recap.profile.username,
-    28
-  )
-  const usernameLine = `@${truncateText(recap.profile.username, 28)}`
+  const displayName = recap.profile.displayName || recap.profile.username
+  const usernameLine = `@${recap.profile.username}`
   const initials = recap.profile.username.slice(0, 2).toUpperCase() || "YB"
   const coverageText = formatCoverageText(recap)
   const generatedDate = recap.generatedAt.slice(0, 10)
   const dailyPoints = recap.series.daily?.points ?? []
-  const weeks = chunkIntoWeeks(dailyPoints).slice(0, 53)
+  const weeks = alignCalendarWeeks(dailyPoints).slice(0, 53)
+  const maxDailyCount = dailyPoints.reduce(
+    (max, p) => (typeof p.y === "number" && p.y > max ? p.y : max),
+    0
+  )
 
-  const kpis: {
+  const personalityLabel = recap.insights?.personality?.label
+  const peakHour = recap.insights?.commitTime?.mostActiveHour
+  const topRepo = recap.insights?.repositories?.topRepositories?.[0]?.nameWithOwner
+  const cleanCanonical = canonicalUrl.replace(/^https?:\/\//, "")
+
+  const row1Cards: {
     label: string
     value: string
     cardBg: string
@@ -394,15 +389,17 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
     iconBg: string
     iconColor: string
     icon: KpiIconKind
+    hero?: boolean
   }[] = [
     {
-      label: "Contributions",
+      label: "Total Contributions",
       value: formatStat(annual),
       cardBg: "#FCEEEB",
       cardBorder: "#EED0C8",
       iconBg: "#F7DAD3",
       iconColor: "#AF3E3E",
       icon: "code",
+      hero: true,
     },
     {
       label: "Commits",
@@ -414,6 +411,26 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
       icon: "commit",
     },
     {
+      label: "Active Days",
+      value: formatStat(activeDays),
+      cardBg: "#DCE9D5",
+      cardBorder: "#B9D4AD",
+      iconBg: "#C9DFBF",
+      iconColor: "#1E4627",
+      icon: "calendar",
+    },
+  ]
+
+  const row2Cards: {
+    label: string
+    value: string
+    cardBg: string
+    cardBorder: string
+    iconBg: string
+    iconColor: string
+    icon: KpiIconKind
+  }[] = [
+    {
       label: "Pull Requests",
       value: formatStat(prs),
       cardBg: "#FDF5E0",
@@ -423,19 +440,10 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
       icon: "pr",
     },
     {
-      label: "Active Days",
-      value: formatStat(activeDays),
-      cardBg: "#F2ECFA",
-      cardBorder: "#DCD0EE",
-      iconBg: "#E6DAF6",
-      iconColor: "#6B439B",
-      icon: "calendar",
-    },
-    {
-      label: "Streak",
+      label: "Longest Streak",
       value:
         longestStreak && typeof longestStreak.value === "number"
-          ? `${formatStat(longestStreak)}-day`
+          ? `${formatStat(longestStreak)} days`
           : formatStat(longestStreak),
       cardBg: "#FDECEB",
       cardBorder: "#F0CDCB",
@@ -443,6 +451,25 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
       iconColor: "#AF3E3E",
       icon: "flame",
     },
+    personalityLabel
+      ? {
+          label: "Developer Archetype",
+          value: personalityLabel,
+          cardBg: "#F5F5E3",
+          cardBorder: "#CACBB3",
+          iconBg: "#F0D0C1",
+          iconColor: "#AF3E3E",
+          icon: "award",
+        }
+      : {
+          label: "Pull Request Reviews",
+          value: formatStat(prReviews),
+          cardBg: "#F2ECFA",
+          cardBorder: "#DCD0EE",
+          iconBg: "#E6DAF6",
+          iconColor: "#6B439B",
+          icon: "award",
+        },
   ]
 
   const highlights: {
@@ -475,17 +502,28 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
       iconBg: "#DCE9D5",
       iconColor: "#1E4627",
     },
-    {
-      title:
-        busiestMonth && busiestMonth.value !== null
-          ? `${formatStat(busiestMonth)} ${recap.period.year}`
-          : `${recap.period.year} UTC`,
-      subtitle: "Most active month",
-      icon: "target",
-      iconBg: "#F7DAD3",
-      iconColor: "#AF3E3E",
-    },
+    peakHour
+      ? {
+          title: formatHour12(peakHour.hour),
+          subtitle: "Peak commit hour",
+          icon: "target",
+          iconBg: "#F7DAD3",
+          iconColor: "#AF3E3E",
+        }
+      : {
+          title:
+            busiestMonth && busiestMonth.value !== null
+              ? `${formatStat(busiestMonth)} ${recap.period.year}`
+              : `${recap.period.year} UTC`,
+          subtitle: topRepo ? `Top: ${topRepo}` : "Most active month",
+          icon: "target",
+          iconBg: "#F7DAD3",
+          iconColor: "#AF3E3E",
+        },
   ]
+
+  const nameFontSize =
+    displayName.length > 36 ? "20px" : displayName.length > 24 ? "24px" : "28px"
 
   return (
     <div
@@ -496,39 +534,38 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
         position: "relative",
         backgroundColor: COLORS.cream,
         color: COLORS.foreground,
-        padding: "44px",
+        padding: "36px",
         fontFamily: '"Plus Jakarta Sans", sans-serif',
       }}
     >
-      {/* Inner result modal card (992 x 992) matching result_modal.png */}
+      {/* Inner Yearbits modal card (1008 x 1008) */}
       <div
         style={{
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
           position: "relative",
-          width: "992px",
-          height: "992px",
+          width: "1008px",
+          height: "1008px",
           backgroundColor: COLORS.card,
           border: `2px solid ${COLORS.frameBorder}`,
           borderRadius: "36px",
           overflow: "hidden",
-          padding: "32px 38px 26px 38px",
+          padding: "26px 34px 22px 34px",
           boxShadow: "0 18px 40px rgba(41, 37, 31, 0.14)",
         }}
       >
-        {/* Real pixel-art background image baked from approved yearbits-modal-background.svg */}
         <img
           src={assets.modalBgDataUri}
           alt=""
-          width={992}
-          height={992}
+          width={1008}
+          height={1008}
           style={{
             position: "absolute",
             top: "0px",
             left: "0px",
-            width: "992px",
-            height: "992px",
+            width: "1008px",
+            height: "1008px",
           }}
         />
 
@@ -538,7 +575,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: "4px",
+            gap: "3px",
             position: "relative",
           }}
         >
@@ -546,15 +583,15 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             <img
               src={assets.logoDataUri}
               alt=""
-              width={28}
-              height={28}
-              style={{ width: "28px", height: "28px" }}
+              width={26}
+              height={26}
+              style={{ width: "26px", height: "26px" }}
             />
             <div
               style={{
                 display: "flex",
                 fontFamily: '"Outfit", sans-serif',
-                fontSize: "24px",
+                fontSize: "22px",
                 fontWeight: 700,
                 color: COLORS.deepRed,
               }}
@@ -569,10 +606,10 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
               alignItems: "center",
               gap: "12px",
               fontFamily: '"Outfit", sans-serif',
-              fontSize: "52px",
+              fontSize: "46px",
               fontWeight: 800,
               color: COLORS.foreground,
-              lineHeight: 1.08,
+              lineHeight: 1.06,
               letterSpacing: "-0.02em",
             }}
           >
@@ -580,53 +617,55 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             <span style={{ color: COLORS.red }}>{String(recap.period.year)}</span>
             <span>Yearbits</span>
           </div>
-
-          <div
-            style={{
-              display: "flex",
-              fontSize: "18px",
-              fontWeight: 500,
-              color: COLORS.mutedForeground,
-            }}
-          >
-            {`A visual year in code for your ${recap.platform === "github" ? "GitHub" : recap.platform} activity.`}
-          </div>
         </div>
 
-        {/* Profile strip resting across scenic horizon */}
+        {/* Profile Identity Banner Card (zero word truncation) */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            gap: "16px",
             position: "relative",
-            marginTop: "6px",
+            backgroundColor: COLORS.panelBg,
+            border: `1.5px solid ${COLORS.border}`,
+            borderRadius: "22px",
+            padding: "12px 18px",
+            boxShadow: "0 6px 16px rgba(41, 37, 31, 0.08)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "14px",
+              flex: 1,
+              minWidth: 0,
+            }}
+          >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: "96px",
-                height: "96px",
-                borderRadius: "24px",
+                width: "76px",
+                height: "76px",
+                borderRadius: "20px",
                 backgroundColor: COLORS.white,
-                border: `3px solid ${COLORS.border}`,
-                boxShadow: "0 8px 20px rgba(41, 37, 31, 0.14)",
+                border: `2.5px solid ${COLORS.border}`,
+                flexShrink: 0,
               }}
             >
               {avatarDataUri ? (
                 <img
                   src={avatarDataUri}
                   alt=""
-                  width={82}
-                  height={82}
+                  width={66}
+                  height={66}
                   style={{
-                    width: "82px",
-                    height: "82px",
-                    borderRadius: "18px",
+                    width: "66px",
+                    height: "66px",
+                    borderRadius: "14px",
                   }}
                 />
               ) : (
@@ -635,13 +674,13 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    width: "82px",
-                    height: "82px",
-                    borderRadius: "18px",
+                    width: "66px",
+                    height: "66px",
+                    borderRadius: "14px",
                     backgroundColor: COLORS.deepRed,
                     color: COLORS.white,
                     fontFamily: '"Outfit", sans-serif',
-                    fontSize: "30px",
+                    fontSize: "24px",
                     fontWeight: 800,
                   }}
                 >
@@ -650,16 +689,25 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
               )}
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "2px",
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                 {renderGitHubMark()}
                 <div
                   style={{
                     display: "flex",
                     fontFamily: '"Outfit", sans-serif',
-                    fontSize: "30px",
+                    fontSize: nameFontSize,
                     fontWeight: 800,
                     color: COLORS.foreground,
+                    lineHeight: 1.15,
                   }}
                 >
                   {displayName}
@@ -668,12 +716,13 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
               <div
                 style={{
                   display: "flex",
-                  fontSize: "16px",
+                  flexWrap: "wrap",
+                  fontSize: "14px",
                   fontWeight: 600,
                   color: COLORS.mutedForeground,
                 }}
               >
-                {`${usernameLine} · UTC ${recap.period.start.slice(0, 10)} – ${recap.period.asOf.slice(0, 10)}`}
+                {`${usernameLine} · ${recap.period.start.slice(0, 10)} – ${recap.period.asOf.slice(0, 10)} (UTC)`}
               </div>
             </div>
           </div>
@@ -681,93 +730,105 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
           <div
             style={{
               display: "flex",
-              backgroundColor: COLORS.pillBg,
+              backgroundColor: COLORS.card,
               border: `1.5px solid ${COLORS.border}`,
               borderRadius: "999px",
-              padding: "8px 16px",
-              fontSize: "14px",
+              padding: "7px 14px",
+              fontSize: "13px",
               fontWeight: 700,
               color: COLORS.foreground,
-              boxShadow: "0 4px 10px rgba(41, 37, 31, 0.08)",
+              flexShrink: 0,
             }}
           >
             {coverageText}
           </div>
         </div>
 
-        {/* 5 Pastel Tinted KPI Cards with Left Icon Chips matching result_modal.png */}
+        {/* 2-Row Spacious Tactile Metrics Grid (zero squeezed labels) */}
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
+            flexDirection: "column",
             gap: "10px",
             position: "relative",
           }}
         >
-          {kpis.map((item) => (
+          {[row1Cards, row2Cards].map((row, rowIndex) => (
             <div
-              key={item.label}
+              key={rowIndex}
               style={{
                 display: "flex",
-                alignItems: "center",
+                justifyContent: "space-between",
                 gap: "10px",
-                flex: 1,
-                backgroundColor: item.cardBg,
-                border: `1.5px solid ${item.cardBorder}`,
-                borderRadius: "18px",
-                padding: "14px 12px",
-                boxShadow: "0 4px 10px rgba(41, 37, 31, 0.06)",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "11px",
-                  backgroundColor: item.iconBg,
-                  flexShrink: 0,
-                }}
-              >
-                {renderKpiIcon(item.icon, item.iconColor)}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "1px",
-                }}
-              >
+              {row.map((item) => (
                 <div
+                  key={item.label}
                   style={{
                     display: "flex",
-                    fontFamily: '"Outfit", sans-serif',
-                    fontSize: "24px",
-                    fontWeight: 800,
-                    color: COLORS.foreground,
-                    lineHeight: 1.05,
+                    alignItems: "center",
+                    gap: "12px",
+                    flex: "hero" in item && item.hero ? 1.25 : 1,
+                    backgroundColor: item.cardBg,
+                    border: `1.5px solid ${item.cardBorder}`,
+                    borderRadius: "18px",
+                    padding: "12px 14px",
+                    boxShadow: "0 4px 10px rgba(41, 37, 31, 0.06)",
                   }}
                 >
-                  {item.value}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "40px",
+                      height: "40px",
+                      borderRadius: "12px",
+                      backgroundColor: item.iconBg,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {renderKpiIcon(item.icon, item.iconColor)}
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2px",
+                      minWidth: 0,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        fontFamily: '"Outfit", sans-serif',
+                        fontSize: item.value.length > 14 ? "18px" : "25px",
+                        fontWeight: 800,
+                        color: "hero" in item && item.hero ? COLORS.deepRed : COLORS.foreground,
+                        lineHeight: 1.08,
+                      }}
+                    >
+                      {item.value}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        color: COLORS.mutedForeground,
+                      }}
+                    >
+                      {item.label}
+                    </div>
+                  </div>
                 </div>
-                <div
-                  style={{
-                    display: "flex",
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    color: COLORS.mutedForeground,
-                  }}
-                >
-                  {item.label}
-                </div>
-              </div>
+              ))}
             </div>
           ))}
         </div>
 
-        {/* Annual Heatmap Card */}
+        {/* Weekday-Aligned Annual Heatmap Card with Continuous Per-Commit Density */}
         <div
           style={{
             display: "flex",
@@ -775,8 +836,8 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             backgroundColor: COLORS.panelBg,
             border: `1.5px solid ${COLORS.border}`,
             borderRadius: "22px",
-            padding: "18px 22px",
-            gap: "10px",
+            padding: "15px 20px",
+            gap: "8px",
             position: "relative",
             boxShadow: "0 4px 12px rgba(41, 37, 31, 0.05)",
           }}
@@ -803,7 +864,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  height: "106px",
+                  height: "102px",
                   fontSize: "12px",
                   fontWeight: 600,
                   color: COLORS.mutedForeground,
@@ -825,24 +886,37 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
               >
                 {weeks.map((week, wIdx) => (
                   <div
-                    key={week[0]?.x ?? `w-${wIdx}`}
+                    key={week.find(Boolean)?.x ?? `w-${wIdx}`}
                     style={{
                       display: "flex",
                       flexDirection: "column",
                       gap: "3.5px",
                     }}
                   >
-                    {week.map((day) => (
-                      <div
-                        key={day.x}
-                        style={{
-                          width: "12px",
-                          height: "12px",
-                          borderRadius: "3px",
-                          backgroundColor: resolveHeatmapCellColor(day),
-                        }}
-                      />
-                    ))}
+                    {week.map((day, rowIdx) =>
+                      day ? (
+                        <div
+                          key={day.x}
+                          style={{
+                            width: "12px",
+                            height: "12px",
+                            borderRadius: "3px",
+                            backgroundColor: resolveHeatmapCellColor(
+                              day,
+                              maxDailyCount
+                            ),
+                          }}
+                        />
+                      ) : (
+                        <div
+                          key={`spacer-${wIdx}-${rowIdx}`}
+                          style={{
+                            width: "12px",
+                            height: "12px",
+                          }}
+                        />
+                      )
+                    )}
                   </div>
                 ))}
               </div>
@@ -853,17 +927,48 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                height: "106px",
-                fontSize: "16px",
+                height: "102px",
+                fontSize: "15px",
                 color: COLORS.mutedForeground,
               }}
             >
               {recap.warnings[0] ?? "Daily public contribution grid summary"}
             </div>
           )}
+
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              paddingLeft: "42px",
+              fontSize: "11px",
+              fontWeight: 600,
+              color: COLORS.mutedForeground,
+            }}
+          >
+            <span>{topRepo ? `Top repository: ${topRepo}` : "Aligned Sun–Sat UTC calendar"}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+              <span>Less</span>
+              {[COLORS.heatmap0, blendHex(COLORS.heatmap0, COLORS.deepRed, 0.25), blendHex(COLORS.heatmap0, COLORS.deepRed, 0.5), blendHex(COLORS.heatmap0, COLORS.deepRed, 0.75), COLORS.deepRed].map(
+                (swatch, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      width: "10px",
+                      height: "10px",
+                      borderRadius: "2.5px",
+                      backgroundColor: swatch,
+                    }}
+                  />
+                )
+              )}
+              <span>More</span>
+            </div>
+          </div>
         </div>
 
-        {/* 3-Column Highlight Strip with Icons matching result_modal.png */}
+        {/* 3-Column Highlight Strip */}
         <div
           style={{
             display: "flex",
@@ -872,7 +977,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             backgroundColor: COLORS.panelBg,
             border: `1.5px solid ${COLORS.border}`,
             borderRadius: "20px",
-            padding: "14px 20px",
+            padding: "13px 18px",
             position: "relative",
             boxShadow: "0 4px 12px rgba(41, 37, 31, 0.05)",
           }}
@@ -884,7 +989,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: "12px",
+                gap: "10px",
                 flex: 1,
                 borderLeft: idx > 0 ? `1.5px solid ${COLORS.divider}` : "none",
                 paddingLeft: idx > 0 ? "12px" : "0px",
@@ -915,7 +1020,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                   style={{
                     display: "flex",
                     fontFamily: '"Outfit", sans-serif',
-                    fontSize: "20px",
+                    fontSize: "19px",
                     fontWeight: 700,
                     color: COLORS.foreground,
                   }}
@@ -925,7 +1030,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                 <div
                   style={{
                     display: "flex",
-                    fontSize: "13px",
+                    fontSize: "12.5px",
                     fontWeight: 600,
                     color: COLORS.mutedForeground,
                   }}
@@ -937,14 +1042,15 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
           ))}
         </div>
 
-        {/* Centered Attribution safely tucked between corner wildflowers */}
+        {/* Full Non-Truncated Attribution Footer */}
         <div
           style={{
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
             alignSelf: "center",
-            gap: "10px",
+            flexWrap: "wrap",
+            gap: "8px",
             padding: "6px 18px",
             borderRadius: "999px",
             backgroundColor: COLORS.pillBg,
@@ -955,7 +1061,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             position: "relative",
           }}
         >
-          <span>{truncateText(canonicalUrl.replace(/^https?:\/\//, ""), 30)}</span>
+          <span>{cleanCanonical}</span>
           <span>·</span>
           <span>{`Generated ${generatedDate} · by @haquedot`}</span>
         </div>
