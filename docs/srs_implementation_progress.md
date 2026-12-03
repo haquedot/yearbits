@@ -599,7 +599,7 @@ No future platform is assumed to support public username lookup or full-year dat
 ### 9.4 Enhancement Sequence — Advanced GitHub Analytics, Cinematic Stories & Animated Video Export
 
 **Prerequisite baseline:** Phases `01`–`09` merged on `main` (`6587286`).  
-**Status:** `IN_PROGRESS` (`Enhancement Phase B` on `enhancement/02-results-insights`).
+**Status:** `IN_PROGRESS` (`Enhancement Phase C` on `enhancement/03-cinematic-story`).
 **Rule:** Work one phase branch at a time (`enhancement/01-*`..`enhancement/06-*`). Stop after raising each PR for manual review. Do not falsify task checkmarks.
 
 #### Enhancement Phase A — Advanced GitHub Analytics
@@ -616,24 +616,28 @@ No future platform is assumed to support public username lookup or full-year dat
 - [ ] **ENH-A-10** Update SRS/methodology docs & implementation tracker; run lint/typecheck/tests/build; raise PR for manual review.
 
 #### Enhancement Phase B — Advanced Results Modal
-**Branch:** `enhancement/02-results-insights` · **State:** `READY_FOR_REVIEW`
+**Branch:** `enhancement/02-results-insights` · **State:** `MERGED` (PR #16, `bd77366`)
 - [x] **ENH-B-01** Extend Section A & B metrics (merged PRs, authored issues closed, inactive days, peak date, public/private split where authorized).
 - [x] **ENH-B-02** Add Collaboration Insights chart (`shadcn/ui` Chart / Recharts) for PR merge cohorts, issues, and reviews.
 - [x] **ENH-B-03** Add Favourite Project spotlight card with pixel-art island/workspace illustration and repository metadata.
 - [x] **ENH-B-04** Add Top 5 Repositories leaderboard with ranking criteria and coverage disclosures.
 - [x] **ENH-B-05** Add Coding Habits section (weekday chart, 24h hour chart, 7×24 day-and-hour rhythm heatmap).
 - [x] **ENH-B-06** Add Developer Personality card & IANA time zone selector UI (`UTC` / browser local / explicit list).
-- [ ] **ENH-B-07** Verify Yearbits design skill compliance, responsive 320px–1440px layouts, WCAG 2.2 AA accessibility, and raise PR.
+- [x] **ENH-B-07** Verify Yearbits design skill compliance, responsive 320px–1440px layouts, WCAG 2.2 AA accessibility, and raise PR.
 
-**Verification:** Live GitHub summary suite passed 7/7 in Chromium. It covered time-zone selection, summary and PNG export, light-theme WCAG 2.2 AA axe checks, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Keyboard focus return and reduced-motion rendering were checked separately. The review PR is pending.
+**Verification:** Live GitHub summary suite passed 7/7 in Chromium. It covered time-zone selection, summary and PNG export, light-theme WCAG 2.2 AA axe checks, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Keyboard focus return and reduced-motion rendering were checked separately.
 
 #### Enhancement Phase C — Cinematic Story Engine (`docs/yearbits_scenes.md`)
-**Branch:** `enhancement/03-cinematic-story` · **State:** `NOT_STARTED`
-- [ ] **ENH-C-01** Implement serializable `StoryManifest` & persistent world-state timeline (65–75s target across Scenes 01–12 in frames, seed, time zone, coverage, environmental sky phase, audio cues; zero OAuth tokens/private raw payloads).
-- [ ] **ENH-C-02** Implement dynamic scene selector & deterministic persistent-world progression (`empty world -> blooming garden -> stepping-stone streak path -> 4 seasons -> island bridge -> repaired village -> multi-island repos -> 7 weekday islands -> sky clock -> backpack badge -> full-world pullback -> departure outro`), omitting unsupported scenes cleanly without fabricated data.
-- [ ] **ENH-C-03** Build reusable connected Scenes 01–12 matching `docs/yearbits_scenes.md`: `01 It all started with a bit`, `02 You planted something extraordinary`, `03 The path you walked`, `04 A garden of four seasons`, `05 Building bridges`, `06 Leaving things better`, `07 The worlds you created`, `08 Your rhythm`, `09 When the world sleeps`, `10 The developer you became`, `11 Look how far you've come`, and `12 Until next year`.
-- [ ] **ENH-C-04** Implement interactive/data-driven sky & time-of-day transitions (`Morning`/`Day`/`Sunset`/`Night` pixel sky clock), seasonal transformations (spring/summer/autumn/winter), pixel flower/bridge/island assembly, and camera pan/zoom/pullback.
+**Branch:** `enhancement/03-cinematic-story` · **State:** `READY_FOR_REVIEW` · **Base:** `bd77366`
+- [x] **ENH-C-01** Implement serializable `StoryManifest` & persistent world-state timeline (65–75s target across Scenes 01–12 in frames, seed, time zone, coverage, environmental sky phase, audio cues; zero OAuth tokens/private raw payloads).
+- [x] **ENH-C-02** Implement dynamic scene selector & deterministic persistent-world progression (`empty world -> blooming garden -> stepping-stone streak path -> 4 seasons -> island bridge -> repaired village -> multi-island repos -> 7 weekday islands -> sky clock -> backpack badge -> full-world pullback -> departure outro`), omitting unsupported scenes cleanly without fabricated data.
+- [x] **ENH-C-03** Build reusable connected Scenes 01–12 matching `docs/yearbits_scenes.md`: `01 It all started with a bit`, `02 You planted something extraordinary`, `03 The path you walked`, `04 A garden of four seasons`, `05 Building bridges`, `06 Leaving things better`, `07 The worlds you created`, `08 Your rhythm`, `09 When the world sleeps`, `10 The developer you became`, `11 Look how far you've come`, and `12 Until next year`.
+- [x] **ENH-C-04** Implement interactive/data-driven sky & time-of-day transitions (`Morning`/`Day`/`Sunset`/`Night` pixel sky clock), seasonal transformations (spring/summer/autumn/winter), pixel flower/bridge/island assembly, and camera pan/zoom/pullback.
 - [ ] **ENH-C-05** Upgrade responsive `StoryPlayer` & verify persistent world-state synchronization, verified analytics accuracy, reduced motion, and WCAG 2.2 AA accessibility; raise PR.
+
+The full manifest runs for 73 seconds at 30 FPS. Omitting a scene removes its frames and cues. The browser can seek directly to retained scenes and reconstruct their world from the manifest. The manifest labels owner-authorized aggregate recaps, and the repository spotlight uses public repository metadata. Phase D will connect the frame cues to audio playback.
+
+**Verification (`628b096`):** Lint, TypeScript, production build, 47 unit tests, and 20 integration tests passed. Chromium verified persistent world state, keyboard navigation, sky previews, reduced motion, the annual calendar, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Light-theme WCAG 2.2 AA axe scans passed on desktop and 320px mobile. The full Chromium run passed 17/18. The remaining lookup-error test passed on rerun after an upstream GitHub timeout. The review PR is pending.
 
 #### Enhancement Phase D — Music, Soundscapes and Living Pixel-Art Sprites (`docs/yearbits_scenes.md`)
 **Branch:** `enhancement/04-audio-living-art` · **State:** `NOT_STARTED`

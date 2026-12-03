@@ -8,6 +8,8 @@ import { MOTION_TIMING } from "@/config/motion"
 export interface UseStoryPlayerOptions {
   totalScenes: number
   autoplayIntervalMs?: number
+  sceneDurationsMs?: readonly number[]
+  playOpeningScene?: boolean
   externalPause?: boolean
   startAtIntro?: boolean
 }
@@ -15,6 +17,7 @@ export interface UseStoryPlayerOptions {
 export interface StoryPlayerController {
   activeIndex: number
   isPlaying: boolean
+  hasPlayback: boolean
   isManualPause: boolean
   hasStarted: boolean
   sceneProgress: number
@@ -45,6 +48,8 @@ function clampIndex(index: number, totalScenes: number): number {
 export function useStoryPlayer({
   totalScenes,
   autoplayIntervalMs = MOTION_TIMING.autoplayIntervalMs,
+  sceneDurationsMs,
+  playOpeningScene = false,
   externalPause = false,
   startAtIntro = true,
 }: UseStoryPlayerOptions): StoryPlayerController {
@@ -57,6 +62,12 @@ export function useStoryPlayer({
   const [isManualPause, setIsManualPause] = React.useState(false)
   const [isDocumentHidden, setIsDocumentHidden] = React.useState(false)
   const [sceneProgress, setSceneProgress] = React.useState(0)
+  const [restartKey, restartTimer] = React.useReducer(
+    (key: number) => key + 1,
+    0
+  )
+  const currentRun = React.useRef<{ discarded: boolean } | null>(null)
+  const elapsedBeforeRun = React.useRef(0)
 
   const activeIndex = clampIndex(rawActiveIndex, safeTotal)
 
@@ -76,88 +87,140 @@ export function useStoryPlayer({
 
   const isLast = activeIndex >= safeTotal - 1
   const isFirst = activeIndex <= 0
+  const canPlay = playOpeningScene || !isLast
+  const duration = sceneDurationsMs?.[activeIndex] ?? autoplayIntervalMs
   const effectivePlaying =
     hasStarted &&
     isPlaying &&
     !isManualPause &&
     !externalPause &&
     !isDocumentHidden &&
-    !isLast
+    canPlay
 
   React.useEffect(() => {
     if (!effectivePlaying) {
       return
     }
 
-    const startTime = Date.now()
+    const startedAt = Date.now()
+    const run = { discarded: false }
+    currentRun.current = run
+    const initialElapsed = elapsedBeforeRun.current
+    const elapsed = () =>
+      Math.min(duration, initialElapsed + Date.now() - startedAt)
+    let completed = false
 
     const progressTimer = window.setInterval(() => {
-      const elapsed = Date.now() - startTime
-      setSceneProgress(Math.min(1, elapsed / autoplayIntervalMs))
+      setSceneProgress(elapsed() / duration)
     }, 100)
 
-    const advanceTimer = window.setTimeout(() => {
-      setActiveIndex((current) => {
-        const nextIdx = clampIndex(current + 1, safeTotal)
-        if (nextIdx >= safeTotal - 1) {
+    const advanceTimer = window.setTimeout(
+      () => {
+        completed = true
+        elapsedBeforeRun.current = 0
+        if (isLast) {
           setIsPlaying(false)
+          setSceneProgress(1)
+          return
         }
-        return nextIdx
-      })
-      setSceneProgress(0)
-    }, autoplayIntervalMs)
+        const nextIndex = activeIndex + 1
+        if (!playOpeningScene && nextIndex === safeTotal - 1)
+          setIsPlaying(false)
+        setActiveIndex(nextIndex)
+        setSceneProgress(0)
+      },
+      Math.max(0, duration - initialElapsed)
+    )
 
     return () => {
       window.clearInterval(progressTimer)
       window.clearTimeout(advanceTimer)
+      if (!completed && playOpeningScene && !run.discarded) {
+        elapsedBeforeRun.current = elapsed()
+      }
     }
-  }, [activeIndex, autoplayIntervalMs, effectivePlaying, safeTotal])
+  }, [
+    activeIndex,
+    duration,
+    effectivePlaying,
+    isLast,
+    playOpeningScene,
+    restartKey,
+    safeTotal,
+  ])
+
+  const resetProgress = React.useCallback(() => {
+    // Invalidate cleanup from the previous run when navigating or replaying.
+    if (currentRun.current) currentRun.current.discarded = true
+    elapsedBeforeRun.current = 0
+    setSceneProgress(0)
+    restartTimer()
+  }, [])
 
   const start = React.useCallback(() => {
-    const nextIdx = safeTotal > 1 ? 1 : 0
+    const nextIdx = playOpeningScene || safeTotal <= 1 ? 0 : 1
     setHasStarted(true)
     setActiveIndex(nextIdx)
-    setSceneProgress(0)
+    resetProgress()
     setIsManualPause(false)
     // Reduced-motion mode disables autoplay by default on explicit Start
-    setIsPlaying(!prefersReducedMotion && nextIdx < safeTotal - 1)
-  }, [prefersReducedMotion, safeTotal])
+    setIsPlaying(
+      !prefersReducedMotion && (playOpeningScene || nextIdx < safeTotal - 1)
+    )
+  }, [playOpeningScene, prefersReducedMotion, resetProgress, safeTotal])
 
   const goTo = React.useCallback(
     (index: number) => {
       const target = clampIndex(index, safeTotal)
-      setHasStarted(target > 0 || !startAtIntro)
+      setHasStarted(
+        target > 0 || !startAtIntro || (playOpeningScene && hasStarted)
+      )
       setActiveIndex(target)
-      setSceneProgress(0)
-      if (target >= safeTotal - 1) {
+      resetProgress()
+      if (!playOpeningScene && target >= safeTotal - 1) {
         setIsPlaying(false)
       }
     },
-    [safeTotal, startAtIntro]
+    [hasStarted, playOpeningScene, resetProgress, safeTotal, startAtIntro]
   )
 
   const next = React.useCallback(() => {
-    if (!hasStarted && safeTotal > 1 && activeIndex === 0) {
+    if (
+      !playOpeningScene &&
+      !hasStarted &&
+      safeTotal > 1 &&
+      activeIndex === 0
+    ) {
       start()
       return
     }
     const target = clampIndex(activeIndex + 1, safeTotal)
+    if (target === activeIndex) return
+    setHasStarted(true)
     setActiveIndex(target)
-    setSceneProgress(0)
-    if (target >= safeTotal - 1) {
+    resetProgress()
+    if (!playOpeningScene && target >= safeTotal - 1) {
       setIsPlaying(false)
     }
-  }, [activeIndex, hasStarted, safeTotal, start])
+  }, [
+    activeIndex,
+    hasStarted,
+    playOpeningScene,
+    resetProgress,
+    safeTotal,
+    start,
+  ])
 
   const prev = React.useCallback(() => {
     const target = clampIndex(activeIndex - 1, safeTotal)
+    if (target === activeIndex) return
     setActiveIndex(target)
-    setSceneProgress(0)
-    if (target === 0 && startAtIntro) {
+    resetProgress()
+    if (!playOpeningScene && target === 0 && startAtIntro) {
       setHasStarted(false)
       setIsPlaying(false)
     }
-  }, [activeIndex, safeTotal, startAtIntro])
+  }, [activeIndex, playOpeningScene, resetProgress, safeTotal, startAtIntro])
 
   const pause = React.useCallback(() => {
     setIsManualPause(true)
@@ -170,10 +233,10 @@ export function useStoryPlayer({
       return
     }
     setIsManualPause(false)
-    if (!isLast) {
+    if (canPlay && sceneProgress < 1) {
       setIsPlaying(true)
     }
-  }, [hasStarted, isLast, start])
+  }, [canPlay, hasStarted, sceneProgress, start])
 
   const togglePlayPause = React.useCallback(() => {
     if (!hasStarted) {
@@ -187,18 +250,10 @@ export function useStoryPlayer({
     }
   }, [hasStarted, isManualPause, isPlaying, pause, resume, start])
 
-  const replay = React.useCallback(() => {
-    const startIdx = safeTotal > 1 ? 1 : 0
-    setHasStarted(true)
-    setActiveIndex(startIdx)
-    setSceneProgress(0)
-    setIsManualPause(false)
-    setIsPlaying(!prefersReducedMotion && startIdx < safeTotal - 1)
-  }, [prefersReducedMotion, safeTotal])
-
   return {
     activeIndex,
     isPlaying: effectivePlaying,
+    hasPlayback: isPlaying || sceneProgress > 0,
     isManualPause,
     hasStarted,
     sceneProgress,
@@ -212,7 +267,6 @@ export function useStoryPlayer({
     pause,
     resume,
     togglePlayPause,
-    replay,
+    replay: start,
   }
 }
-
