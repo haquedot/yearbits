@@ -115,7 +115,7 @@ export function StoryPlayer({
         event.defaultPrevented ||
         isEditableElement(event.target) ||
         (event.target instanceof Element &&
-          event.target.closest("[data-slot=heatmap], [data-story-audio]"))
+          event.target.closest("[data-slot=heatmap], [data-story-audio], [role=dialog], [role=listbox]"))
       ) {
         return
       }

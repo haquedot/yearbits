@@ -12,6 +12,8 @@ This runbook documents production environment configuration, security controls, 
 | `APP_URL` | Yes | Canonical public origin for share links, `sitemap.xml`, `robots.txt`, and OG metadata | Example: `https://yearbits.com` |
 | `REDIS_URL` | Recommended (prod) | Shared cache + distributed fixed-window rate limiting across serverless/container instances | Falls back safely to bounded in-memory LRU when unset |
 | `GITHUB_GRAPHQL_URL` | Optional | Override GitHub GraphQL endpoint | Defaults to `https://api.github.com/graphql` |
+| `YEARBITS_VIDEO_EXPORT` | Optional (`0` default) | Enables `POST /api/v1/export/video` HyperFrames MP4 rendering on Node.js runtimes | Set to `1` only where `ffmpeg`, `ffprobe`, and headless Chromium are available |
+| `PRODUCER_HEADLESS_SHELL_PATH` | Optional | Path to verified Chromium / `chrome-headless-shell` executable for `@hyperframes/producer` | Or run `npx hyperframes browser ensure` during image build |
 
 ---
 

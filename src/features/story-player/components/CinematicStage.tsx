@@ -310,6 +310,7 @@ export function CinematicStage({
               isYearToDate={recap.period.isYearToDate}
               appBaseUrl={appBaseUrl}
               recap={recap}
+              onVideoDialogOpen={controller.pause}
               compact
             />
           )}
