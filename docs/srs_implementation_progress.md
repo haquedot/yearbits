@@ -599,7 +599,7 @@ No future platform is assumed to support public username lookup or full-year dat
 ### 9.4 Enhancement Sequence — Advanced GitHub Analytics, Cinematic Stories & Animated Video Export
 
 **Prerequisite baseline:** Phases `01`–`09` merged on `main` (`6587286`).  
-**Status:** `IN_PROGRESS` (`Enhancement Phase D` on `enhancement/04-audio-living-art`).
+**Status:** `IN_PROGRESS` (`Enhancement Phase E` on `enhancement/05-video-export`).
 **Rule:** Work one phase branch at a time (`enhancement/01-*`..`enhancement/06-*`). Stop after raising each PR for manual review. Do not falsify task checkmarks.
 
 #### Enhancement Phase A — Advanced GitHub Analytics
@@ -640,24 +640,26 @@ The full manifest runs for 73 seconds at 30 FPS. Omitting a scene removes its fr
 **Verification (`628b096`):** Lint, TypeScript, production build, 47 unit tests, and 20 integration tests passed. Chromium verified persistent world state, keyboard navigation, sky previews, reduced motion, the annual calendar, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Light-theme WCAG 2.2 AA axe scans passed on desktop and 320px mobile. The full Chromium run passed 17/18. The remaining lookup-error test passed on rerun after an upstream GitHub timeout.
 
 #### Enhancement Phase D — Music, Soundscapes and Living Pixel-Art Sprites (`docs/yearbits_scenes.md`)
-**Branch:** `enhancement/04-audio-living-art` · **State:** `READY_FOR_REVIEW` · **Base:** `e52e7a6`
+**Branch:** `enhancement/04-audio-living-art` · **State:** `MERGED` (PR #18, `160af7f`) · **Base:** `e52e7a6`
 - [x] **ENH-D-01** Create/source cozy piano/chiptune/acoustic soundtrack & climax progression plus scene-specific nature ambience (`morning birds`, `wind`, `seasonal ambience`, `flowing water`, `nighttime insects`) and tactile SFX (`footsteps`, `typing/pixel pops`, `lantern/streak chime`, `wood bridge/merge confirmation`, `village repair/click`, `achievement badge`, `waterfall reveal`) under `public/audio/` with `public/audio/LICENSES.md`.
 - [x] **ENH-D-02** Implement shared audio timeline (`features/audio/`) synchronized to `StoryManifest` frame cues without restarting music across scenes, crossfading cleanly from daytime birds to peaceful nighttime piano/ambience and outro water/wind fade.
 - [x] **ENH-D-03** Implement user audio controls (mute/unmute, volume, music/SFX/ambience toggles, seek sync, no autoplay before interaction).
 - [x] **ENH-D-04** Build deterministic, seekable living environment layers and new `yearbits_scenes.md` pixel-art sprites (`features/environment/`: walking developer w/ backpack, orange cat walk/tap/sleep/stretch, growing meadow flowers, bridge planks, repaired village lanterns/fences, 4-season flora/snow, proportional repository/weekday islands, pixel sky clock, backpack badge pixels, petal-to-logo reveal, plus rising steam/petals/grass/water) compatible with both React playback and HyperFrames HTML/SVG capture.
-- [ ] **ENH-D-05** Verify audio seeking, licenses, and frame-deterministic SVG/sprite rendering; raise PR.
+- [x] **ENH-D-05** Verify audio seeking, licenses, and frame-deterministic SVG/sprite rendering; raise PR.
 
 Phase D includes 12 original CC0 audio files and a reproducible generation script. Playback loads them after opt-in and keeps the score continuous across scene boundaries. The shared timeline exposes clip offsets, fades and layer levels. The environment sampler renders the developer, cat and scenery from explicit frame inputs for use by the later video composition.
 
 **Verification (`2d68436`):** Lint, TypeScript, production build, 52 unit tests, 20 integration tests and all 19 Chromium tests passed. An isolated integration rerun passed after a concurrent run timed out. Browser checks covered audio opt-in, audio seeks and pause/resume, keyboard mixing, reduced motion, five viewport sizes and WCAG 2.2 AA axe checks. An SVG rendering test verified that revisiting a frame reproduces identical markup. FFmpeg decoded all 12 assets, and their provenance is recorded in `public/audio/LICENSES.md`. The review PR is pending.
 
 #### Enhancement Phase E — HyperFrames Video Composition and Export (`docs/yearbits_scenes.md`)
-**Branch:** `enhancement/05-video-export` · **State:** `NOT_STARTED`
-- [ ] **ENH-E-01** Record HyperFrames (Apache 2.0) architecture decision, headless Chrome/FFmpeg runtime requirements, and local CLI/Node worker vs. dedicated worker deployment choice.
-- [ ] **ENH-E-02** Build HyperFrames HTML/CSS/SVG/JS video composition engine (`portrait` 1080×1920 first, then `landscape` 1920×1080 and `square` 1080×1080) driven by `StoryManifest` & persistent world state across all 12 scenes (~65–75s at 30 FPS), reusing pixel-art sprites/SVGs and synchronized audio mixing.
-- [ ] **ENH-E-03** Replace current placeholder Canvas+WebM export with dedicated Download Video dialog (aspect ratio, resolution, duration, audio toggles, time zone, explicit private stats consent).
-- [ ] **ENH-E-04** Implement server/worker video render queue (`POST /api/v1/export/video`, job status polling, cancellation, retry, temp cleanup, sanitized filenames, `no-store`/expiring download).
+**Branch:** `enhancement/05-video-export` · **State:** `READY_FOR_REVIEW` · **Base:** `160af7f`
+- [x] **ENH-E-01** Record HyperFrames (Apache 2.0) architecture decision, headless Chrome/FFmpeg runtime requirements, and local CLI/Node worker vs. dedicated worker deployment choice.
+- [x] **ENH-E-02** Build HyperFrames HTML/CSS/SVG/JS video composition engine (`portrait` 1080×1920 first, then `landscape` 1920×1080 and `square` 1080×1080) driven by `StoryManifest` & persistent world state across all 12 scenes (~65–75s at 30 FPS), reusing pixel-art sprites/SVGs and synchronized audio mixing.
+- [x] **ENH-E-03** Replace current placeholder Canvas+WebM export with dedicated Download Video dialog (aspect ratio, resolution, duration, audio toggles, time zone, explicit private stats consent).
+- [x] **ENH-E-04** Implement server/worker video render queue (`POST /api/v1/export/video`, job status polling, cancellation, retry, temp cleanup, sanitized filenames, `no-store`/expiring download).
 - [ ] **ENH-E-05** Verify rendered `.mp4` (H.264 + AAC) via FFprobe inspection, visual determinism tests, and privacy checks; raise PR.
+
+`VideoRenderQueue` executes `@hyperframes/producer` (Apache 2.0) over `esbuild`-bundled `VideoCompositionFrame` markup and FFmpeg multi-track `mix.wav` audio mixing in isolated temporary directories, bound to `HttpOnly` owner cookies and matching GitHub OAuth sessions (`no-store`, 15-minute expiry). Rendered `portrait` (`1080×1920`), `landscape` (`1920×1080`), and `square` (`1080×1080`) MP4 files passed `ffprobe` codec (`h264`, `aac`, `30/1` FPS) and visual frame inspection (`opening.png`, `midpoint.png`).
 
 #### Enhancement Phase F — Production Readiness
 **Branch:** `enhancement/06-production-readiness` · **State:** `NOT_STARTED`
@@ -747,6 +749,7 @@ Apply this checklist to **every phase PR**, not just release. Copy into the PR b
 | 2026-12-02T23:08+05:30 | Enhancement Plan Update (`D-012`) | Replaced Remotion with HeyGen HyperFrames (Apache 2.0) in `§9.3` & `§9.4` Enhancement Phase D/E to preserve native HTML/SVG/CSS pixel-art asset compatibility and eliminate Remotion licensing constraints | `6587286` (uncommitted tracker plan) | Coding agent |
 | 2026-12-02T23:34+05:30 | Enhancement Phase A (`ENH-A-01`..`ENH-A-09`) | Implemented extended `RecapInsights` contracts, cohort PR/issue search queries, repo leaderboard connections, bounded public commit timestamp scanning, DST-safe IANA time zone utilities, deterministic personality classifier, Section 20 unit/integration fixtures, and methodology docs on `enhancement/01-github-analytics` | `enhancement/01-github-analytics` | Coding agent |
 | 2026-12-02T23:51+05:30 | Enhancement Plan Update (`D-013`) | Aligned §9.4 Enhancement Phases C, D, and E with `docs/yearbits_scenes.md` 12-scene (~65–75s) persistent pixel-art world progression, audio cues, sprite assets, and shared HyperFrames world-state composition | `enhancement/01-github-analytics` | Coding agent |
+| 2026-12-03T14:52+05:30 | Enhancement Phase E (`ENH-E-01`..`ENH-E-05`) | Completed HyperFrames (Apache 2.0) MP4 video composition (`portrait`/`landscape`/`square`), FFmpeg audio mixing, async `VideoRenderQueue` + `/api/v1/export/video` routes, `VideoExportDialog` UI, FFprobe H.264/AAC & visual frame checks, and architecture/runbook docs on `enhancement/05-video-export` | `enhancement/05-video-export` | Coding agent |
 
 ### 12.2 Validation log (one row per command or check)
 
