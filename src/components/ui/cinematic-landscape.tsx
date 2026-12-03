@@ -1,17 +1,40 @@
 import { useId } from "react"
 import { sampleEnvironmentFrame, seeded, type EnvironmentFrameInput } from "@/features/environment/story-environment"
+import {
+  buildSummaryDeck,
+  formatStoryFactValue,
+  SCENE_META,
+  splitSceneFacts,
+} from "@/features/story-player/lib/scene-presentation"
+import type { StoryFact } from "@/features/story-player/lib/story-manifest"
 import type { SeriesPoint } from "@/features/wrapped"
+import { formatHour12 } from "@/lib/timezone"
+import { alignCalendarWeeks, computeCommitDensityPercent } from "./heatmap"
 import { CatSprite, DeveloperSprite } from "./cinematic-sprites"
 import { art, StoryImage, Stone, Lantern, Cottage, CameraIsland, WoodenBridge, PixelFlower } from "./cinematic-art"
 
 const blossom = ["var(--brand-coral)", art.rose, art.cream]
-const heat = ["var(--heatmap-0)", "var(--heatmap-1)", "var(--heatmap-2)", "var(--heatmap-3)", "var(--heatmap-4)"]
+
+export interface CinematicLandscapeProps extends EnvironmentFrameInput {
+  calendar: SeriesPoint[]
+  animationTimeSeconds?: number
+  displayName?: string
+  username?: string
+  year?: number
+  facts?: readonly StoryFact[]
+  timezone?: string
+}
 
 export function CinematicLandscape({
   calendar,
   animationTimeSeconds,
+  displayName,
+  username,
+  year,
+  facts = [],
+  timezone,
   ...input
-}: EnvironmentFrameInput & { calendar: SeriesPoint[]; animationTimeSeconds?: number }) {
+}: CinematicLandscapeProps) {
   const { world, sceneId, progress, seed, targetWorld, reducedMotion } = input
   const living = sampleEnvironmentFrame(input)
   const { zoom, centerX, centerY } = living.camera
@@ -23,7 +46,6 @@ export function CinematicLandscape({
     Number.isFinite(input.frame) && Number.isFinite(input.fps) && input.fps > 0
       ? input.frame / input.fps
       : progress * 5
-  // Pass the absolute story time from the player / video renderer for seamless ambient motion.
   const t = reducedMotion ? 0 : (animationTimeSeconds ?? frameTime)
   const skies: Record<string, [string, string]> = {
     morning: ["var(--story-sky-morning-top)", "var(--story-sky-morning-bottom)"],
@@ -42,6 +64,52 @@ export function CinematicLandscape({
         : undefined
   const leftBank = "M-96 112L-18 111 -4 108 7 109 12 105 27 105 37 103 56 104 61 103 76 105 87 106 95 108 104 111 109 110 115 114 123 115 126 120 134 124 134 127 139 129 140 133 146 137 144 141 140 143 139 148 132 149 128 153 119 155 110 155 102 159 88 162 67 164 49 168 25 170 -96 184Z"
   const rightBank = "M198 129L201 126 205 126 211 121 219 120 225 118 234 117 247 113 257 114 264 111 275 111 289 110 303 111 335 110 416 113 416 200 282 172 268 169 251 163 242 162 229 155 220 152 215 149 208 145 205 139 201 137Z"
+
+  const visibleCalendarCount =
+    sceneId === "seasons"
+      ? Math.ceil(calendar.length * Math.min(1, progress / 0.75))
+      : calendar.length
+  const visibleCalendarPoints = calendar.slice(0, visibleCalendarCount)
+  const calendarWeeks = alignCalendarWeeks(visibleCalendarPoints)
+  const maxCalendarCount = calendar.reduce(
+    (max, point) => (typeof point.y === "number" && point.y > max ? point.y : max),
+    0
+  )
+
+  const hasIdentityOrFacts = Boolean(displayName || username || facts.length > 0)
+  const isSummaryScene = sceneId === "finale" || sceneId === "departure"
+  const { hero, secondary } = splitSceneFacts({
+    id: sceneId,
+    title: "",
+    narration: "",
+    facts: [...facts],
+    startFrame: 0,
+    durationFrames: 1,
+    world,
+  })
+  const summaryDeck = isSummaryScene ? buildSummaryDeck([...facts]) : null
+  const meta = SCENE_META[sceneId]
+
+  const headingFont = "var(--font-yearbits-heading), Outfit, sans-serif"
+  const monoFont = "var(--font-yearbits-mono), GeistMono, monospace"
+  const pixelFont = "var(--font-yearbits-pixel), Pixelify, sans-serif"
+
+  const summaryCells: { label: string; value: string }[] = []
+  if (summaryDeck) {
+    if (summaryDeck.headline) {
+      summaryCells.push({
+        label: summaryDeck.headline.label,
+        value: formatStoryFactValue(summaryDeck.headline),
+      })
+    }
+    for (const group of summaryDeck.groups) {
+      for (const item of group.items) {
+        if (summaryCells.length < 5) {
+          summaryCells.push({ label: item.label, value: item.value })
+        }
+      }
+    }
+  }
 
   return (
     <svg
@@ -110,10 +178,12 @@ export function CinematicLandscape({
         <g opacity={isNight ? 0.95 : 0.9}>
           {isNight ? (
             <g>
-              <path
-                d="M194.83 36.88A12 12 0 1 1 183.55 18.09A11 11 0 0 0 194.83 36.88Z"
-                fill="var(--story-moon)"
-              />
+              <g transform="translate(-20 0)">
+                <path
+                  d="M194.83 36.88A12 12 0 1 1 183.55 18.09A11 11 0 0 0 194.83 36.88Z"
+                  fill="var(--story-moon)"
+                />
+              </g>
               {Array.from({ length: 40 }, (_, i) => (
                 <rect
                   key={i}
@@ -199,7 +269,6 @@ export function CinematicLandscape({
           {[leftBank, rightBank].map((d, i) => (
             <path key={i} d={d} fill={ref("bankShade")} />
           ))}
-          {/* Varied banks and ground detail, clipped to the actual walkable terrain. */}
           <g clipPath={ref("banks")}>
             <path
               d="M-28 143Q35 131 76 138T137 133M203 139Q240 139 269 124T360 125"
@@ -255,29 +324,46 @@ export function CinematicLandscape({
         ))}
 
         {world.calendar &&
-          calendar
-            .slice(
-              0,
-              sceneId === "seasons"
-                ? Math.ceil(calendar.length * Math.min(1, progress / 0.75))
-                : undefined
-            )
-            .map(({ x, y, level }, i) => (
-              <rect
-                key={x}
-                x={14 + Math.floor(i / 7) * 2}
-                y={108 + (i % 7) * 2}
-                width="1.65"
-                height="1.65"
-                fill={
-                  level === "future"
-                    ? "var(--heatmap-future)"
-                    : y === null
-                      ? "var(--heatmap-unknown)"
-                      : heat[Math.max(0, Math.min(4, Math.floor(typeof level === "number" ? level : y)))]
-                }
-              />
-            ))}
+          calendarWeeks.map((week, weekIdx) =>
+            week.map((point, rowIdx) => {
+              if (!point) return null
+              const isUnknown = point.y === null && point.level !== "future"
+              const isFuture = point.level === "future"
+              const count = typeof point.y === "number" ? point.y : 0
+              const density =
+                !isUnknown && !isFuture && count > 0
+                  ? computeCommitDensityPercent(count, maxCalendarCount) / 100
+                  : 0
+              return (
+                <g key={point.x}>
+                  <rect
+                    x={14 + weekIdx * 2}
+                    y={108 + rowIdx * 2}
+                    width="1.65"
+                    height="1.65"
+                    fill={
+                      isFuture
+                        ? "var(--heatmap-future)"
+                        : isUnknown
+                          ? "var(--heatmap-unknown)"
+                          : "var(--heatmap-0)"
+                    }
+                  />
+                  {density > 0 && (
+                    <rect
+                      x={14 + weekIdx * 2}
+                      y={108 + rowIdx * 2}
+                      width="1.65"
+                      height="1.65"
+                      fill="var(--brand-deep-red)"
+                      fillOpacity={density}
+                    />
+                  )}
+                </g>
+              )
+            })
+          )}
+
         {living.flowers.map(({ x, y, tilt, growth, accent }, index) => (
           <g key={index} transform={`translate(${x} ${y}) rotate(${tilt}) scale(${growth})`}>
             <PixelFlower
@@ -342,6 +428,30 @@ export function CinematicLandscape({
               transform={`rotate(${living.clockTurn})`}
             />
             <circle r="2" fill="var(--story-ink)" />
+            <g transform="translate(0 30)">
+              <rect
+                x="-30"
+                y="-5.5"
+                width="60"
+                height="11"
+                rx="5.5"
+                fill="var(--card)"
+                fillOpacity="0.94"
+                stroke="var(--border)"
+                strokeWidth="0.6"
+              />
+              <text
+                x="0"
+                y="1.8"
+                textAnchor="middle"
+                fill="var(--foreground)"
+                fontSize="5.4"
+                fontWeight="800"
+                fontFamily={headingFont}
+              >
+                {`${formatHour12(world.clockHour)}${timezone ? ` ${timezone.split("/").pop()?.replace(/_/g, " ")}` : ""}`}
+              </text>
+            </g>
           </g>
         )}
         <g opacity={isNight ? 0.92 : 1}>
@@ -418,18 +528,231 @@ export function CinematicLandscape({
             <path
               d="M0 0h5v2h2v4H3V4H0Z"
               fill="var(--brand-coral)"
-              transform={`translate(${237 - progress * 115} ${20 + progress * 52})`}
+              transform={`translate(${237 - progress * 115} ${28 + progress * 50})`}
             />
           ) : (
             <image
               href="/assets/logos/logo_icon.png"
-              x="143"
-              y="43"
-              width="34"
-              height="34"
+              x="144"
+              y="58"
+              width="32"
+              height="32"
             />
           ))}
       </g>
+
+      {/* Screen-space storybook HUD inside the SVG landscape (never obscured by camera pan) */}
+      {hasIdentityOrFacts && isSummaryScene && summaryDeck && (
+        <g>
+          <rect
+            x="10"
+            y="6"
+            width="300"
+            height={summaryCells.length > 0 ? "44" : "22"}
+            rx="5"
+            fill="var(--card)"
+            fillOpacity={isNight ? "0.9" : "0.94"}
+            stroke="var(--border)"
+            strokeWidth="0.7"
+          />
+          <rect x="14" y="10" width="2.4" height="10" rx="1.2" fill="var(--brand-deep-red)" />
+          <text
+            x="19.5"
+            y="14.5"
+            fill="var(--foreground)"
+            fontSize="6.4"
+            fontWeight="800"
+            fontFamily={headingFont}
+          >
+            {displayName || username || meta.chapter}
+          </text>
+          <text
+            x="19.5"
+            y="19.8"
+            fill="var(--muted-foreground)"
+            fontSize="4.2"
+            fontFamily={monoFont}
+          >
+            {`${username ? `@${username}` : ""}${year ? ` · ${year}` : ""}${timezone ? ` · ${timezone}` : ""}`.replace(/^ · /, "")}
+          </text>
+          {summaryDeck.personality && (
+            <text
+              x="303"
+              y="16.2"
+              textAnchor="end"
+              fill="var(--primary)"
+              fontSize="6.2"
+              fontWeight="700"
+              fontFamily={pixelFont}
+            >
+              {String(summaryDeck.personality.value)}
+            </text>
+          )}
+          {summaryCells.length > 0 && (
+            <>
+              <line
+                x1="15"
+                y1="23.5"
+                x2="305"
+                y2="23.5"
+                stroke="var(--border)"
+                strokeWidth="0.45"
+              />
+              {summaryCells.map((cell, index) => {
+                const slotWidth = 286 / summaryCells.length
+                const cx = 17 + slotWidth * index + slotWidth / 2
+                return (
+                  <g key={cell.label}>
+                    {index > 0 && (
+                      <line
+                        x1={17 + slotWidth * index}
+                        y1="26"
+                        x2={17 + slotWidth * index}
+                        y2="46.5"
+                        stroke="var(--border)"
+                        strokeWidth="0.4"
+                      />
+                    )}
+                    <text
+                      x={cx}
+                      y="32"
+                      textAnchor="middle"
+                      fill="var(--muted-foreground)"
+                      fontSize="3.8"
+                      fontWeight="600"
+                      fontFamily={monoFont}
+                    >
+                      {cell.label.toUpperCase()}
+                    </text>
+                    <text
+                      x={cx}
+                      y="41.5"
+                      textAnchor="middle"
+                      fill={index === 0 ? "var(--primary)" : "var(--foreground)"}
+                      fontSize={cell.value.length > 14 ? "5.2" : "7"}
+                      fontWeight="800"
+                      fontFamily={headingFont}
+                    >
+                      {cell.value}
+                    </text>
+                  </g>
+                )
+              })}
+            </>
+          )}
+        </g>
+      )}
+
+      {hasIdentityOrFacts && !isSummaryScene && (() => {
+        const nameText = displayName || (username ? `@${username}` : "")
+        const metaText = `${username ? `@${username}` : ""}${year ? ` · ${year}` : ""}`.replace(/^ · /, "")
+        const leftWidth = Math.min(164, Math.max(106, Math.max(nameText.length * 3.5, metaText.length * 2.6) + 18))
+        const heroTitle = hero ? hero.label.toUpperCase() : ""
+        const heroValue = hero ? formatStoryFactValue(hero) : ""
+        const secondaryText = secondary
+          .slice(0, 2)
+          .map((item) => `${item.label.split(" ")[0]}: ${formatStoryFactValue(item)}`)
+          .join(" · ")
+        const rightWidth = hero
+          ? Math.min(
+              140,
+              Math.max(
+                104,
+                Math.max(heroTitle.length * 2.55, heroValue.length * 4.8, secondaryText.length * 2.3) + 14
+              )
+            )
+          : 0
+        const rightX = 312 - rightWidth
+
+        return (
+          <g>
+            {(displayName || username) && (
+              <g>
+                <rect
+                  x="8"
+                  y="7"
+                  width={leftWidth}
+                  height="20"
+                  rx="4.5"
+                  fill="var(--card)"
+                  fillOpacity={isNight ? "0.9" : "0.94"}
+                  stroke="var(--border)"
+                  strokeWidth="0.65"
+                />
+                <rect x="11.5" y="10.5" width="2.2" height="13" rx="1.1" fill="var(--brand-deep-red)" />
+                <text
+                  x="16.5"
+                  y="15.8"
+                  fill="var(--foreground)"
+                  fontSize={nameText.length > 30 ? "4.7" : "5.8"}
+                  fontWeight="800"
+                  fontFamily={headingFont}
+                >
+                  {nameText}
+                </text>
+                <text
+                  x="16.5"
+                  y="22.8"
+                  fill="var(--muted-foreground)"
+                  fontSize="4.1"
+                  fontFamily={monoFont}
+                >
+                  {metaText}
+                </text>
+              </g>
+            )}
+            {hero && (
+              <g>
+                <rect
+                  x={rightX}
+                  y="7"
+                  width={rightWidth}
+                  height={secondary.length > 0 ? "27" : "21"}
+                  rx="4.5"
+                  fill="var(--card)"
+                  fillOpacity={isNight ? "0.9" : "0.94"}
+                  stroke="var(--border)"
+                  strokeWidth="0.65"
+                />
+                <text
+                  x="306"
+                  y="13.5"
+                  textAnchor="end"
+                  fill="var(--primary)"
+                  fontSize="3.8"
+                  fontWeight="700"
+                  fontFamily={monoFont}
+                >
+                  {heroTitle}
+                </text>
+                <text
+                  x="306"
+                  y="23"
+                  textAnchor="end"
+                  fill="var(--foreground)"
+                  fontSize={heroValue.length > 14 ? "6" : "8.4"}
+                  fontWeight="800"
+                  fontFamily={sceneId === "badge" ? pixelFont : headingFont}
+                >
+                  {heroValue}
+                </text>
+                {secondary.length > 0 && (
+                  <text
+                    x="306"
+                    y="30.2"
+                    textAnchor="end"
+                    fill="var(--muted-foreground)"
+                    fontSize="3.9"
+                    fontFamily={monoFont}
+                  >
+                    {secondaryText}
+                  </text>
+                )}
+              </g>
+            )}
+          </g>
+        )
+      })()}
     </svg>
   )
 }

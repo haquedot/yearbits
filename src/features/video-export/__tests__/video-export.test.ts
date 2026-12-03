@@ -70,7 +70,6 @@ describe("video composition and render queue", () => {
     expect(openingA).not.toBe(midpoint)
     expect(openingA).toContain('data-video-scene="arrival"')
     expect(openingA).toContain("Video fixture")
-    expect(openingA).toContain("video-hud")
     expect(midpoint).toContain('data-video-scene="projects"')
     expect(closing).toContain('data-video-scene="departure"')
     expect(closing).toContain("video-summary-deck")

@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useRef, useState } from "react"
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import {
   Activity,
   Award,
@@ -48,13 +48,22 @@ import {
 } from "@/features/story-player/lib/scene-presentation"
 import {
   SKY_PHASES,
+  skyForHour,
   worldAtFrame,
   type CinematicSceneId,
   type SkyPhase,
+  type StoryFact,
   type StoryManifest,
 } from "@/features/story-player/lib/story-manifest"
 import type { StoryPlayerController } from "@/features/story-player/hooks/use-story-player"
 import type { Recap } from "@/features/wrapped"
+import {
+  formatHour12,
+  formatLocalDateTimeAmPm,
+  formatLocalTimeAmPm,
+  getBrowserLocalTimezone,
+  rebucketTimestampsByTimezone,
+} from "@/lib/timezone"
 
 const skyHours = {
   morning: 6,
@@ -93,6 +102,12 @@ const groupIcons = {
   other: Sparkles,
 } as const
 
+const emptySubscribe = () => () => {}
+const subscribeHalfMinute = (callback: () => void) => {
+  const timer = window.setInterval(callback, 30_000)
+  return () => window.clearInterval(timer)
+}
+
 function trustedAvatar(url?: string) {
   if (!url) return undefined
   try {
@@ -126,6 +141,125 @@ export function CinematicStage({
   const [showCalendar, setShowCalendar] = useState(false)
   const calendarId = useId()
   const arrivalHeading = useRef<HTMLHeadingElement>(null)
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false)
+  const timeBucket = useSyncExternalStore(
+    subscribeHalfMinute,
+    () => Math.floor(Date.now() / 30_000),
+    () => 0
+  )
+  const localTimezone = isClient ? getBrowserLocalTimezone() : null
+  const systemTimeLabel =
+    localTimezone && timeBucket > 0
+      ? formatLocalTimeAmPm(new Date(timeBucket * 30_000), localTimezone)
+      : null
+
+  const authoredTimestamps = recap.insights?.commitTime?.authoredTimestamps
+  const localRhythm = useMemo(() => {
+    if (
+      !localTimezone ||
+      !authoredTimestamps?.length ||
+      localTimezone === manifest.timezone
+    ) {
+      return null
+    }
+    return rebucketTimestampsByTimezone(authoredTimestamps, localTimezone)
+  }, [authoredTimestamps, localTimezone, manifest.timezone])
+
+  const activeTimezone = localRhythm?.timezone ?? localTimezone ?? manifest.timezone
+  const localizedManifest = useMemo<StoryManifest>(() => {
+    if (!localRhythm) {
+      return manifest
+    }
+    const peak = Math.max(
+      1,
+      ...localRhythm.weekdayDistribution.map((day) => day.count)
+    )
+    const scaledWeekdays = localRhythm.weekdayDistribution.map((day) =>
+      day.count > 0 ? Math.max(1, Math.round((day.count / peak) * 12)) : 0
+    )
+    const peakHour = localRhythm.mostActiveHour?.hour ?? null
+    const peakHourText = localRhythm.mostActiveHour
+      ? `${formatHour12(localRhythm.mostActiveHour.hour)} ${localRhythm.timezone}`
+      : null
+    const peakWeekdayText = localRhythm.mostActiveWeekday?.weekday ?? null
+    const localizedSky = peakHour !== null ? skyForHour(peakHour) : null
+
+    const remapFacts = (sceneId: CinematicSceneId, facts: StoryFact[]): StoryFact[] => {
+      if (sceneId === "rhythm" && localRhythm.mostActiveWeekday) {
+        return [
+          { label: "Most active commit weekday", value: localRhythm.mostActiveWeekday.weekday },
+          ...localRhythm.weekdayDistribution.map((day) => ({
+            label: day.weekday,
+            value: day.count,
+            unit: "commits",
+          })),
+        ]
+      }
+      if (sceneId === "clock" && localRhythm.mostActiveHour) {
+        return [
+          {
+            label: "Peak commit hour",
+            value: `${formatHour12(localRhythm.mostActiveHour.hour)} ${localRhythm.timezone}`,
+          },
+          {
+            label: "Accessible commits at this hour",
+            value: localRhythm.mostActiveHour.count,
+          },
+        ]
+      }
+      if (sceneId === "finale" || sceneId === "departure") {
+        return facts.map((fact) => {
+          if (fact.label === "Most active commit weekday" && peakWeekdayText) {
+            return { ...fact, value: peakWeekdayText }
+          }
+          if (fact.label === "Peak accessible commit hour" && peakHourText) {
+            return { ...fact, value: peakHourText }
+          }
+          return fact
+        })
+      }
+      return facts
+    }
+
+    let seenClock = false
+    return {
+      ...manifest,
+      timezone: localRhythm.timezone,
+      scenes: manifest.scenes.map((scene) => {
+        if (scene.id === "clock") {
+          seenClock = true
+        }
+        const shouldUseLocalizedSky =
+          localizedSky !== null &&
+          (scene.id === "clock" ||
+            (seenClock && (scene.id === "badge" || scene.id === "finale")))
+        const departureSky =
+          scene.id === "departure" && localizedSky
+            ? localizedSky === "night"
+              ? "night"
+              : "sunset"
+            : scene.world.sky
+
+        return {
+          ...scene,
+          facts: remapFacts(scene.id, scene.facts),
+          world: {
+            ...scene.world,
+            weekdays:
+              localRhythm.weekdayDistribution.length > 0
+                ? scaledWeekdays
+                : scene.world.weekdays,
+            peakWeekday:
+              localRhythm.mostActiveWeekday?.weekdayIndex ??
+              scene.world.peakWeekday,
+            clockHour: peakHour ?? scene.world.clockHour,
+            sky: shouldUseLocalizedSky ? localizedSky : departureSky,
+          },
+        }
+      }),
+    }
+  }, [localRhythm, manifest])
+
   const skyPreview =
     active.id === "clock" &&
     preview?.scene === controller.activeIndex &&
@@ -138,11 +272,14 @@ export function CinematicStage({
       : 1
   const frame =
     active.startFrame + Math.round(progress * (active.durationFrames - 1))
-  const { scene, previous, world } = worldAtFrame(manifest, frame)
+  const { scene, previous, world } = worldAtFrame(localizedManifest, frame)
   const sky = skyPreview
     ? { ...world, sky: skyPreview, clockHour: skyHours[skyPreview] }
     : world
   const date = recap.period.asOf.slice(0, 10)
+  const formattedLocalAsOf = localTimezone
+    ? `${formatLocalDateTimeAmPm(recap.period.asOf, localTimezone)} (${localTimezone})`
+    : `Through ${date} (UTC)`
 
   const avatarSrc = trustedAvatar(recap.profile.avatarUrl)
   const initials = recap.profile.username.slice(0, 2).toUpperCase() || "YB"
@@ -151,94 +288,29 @@ export function CinematicStage({
   const { hero, secondary } = splitSceneFacts(scene)
   const isSummaryScene = scene.id === "finale" || scene.id === "departure"
   const summaryDeck = isSummaryScene ? buildSummaryDeck(scene.facts) : null
-  const hudStat = isSummaryScene
-    ? (summaryDeck?.personality ?? summaryDeck?.headline ?? hero)
-    : hero
 
   return (
     <Stack gap="sm">
-      <Surface className="relative overflow-hidden rounded-2xl border border-border shadow-tactile-sm">
+      <Surface className="overflow-hidden rounded-2xl border border-border shadow-tactile-sm">
         <CinematicLandscape
           world={sky}
           sceneId={scene.id}
           previousId={previous?.id}
           progress={progress}
-          seed={manifest.seed}
-          calendar={manifest.calendar}
+          seed={localizedManifest.seed}
+          calendar={localizedManifest.calendar}
           frame={frame}
-          fps={manifest.fps}
-          animationTimeSeconds={frame / manifest.fps}
+          fps={localizedManifest.fps}
+          animationTimeSeconds={frame / localizedManifest.fps}
           targetWorld={scene.world}
           reducedMotion={controller.isReducedMotion}
           skyPreview={skyPreview !== null}
+          displayName={recap.profile.displayName}
+          username={recap.profile.username}
+          year={localizedManifest.year}
+          facts={scene.facts}
+          timezone={activeTimezone}
         />
-
-        {/* In-scene visual HUD overlay displaying chapter, name, and spotlight stat */}
-        <Flex
-          aria-hidden="true"
-          justify="between"
-          align="start"
-          gap="xs"
-          className="pointer-events-none absolute inset-x-2 top-2 sm:inset-x-3 sm:top-3"
-        >
-          <Surface
-            variant="pill"
-            className="flex max-w-[58%] items-center gap-1.5 border-border/90 bg-card/95 px-2 py-0.5 shadow-tactile-sm sm:gap-2 sm:px-2.5 sm:py-1"
-          >
-            <Avatar className="size-4 shrink-0 sm:size-5">
-              {avatarSrc && <AvatarImage src={avatarSrc} alt="" />}
-              <AvatarFallback className="bg-primary text-[9px] font-bold text-primary-foreground">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <Text
-              as="span"
-              size="xs"
-              weight="semibold"
-              className="truncate text-[11px] leading-tight sm:text-xs"
-            >
-              {recap.profile.displayName}
-            </Text>
-            <Text
-              as="span"
-              size="xs"
-              font="mono"
-              tone="muted"
-              className="hidden truncate text-[10px] sm:inline"
-            >
-              @{recap.profile.username} · {manifest.year}
-            </Text>
-          </Surface>
-
-          {hudStat && (
-            <Surface
-              variant="card"
-              className="max-w-[42%] rounded-xl border-border/90 bg-card/95 px-2 py-1 text-right shadow-tactile-sm sm:px-3 sm:py-1.5"
-            >
-              <Stack gap="none">
-                <Text
-                  as="span"
-                  font="mono"
-                  size="xs"
-                  tone="primary"
-                  weight="semibold"
-                  className="truncate text-[9px] leading-none uppercase tracking-wider sm:text-[10px]"
-                >
-                  {hudStat.label}
-                </Text>
-                <Text
-                  as="span"
-                  font="heading"
-                  weight="bold"
-                  tabular
-                  className="truncate text-xs leading-tight text-foreground sm:text-base"
-                >
-                  {formatStoryFactValue(hudStat)}
-                </Text>
-              </Stack>
-            </Surface>
-          )}
-        </Flex>
       </Surface>
 
       <Surface variant="card" padding="md">
@@ -339,11 +411,12 @@ export function CinematicStage({
               )}
               <Text size="xs" tone="muted">
                 {resolveCoverageLabel(
-                  manifest.coverage,
+                  localizedManifest.coverage,
                   recap.period.isYearToDate
                 )}{" "}
-                · Through {date} (UTC)
-                {manifest.scope === "owner-aggregate"
+                · {formattedLocalAsOf}
+                {systemTimeLabel ? ` · System time ${systemTimeLabel}` : ""}
+                {localizedManifest.scope === "owner-aggregate"
                   ? " · Includes authorized private totals"
                   : ""}
               </Text>
@@ -422,7 +495,7 @@ export function CinematicStage({
                         tone="muted"
                         className="truncate"
                       >
-                        @{recap.profile.username} · {manifest.timezone}
+                        @{recap.profile.username} · {activeTimezone}
                       </Text>
                     </Stack>
                   </Flex>

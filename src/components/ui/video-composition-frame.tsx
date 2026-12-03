@@ -11,7 +11,7 @@ import {
 import { worldAtFrame } from "@/features/story-player/lib/story-manifest"
 import { sourceFrame, type VideoComposition } from "@/features/video-export/video-export"
 
-/** Captures the same scenery as the interactive stage, with export-safe typography and integrated summary cards. */
+/** Captures the same scenery as the interactive stage, with in-SVG scene stats, export-safe typography, and integrated summary cards. */
 export function VideoCompositionFrame({ composition, seconds }: {
   composition: VideoComposition
   seconds: number
@@ -25,9 +25,6 @@ export function VideoCompositionFrame({ composition, seconds }: {
   const { hero, secondary } = splitSceneFacts(scene)
   const isSummaryScene = scene.id === "finale" || scene.id === "departure"
   const summaryDeck = isSummaryScene ? buildSummaryDeck(scene.facts) : null
-  const hudStat = isSummaryScene
-    ? (summaryDeck?.personality ?? summaryDeck?.headline ?? hero)
-    : hero
 
   return (
     <main
@@ -46,19 +43,12 @@ export function VideoCompositionFrame({ composition, seconds }: {
             sceneId={scene.id} previousId={previous?.id} progress={progress}
             fps={manifest.fps} seed={manifest.seed} frame={frame}
             animationTimeSeconds={frame / manifest.fps}
+            displayName={displayName}
+            username={username}
+            year={manifest.year}
+            facts={scene.facts}
+            timezone={manifest.timezone}
           />
-          <div className="video-hud" aria-hidden="true">
-            <div className="video-hud-pill video-hud-chapter">
-              <span className="video-hud-tag">{meta.chapter}</span>
-              <span className="video-hud-name">{displayName}</span>
-            </div>
-            {hudStat && (
-              <div className="video-hud-pill video-hud-stat">
-                <span className="video-hud-tag">{hudStat.label}</span>
-                <strong className="video-hud-value">{formatStoryFactValue(hudStat)}</strong>
-              </div>
-            )}
-          </div>
         </div>
         <div className="video-copy">
           <div className="video-copy-meta">
@@ -172,7 +162,7 @@ export function VideoCompositionFrame({ composition, seconds }: {
         </div>
       </section>
       <footer className="video-footer">
-        <span>Through {asOf} (UTC)</span>
+        <span>Through {asOf} ({manifest.timezone})</span>
         <span>{manifest.scope === "owner-aggregate" ? "Includes authorized private totals" : "Public GitHub activity"}</span>
         <div className="video-progress" aria-hidden="true"><span style={{ transform: `scaleX(${(frame + 1) / (total * manifest.fps)})` }} /></div>
       </footer>

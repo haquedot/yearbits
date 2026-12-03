@@ -95,5 +95,22 @@ describe("frame-driven cinematic environment", () => {
       )
     expect(renderAtTime(1.5)).not.toBe(renderAtTime(4.2))
     expect(renderAtTime(1.5)).toBe(renderAtTime(1.5))
+
+    const withSceneStats = renderToStaticMarkup(
+      createElement(CinematicLandscape, {
+        ...input,
+        sceneId: "clock",
+        world: { ...state, clockHour: 22, sky: "night" },
+        displayName: "Merajul Haque",
+        username: "haquedot",
+        year: 2026,
+        timezone: "Asia/Kolkata",
+        facts: [{ label: "Peak commit hour", value: "10:00 PM Asia/Kolkata" }],
+        calendar: [],
+      })
+    )
+    expect(withSceneStats).toContain("Merajul Haque")
+    expect(withSceneStats).toContain("@haquedot")
+    expect(withSceneStats).toContain("10:00 PM")
   })
 })

@@ -38,7 +38,7 @@ export function makeVideo(aspect: VideoExportOptions["aspect"] = "portrait"): Vi
                 { label: "Pull request reviews", value: 9 },
                 { label: "Top measured public project", value: "fixture/yearbits" },
                 { label: "Most active commit weekday", value: "Sunday" },
-                { label: "Peak accessible commit hour", value: "22:00 UTC" },
+                { label: "Peak accessible commit hour", value: "10:00 PM UTC" },
                 { label: "Developer personality", value: "The Midnight Builder" },
               ]
             : [{ label: "Fixture activity", value: next }],
