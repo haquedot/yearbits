@@ -1,12 +1,12 @@
 import "server-only"
 
 import { execFile } from "node:child_process"
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
-import { homedir } from "node:os"
+import { access, copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { availableParallelism, freemem, homedir } from "node:os"
 import { dirname, join } from "node:path"
 import { promisify } from "node:util"
 
-import { createRenderJob, executeRenderJob } from "@hyperframes/producer"
+import { createRenderJob, executeRenderJob, resolveConfig } from "@hyperframes/producer"
 import { build } from "esbuild"
 
 import { AUDIO_ASSETS, buildStoryAudioTimeline } from "@/features/audio/story-audio-timeline"
@@ -14,6 +14,7 @@ import type { VideoComposition } from "@/features/video-export/video-export"
 
 const run = promisify(execFile)
 const sourceDirectory = "src/features/video-export/composition"
+const gibibyte = 1024 ** 3
 const staticAssets = [
   ["public/assets/home/yearbits-modal-background-export.png", "assets/home/yearbits-modal-background-export.png"],
   ["public/assets/logos/logo_icon.png", "assets/logos/logo_icon.png"],
@@ -41,6 +42,23 @@ const staticAssets = [
   ["src/features/sharing/server/fonts/pixelify-sans-latin.woff2", "pixelify-sans-latin.woff2"],
   ["src/features/sharing/server/fonts/geist-mono-latin.woff2", "geist-mono-latin.woff2"],
 ] as const
+
+export function captureWorkerCount(
+  frames: number,
+  cores = availableParallelism(),
+  freeBytes = freemem(),
+  workerSetting = process.env.YEARBITS_VIDEO_WORKERS
+) {
+  const configured = Number(workerSetting)
+  if (Number.isInteger(configured) && configured >= 1 && configured <= 4) {
+    return configured
+  }
+  if (frames <= 120) return 1
+  // Keep CPU and memory available for Next.js, audio mixing, and H.264 encoding.
+  const cpuBudget = Math.floor(cores / 2)
+  const memoryBudget = Math.floor((freeBytes - gibibyte) / (0.75 * gibibyte))
+  return Math.max(1, Math.min(4, cpuBudget, memoryBudget))
+}
 
 async function mixAudio(composition: VideoComposition, output: string, signal: AbortSignal): Promise<boolean> {
   const timeline = buildStoryAudioTimeline(composition.manifest)
@@ -98,7 +116,7 @@ async function ensureHeadlessShellPath(): Promise<void> {
       for (const sub of subDirs) {
         if (!sub.isDirectory()) continue
         const candidate = join(base, dir.name, sub.name, exe)
-        const exists = await readFile(candidate).then(() => true, () => false)
+        const exists = await access(candidate).then(() => true, () => false)
         if (exists) {
           process.env.PRODUCER_HEADLESS_SHELL_PATH = candidate
           return
@@ -145,7 +163,22 @@ export async function renderStoryVideo(
     const hasAudio = await mixAudio(composition, join(project, "mix.wav"), signal)
     signal.throwIfAborted()
     await writeFile(join(project, "index.html"), documentForComposition(composition, styles.join("\n"), hasAudio))
-    const job = createRenderJob({ fps: 30, quality: "standard", format: "mp4", workers: 1 })
+    const fps = composition.manifest.fps
+    const quality = "standard"
+    const producerConfig = resolveConfig({
+      fps,
+      quality,
+      ...(process.platform === "win32" && !process.env.PRODUCER_BROWSER_GPU_MODE
+        ? { browserGpuMode: "auto" as const }
+        : {}),
+    })
+    const job = createRenderJob({
+      fps,
+      quality,
+      format: "mp4",
+      workers: captureWorkerCount(composition.frames),
+      producerConfig,
+    })
     await executeRenderJob(job, project, join(directory, "story.mp4"), (job) => progress(job.progress), signal)
   } finally {
     await rm(project, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })

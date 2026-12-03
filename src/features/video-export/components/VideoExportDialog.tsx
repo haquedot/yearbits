@@ -169,7 +169,8 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
   const status = submitting ? "Preparing the video request…"
     : cancelling ? "Canceling video render…"
     : job?.status === "queued" ? "Waiting in the render queue…"
-    : job?.status === "rendering" ? "Rendering your video…"
+    : job?.status === "rendering"
+      ? job.progress > 0 ? `Rendering your video… ${job.progress}%` : "Preparing the video renderer…"
     : job?.status === "ready" ? "Your video is ready. The download link expires in 15 minutes."
     : job?.status === "cancelled" ? "Video render canceled." : null
   const failure = error ?? (job?.status === "failed" ? job.error ?? "The video render failed. Please retry." : null)
@@ -238,6 +239,9 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
             </Alert>
           )}
           {status && <Text size="sm" tone="muted" role="status">{status}</Text>}
+          {job?.status === "rendering" && (
+            <Text size="xs" tone="muted">Full-length videos can take several minutes. For a quicker export, choose a shorter duration or lower resolution.</Text>
+          )}
           {job?.status === "rendering" && job.progress > 0 && <Progress value={job.progress} aria-label="Video render progress" />}
           <Flex gap="sm" wrap="wrap" justify="end">
             {rendering ? (

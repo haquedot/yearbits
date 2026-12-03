@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
 
-import { documentForComposition, renderStoryVideo } from "@/features/video-export/server/render-story-video"
+import { captureWorkerCount, documentForComposition, renderStoryVideo } from "@/features/video-export/server/render-story-video"
 import { compositionFrames, VIDEO_ASPECTS } from "@/features/video-export/video-export"
 
 import { makeVideo } from "./video-fixture"
@@ -12,6 +12,15 @@ import { makeVideo } from "./video-fixture"
 vi.mock("server-only", () => ({}))
 
 describe("HyperFrames video composition", () => {
+  it("gives long renders parallel workers within the host's CPU and memory limits", () => {
+    const gibibyte = 1024 ** 3
+    expect(captureWorkerCount(2040, 8, 4 * gibibyte, "")).toBe(4)
+    expect(captureWorkerCount(2040, 8, 1.5 * gibibyte, "")).toBe(1)
+    expect(captureWorkerCount(2040, 2, 8 * gibibyte, "20")).toBe(1)
+    expect(captureWorkerCount(60, 8, 4 * gibibyte, "")).toBe(1)
+    expect(captureWorkerCount(60, 8, 4 * gibibyte, "2")).toBe(2)
+  })
+
   it("escapes profile text before embedding the manifest in markup", () => {
     const input = makeVideo()
     input.displayName = "</script><script>malicious()</script>"
@@ -32,7 +41,7 @@ describe("HyperFrames video composition", () => {
         input.frames = compositionFrames(input.manifest, "full")
       }
       try {
-        await renderStoryVideo(input, directory, AbortSignal.timeout(600_000), () => {})
+        await renderStoryVideo(input, directory, AbortSignal.timeout(30 * 60 * 1000), () => {})
         const path = join(directory, "story.mp4")
         const probe = JSON.parse(execFileSync("ffprobe", [
           "-v", "error", "-show_entries", "stream=codec_name,codec_type,width,height,r_frame_rate:format=duration", "-of", "json", path,
@@ -50,5 +59,5 @@ describe("HyperFrames video composition", () => {
         throw error
       }
     }
-  }, 900_000)
+  }, 32 * 60 * 1000)
 })

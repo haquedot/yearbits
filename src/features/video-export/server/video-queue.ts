@@ -5,11 +5,12 @@ import { mkdir, mkdtemp, readdir, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import type { VideoComposition, VideoJobView } from "@/features/video-export/video-export"
+import { SHORT_VIDEO_SECONDS, type VideoComposition, type VideoJobView } from "@/features/video-export/video-export"
 import { AppError } from "@/lib/errors"
 
 const keepForMs = 15 * 60 * 1000
-const timeoutMs = 10 * 60 * 1000
+const shortRenderLimitMs = 10 * 60 * 1000
+const fullRenderLimitMs = 30 * 60 * 1000
 const maxJobs = 12
 const maxActive = 4
 const root = join(tmpdir(), "yearbits-video")
@@ -141,7 +142,8 @@ export class VideoRenderQueue {
     job.status = "rendering"
     const controller = new AbortController()
     job.controller = controller
-    const timeLimit = AbortSignal.timeout(timeoutMs)
+    const duration = input.frames / input.manifest.fps
+    const timeLimit = AbortSignal.timeout(duration <= SHORT_VIDEO_SECONDS ? shortRenderLimitMs : fullRenderLimitMs)
     const signal = AbortSignal.any([timeLimit, controller.signal])
 
     try {
