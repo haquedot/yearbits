@@ -24,6 +24,8 @@ export interface StoryPlayerController {
   isReducedMotion: boolean
   isFirst: boolean
   isLast: boolean
+  seekRevision: number
+  getSceneElapsedMs: () => number
   start: () => void
   next: () => void
   prev: () => void
@@ -66,8 +68,15 @@ export function useStoryPlayer({
     (key: number) => key + 1,
     0
   )
-  const currentRun = React.useRef<{ discarded: boolean } | null>(null)
+  const currentRun = React.useRef<{
+    discarded: boolean
+    elapsed: () => number
+  } | null>(null)
   const elapsedBeforeRun = React.useRef(0)
+  const getSceneElapsedMs = React.useCallback(() => {
+    const run = currentRun.current
+    return run && !run.discarded ? run.elapsed() : elapsedBeforeRun.current
+  }, [])
 
   const activeIndex = clampIndex(rawActiveIndex, safeTotal)
 
@@ -103,11 +112,11 @@ export function useStoryPlayer({
     }
 
     const startedAt = Date.now()
-    const run = { discarded: false }
-    currentRun.current = run
     const initialElapsed = elapsedBeforeRun.current
     const elapsed = () =>
       Math.min(duration, initialElapsed + Date.now() - startedAt)
+    const run = { discarded: false, elapsed }
+    currentRun.current = run
     let completed = false
 
     const progressTimer = window.setInterval(() => {
@@ -117,7 +126,8 @@ export function useStoryPlayer({
     const advanceTimer = window.setTimeout(
       () => {
         completed = true
-        elapsedBeforeRun.current = 0
+        currentRun.current = null
+        elapsedBeforeRun.current = isLast ? duration : 0
         if (isLast) {
           setIsPlaying(false)
           setSceneProgress(1)
@@ -138,6 +148,7 @@ export function useStoryPlayer({
       if (!completed && playOpeningScene && !run.discarded) {
         elapsedBeforeRun.current = elapsed()
       }
+      run.discarded = true
     }
   }, [
     activeIndex,
@@ -223,9 +234,12 @@ export function useStoryPlayer({
   }, [activeIndex, playOpeningScene, resetProgress, safeTotal, startAtIntro])
 
   const pause = React.useCallback(() => {
+    if (playOpeningScene && isPlaying) {
+      setSceneProgress(Math.min(1, getSceneElapsedMs() / duration))
+    }
     setIsManualPause(true)
     setIsPlaying(false)
-  }, [])
+  }, [duration, getSceneElapsedMs, isPlaying, playOpeningScene])
 
   const resume = React.useCallback(() => {
     if (!hasStarted) {
@@ -260,6 +274,8 @@ export function useStoryPlayer({
     isReducedMotion: prefersReducedMotion,
     isFirst,
     isLast,
+    seekRevision: restartKey,
+    getSceneElapsedMs,
     start,
     next,
     prev,

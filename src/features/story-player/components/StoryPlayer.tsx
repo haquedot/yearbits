@@ -37,6 +37,7 @@ import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
 import { SceneRenderer } from "@/features/story-player/components/SceneRenderer"
+import { StoryAudioControls } from "@/features/audio/StoryAudioControls"
 import { CinematicStage } from "@/features/story-player/components/CinematicStage"
 import { useStoryPlayer } from "@/features/story-player/hooks/use-story-player"
 import type { StoryManifest } from "@/features/story-player/lib/story-manifest"
@@ -114,7 +115,7 @@ export function StoryPlayer({
         event.defaultPrevented ||
         isEditableElement(event.target) ||
         (event.target instanceof Element &&
-          event.target.closest("[data-slot=heatmap]"))
+          event.target.closest("[data-slot=heatmap], [data-story-audio]"))
       ) {
         return
       }
@@ -139,7 +140,7 @@ export function StoryPlayer({
   const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
     if (
       event.target instanceof Element &&
-      event.target.closest("[data-slot=heatmap]")
+      event.target.closest("[data-slot=heatmap], [data-story-audio]")
     ) {
       touchStartRef.current = null
       return
@@ -400,12 +401,15 @@ export function StoryPlayer({
                 {/* Main story stage over living modal canvas */}
                 <Surface className="mx-auto min-h-[280px] w-full max-w-2xl py-1 sm:min-h-[380px] sm:py-4">
                   {manifest ? (
-                    <CinematicStage
-                      manifest={manifest}
-                      controller={controller}
-                      recap={recap}
-                      appBaseUrl={appBaseUrl}
-                    />
+                    <Stack gap="sm">
+                      <StoryAudioControls manifest={manifest} controller={controller} />
+                      <CinematicStage
+                        manifest={manifest}
+                        controller={controller}
+                        recap={recap}
+                        appBaseUrl={appBaseUrl}
+                      />
+                    </Stack>
                   ) : (
                     <SceneTransition sceneKey={currentScene.id}>
                       <SceneRenderer
