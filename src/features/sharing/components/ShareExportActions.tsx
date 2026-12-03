@@ -6,9 +6,7 @@ import {
   Check,
   Copy,
   Download,
-  Film,
   Share2,
-  X,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -24,7 +22,6 @@ import {
 import { Flex } from "@/components/ui/flex"
 import { Grid } from "@/components/ui/grid"
 import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
 import { SocialIcon, type SocialIconName } from "@/components/ui/social-icon"
 import { Spinner } from "@/components/ui/spinner"
 import { Stack } from "@/components/ui/stack"
@@ -37,11 +34,7 @@ import {
   buildCanonicalRecapPath,
   buildSafeExportFilename,
 } from "@/features/sharing/lib/canonical-url"
-import {
-  exportStoryVideo,
-  supportsClientVideoExport,
-  type VideoExportProgress,
-} from "@/features/sharing/lib/export-story-video"
+import { VideoExportDialog } from "@/features/video-export/components/VideoExportDialog"
 import type { PlatformId, Recap } from "@/features/wrapped"
 
 export interface ShareExportActionsProps {
@@ -53,6 +46,7 @@ export interface ShareExportActionsProps {
   canonicalShareUrl?: string
   appBaseUrl?: string
   recap?: Recap
+  onVideoDialogOpen?: () => void
   compact?: boolean
 }
 
@@ -123,6 +117,7 @@ export function ShareExportActions({
   canonicalShareUrl,
   appBaseUrl,
   recap,
+  onVideoDialogOpen,
   compact = false,
 }: ShareExportActionsProps) {
   const normalizedUsername = username.toLowerCase()
@@ -145,12 +140,6 @@ export function ShareExportActions({
       typeof navigator !== "undefined" && typeof navigator.share === "function",
     () => false
   )
-  const canRecordVideo = React.useSyncExternalStore(
-    subscribeEmpty,
-    () => supportsClientVideoExport(),
-    () => false
-  )
-
   const resolvedBaseUrl = React.useMemo(() => {
     if (appBaseUrl) {
       return normalizeAppUrl(appBaseUrl)
@@ -199,17 +188,6 @@ export function ShareExportActions({
   const [shareDialogOpen, setShareDialogOpen] = React.useState(false)
   const [isDownloading, setIsDownloading] = React.useState(false)
   const [downloadError, setDownloadError] = React.useState<string | null>(null)
-  const [videoProgress, setVideoProgress] =
-    React.useState<VideoExportProgress | null>(null)
-  const [videoError, setVideoError] = React.useState<string | null>(null)
-  const videoAbortRef = React.useRef<AbortController | null>(null)
-
-  React.useEffect(() => {
-    return () => {
-      videoAbortRef.current?.abort()
-    }
-  }, [])
-
   const copyTextSafe = async (value: string): Promise<boolean> => {
     if (
       typeof navigator === "undefined" ||
@@ -347,57 +325,6 @@ export function ShareExportActions({
     }
   }
 
-  const handleExportVideo = async () => {
-    if (!recap || videoProgress !== null) {
-      return
-    }
-    if (!canRecordVideo) {
-      const msg =
-        "Client-side video recording requires a modern browser supporting MediaRecorder and Canvas streams."
-      setVideoError(msg)
-      toast.error(msg)
-      return
-    }
-
-    const controller = new AbortController()
-    videoAbortRef.current = controller
-    setVideoError(null)
-    setVideoProgress({ percent: 2, label: "Initializing video canvas..." })
-
-    try {
-      const result = await exportStoryVideo({
-        recap,
-        appBaseUrl: resolvedBaseUrl,
-        signal: controller.signal,
-        onProgress: setVideoProgress,
-      })
-
-      const objectUrl = window.URL.createObjectURL(result.blob)
-      const anchor = document.createElement("a")
-      anchor.href = objectUrl
-      anchor.download = result.filename
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      window.URL.revokeObjectURL(objectUrl)
-      toast.success(`Downloaded ${result.filename}`)
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        toast.info("Video export canceled")
-      } else {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Unable to export story video right now."
-        setVideoError(message)
-        toast.error(message)
-      }
-    } finally {
-      videoAbortRef.current = null
-      setVideoProgress(null)
-    }
-  }
-
   return (
     <Stack gap="sm">
       <Surface
@@ -460,62 +387,21 @@ export function ShareExportActions({
           </Button>
         </Grid>
 
-        {recap && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="default"
-            disabled={videoProgress !== null}
-            onClick={handleExportVideo}
-            className="w-full gap-2 rounded-full px-4 sm:w-auto"
-          >
-            {videoProgress !== null ? (
-              <Spinner className="size-4" />
-            ) : (
-              <Film className="size-4" aria-hidden="true" />
-            )}
-            <Text as="span" size="sm" weight="semibold">
-              {videoProgress !== null
-                ? `Exporting ${videoProgress.percent}%`
-                : "Export Story Video"}
-            </Text>
-          </Button>
+        {platform === "github" && recap && (
+          <VideoExportDialog
+            username={normalizedUsername}
+            year={year}
+            canIncludePrivate={recap.insights?.overview?.privateScopeIncluded === true}
+            onOpen={onVideoDialogOpen}
+          />
         )}
       </Surface>
 
-      {videoProgress !== null && (
-        <Surface variant="card" padding="sm" className="rounded-2xl">
-          <Stack gap="xs">
-            <Flex justify="between" align="center" gap="sm">
-              <Text size="xs" weight="semibold">
-                {videoProgress.label}
-              </Text>
-              <Flex gap="xs" align="center">
-                <Text size="xs" tone="muted" tabular>
-                  {videoProgress.percent}%
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => videoAbortRef.current?.abort()}
-                  aria-label="Cancel video export"
-                  className="size-6 rounded-full p-0"
-                >
-                  <X className="size-3.5" aria-hidden="true" />
-                </Button>
-              </Flex>
-            </Flex>
-            <Progress value={videoProgress.percent} />
-          </Stack>
-        </Surface>
-      )}
-
-      {(downloadError || videoError) && (
+      {downloadError && (
         <Alert variant="destructive">
           <AlertTriangle className="size-4" aria-hidden="true" />
-          <AlertTitle>{videoError ? "Video export failed" : "PNG export failed"}</AlertTitle>
-          <AlertDescription>{videoError ?? downloadError}</AlertDescription>
+          <AlertTitle>PNG export failed</AlertTitle>
+          <AlertDescription>{downloadError}</AlertDescription>
         </Alert>
       )}
 
