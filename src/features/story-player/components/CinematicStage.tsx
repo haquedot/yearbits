@@ -106,6 +106,7 @@ export function CinematicStage({
           calendar={manifest.calendar}
           frame={frame}
           fps={manifest.fps}
+          animationTimeSeconds={frame / manifest.fps}
           targetWorld={scene.world}
           reducedMotion={controller.isReducedMotion}
           skyPreview={skyPreview !== null}

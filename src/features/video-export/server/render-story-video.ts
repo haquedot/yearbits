@@ -1,4 +1,4 @@
-﻿import "server-only"
+import "server-only"
 
 import { execFile } from "node:child_process"
 import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
@@ -16,6 +16,20 @@ const sourceDirectory = "src/features/video-export/composition"
 const staticAssets = [
   ["public/assets/home/yearbits-modal-background-export.png", "assets/home/yearbits-modal-background-export.png"],
   ["public/assets/logos/logo_icon.png", "assets/logos/logo_icon.png"],
+  ["public/assets/story/cat-part-1.webp", "assets/story/cat-part-1.webp"],
+  ["public/assets/story/cat-sleep.webp", "assets/story/cat-sleep.webp"],
+  ["public/assets/story/cat-walk.webp", "assets/story/cat-walk.webp"],
+  ["public/assets/story/cloud.webp", "assets/story/cloud.webp"],
+  ["public/assets/story/corner-branch.webp", "assets/story/corner-branch.webp"],
+  ["public/assets/story/developer-leg-left.webp", "assets/story/developer-leg-left.webp"],
+  ["public/assets/story/developer-leg-right.webp", "assets/story/developer-leg-right.webp"],
+  ["public/assets/story/developer-seated.webp", "assets/story/developer-seated.webp"],
+  ["public/assets/story/developer-walk-body.webp", "assets/story/developer-walk-body.webp"],
+  ["public/assets/story/distant-landscape.webp", "assets/story/distant-landscape.webp"],
+  ["public/assets/story/garden.webp", "assets/story/garden.webp"],
+  ["public/assets/story/grass-field.webp", "assets/story/grass-field.webp"],
+  ["public/assets/story/sakura.webp", "assets/story/sakura.webp"],
+  ["public/assets/story/water-field.webp", "assets/story/water-field.webp"],
   ["src/features/sharing/server/fonts/outfit-700.ttf", "outfit-700.ttf"],
   ["src/features/sharing/server/fonts/plus-jakarta-sans-600.ttf", "plus-jakarta-sans-600.ttf"],
 ] as const

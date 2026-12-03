@@ -28,6 +28,7 @@ export function VideoCompositionFrame({ composition, seconds }: {
             calendar={manifest.calendar} world={world} targetWorld={scene.world}
             sceneId={scene.id} previousId={previous?.id} progress={progress}
             fps={manifest.fps} seed={manifest.seed} frame={frame}
+            animationTimeSeconds={frame / manifest.fps}
           />
         </div>
         <div className="video-copy">
