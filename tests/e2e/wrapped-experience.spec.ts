@@ -2,6 +2,98 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
 test.describe("GitHub cinematic story", () => {
+  test("opts into audio, seeks the score, and exposes keyboard mix controls", async ({
+    page,
+  }) => {
+    test.setTimeout(100_000)
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.addInitScript(() => {
+      const measurements = { scoreOffsets: [] as number[], stops: 0 }
+      Object.assign(window, { storyAudioMeasurements: measurements })
+      const { start, stop } = AudioBufferSourceNode.prototype
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if ((this.buffer?.duration ?? 0) > 70)
+          measurements.scoreOffsets.push(args[1] ?? 0)
+        return Reflect.apply(start, this, args)
+      }
+      AudioBufferSourceNode.prototype.stop = function (...args) {
+        if ((this.buffer?.duration ?? 0) > 70) measurements.stops++
+        return Reflect.apply(stop, this, args)
+      }
+    })
+    const audioRequests: string[] = []
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/audio/"))
+        audioRequests.push(request.url())
+    })
+    const readAudio = () =>
+      page.evaluate(
+        () =>
+          (
+            window as unknown as {
+              storyAudioMeasurements: { scoreOffsets: number[]; stops: number }
+            }
+          ).storyAudioMeasurements
+      )
+
+    await page.goto("/github/torvalds/2025")
+    await expect(
+      page.getByRole("heading", { level: 1, name: "2025 on GitHub" })
+    ).toBeVisible({ timeout: 60_000 })
+    const sound = page.getByRole("button", { name: "Story audio" })
+    await expect(sound).toHaveAttribute("aria-pressed", "false")
+    expect(audioRequests).toEqual([])
+
+    await sound.click()
+    await expect(sound).toHaveAttribute("aria-pressed", "true")
+    expect(audioRequests.some((url) => url.endsWith("/garden-score.mp3"))).toBe(
+      true
+    )
+    expect((await readAudio()).scoreOffsets).toEqual([])
+    await page.getByRole("button", { name: "Start Story" }).click()
+    await page.getByRole("button", { name: "Play story autoplay" }).click()
+    await expect
+      .poll(async () => (await readAudio()).scoreOffsets.length)
+      .toBe(1)
+
+    await page
+      .getByRole("button", { name: /Scene .*Look how far you've come/ })
+      .click()
+    await expect
+      .poll(async () => (await readAudio()).scoreOffsets.at(-1))
+      .toBeGreaterThan(10)
+    await page.getByRole("button", { name: "Pause story autoplay" }).click()
+    await page.setViewportSize({ width: 320, height: 780 })
+    await page.getByRole("button", { name: "Audio settings" }).click()
+    await page.getByRole("button", { name: "Music", exact: true }).click()
+    await expect(
+      page.getByRole("button", { name: "Music", exact: true })
+    ).toHaveAttribute("aria-pressed", "false")
+    const volume = page.getByRole("slider", { name: "Volume" })
+    await volume.focus()
+    await page.keyboard.press("ArrowLeft")
+    await expect(volume).toHaveValue("60")
+    await expect(
+      page.getByRole("heading", { name: "Look how far you've come" })
+    ).toBeVisible()
+
+    const startsBeforeResume = (await readAudio()).scoreOffsets.length
+    await page.getByRole("button", { name: "Play story autoplay" }).click()
+    await expect
+      .poll(async () => (await readAudio()).scoreOffsets.length)
+      .toBeGreaterThan(startsBeforeResume)
+    const stopsBeforeMute = (await readAudio()).stops
+    await sound.click()
+    await expect(sound).toHaveAttribute("aria-pressed", "false")
+    await expect
+      .poll(async () => (await readAudio()).stops)
+      .toBeGreaterThan(stopsBeforeMute)
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze()
+    expect(violations).toEqual([])
+  })
+
   test("redirects to the canonical story URL and handles lookup errors", async ({
     page,
   }) => {

@@ -1,46 +1,12 @@
+import {
+  sampleEnvironmentFrame,
+  seeded,
+  type EnvironmentFrameInput,
+} from "@/features/environment/story-environment"
 import type { SeriesPoint } from "@/features/wrapped"
-import type {
-  CinematicSceneId,
-  StoryWorld,
-} from "@/features/story-player/lib/story-manifest"
 
-const camera = {
-  arrival: [121, 100, 1.12],
-  garden: [76, 116, 1.23],
-  trail: [105, 116, 1.2],
-  seasons: [93, 109, 1.18],
-  bridge: [171, 121, 1.22],
-  village: [233, 115, 1.23],
-  projects: [172, 97, 1.08],
-  rhythm: [159, 126, 1.08],
-  clock: [161, 88, 1.06],
-  badge: [230, 116, 1.2],
-  finale: [160, 90, 1],
-  departure: [175, 91, 1.02],
-} as const satisfies Record<CinematicSceneId, readonly [number, number, number]>
+import { CatSprite, DeveloperSprite } from "./cinematic-sprites"
 
-const cast = {
-  arrival: [64, 145],
-  garden: [64, 145],
-  trail: [132, 146],
-  seasons: [94, 136],
-  bridge: [207, 144],
-  village: [247, 152],
-  projects: [247, 152],
-  rhythm: [197, 166],
-  clock: [229, 151],
-  badge: [229, 151],
-  finale: [229, 151],
-  departure: [319, 146],
-} as const satisfies Record<CinematicSceneId, readonly [number, number]>
-
-const repositoryPositions = [
-  [138, 118],
-  [177, 102],
-  [112, 98],
-  [221, 105],
-  [250, 110],
-]
 const blossom = [
   "var(--brand-coral)",
   "var(--story-lantern)",
@@ -53,14 +19,6 @@ const heat = [
   "var(--heatmap-3)",
   "var(--heatmap-4)",
 ]
-
-function lerp(from: number, to: number, t: number) {
-  return from + (to - from) * t
-}
-
-function seeded(seed: number, index: number) {
-  return ((Math.imul(seed ^ (index + 1), 2654435761) >>> 8) % 1000) / 1000
-}
 
 function CameraIsland({
   x,
@@ -93,86 +51,16 @@ function CameraIsland({
   )
 }
 
-function DeveloperAndCat({
-  x,
-  y,
-  step,
-  seated,
-  badge,
-}: {
-  x: number
-  y: number
-  step: number
-  seated: boolean
-  badge: boolean
-}) {
-  return (
-    <g transform={`translate(${Math.round(x)} ${Math.round(y)})`}>
-      <path
-        d="M-11 1h23v2h-23zM-22 2h10v2h-10Z"
-        fill="var(--story-ink)"
-        opacity=".24"
-      />
-      <path d="M-6-21H2v3h3v8H2v2h-8v-3h-2v-7h2Z" fill="var(--story-wood)" />
-      <path d="M-7-22h9v2h3v4h-4v-2h-5v5h-4v-7h1Z" fill="var(--story-ink)" />
-      <path d="M-6-11H2v3h2v7h-11v-7h1Z" fill="var(--brand-red)" />
-      <path d="M-10-9h5v9h-5Z" fill="var(--story-earth)" />
-      {badge && <path d="M-9-7h3v3h-3Z" fill="var(--story-lantern)" />}
-      <path
-        d={
-          seated
-            ? "M-5-2H4v2h6v2H-5Z"
-            : `M-5-2h4v${3 + step}h-4zM0-2h4v${5 - step}H0Z`
-        }
-        fill="var(--story-ink)"
-      />
-      {seated && <path d="M5-5h7v4H6v2H2v-2h3Z" fill="var(--story-snow)" />}
-      <path
-        d="M-20-3h5v-3h2v2h2v5h-10v-2h-3v-4h2v3h2Z"
-        fill="var(--story-cat)"
-      />
-      <path d="M-13-2h1v1h-1z" fill="var(--story-ink)" />
-    </g>
-  )
-}
-
 export function CinematicLandscape({
-  world,
-  sceneId,
-  previousId,
-  progress,
-  seed,
   calendar,
-  bridgeTotal,
-}: {
-  world: StoryWorld
-  sceneId: CinematicSceneId
-  previousId?: CinematicSceneId
-  progress: number
-  seed: number
-  calendar: SeriesPoint[]
-  bridgeTotal: number
-}) {
-  const [fromX, fromY, fromZoom] = camera[previousId ?? "finale"]
-  const [toX, toY, toZoom] = camera[sceneId]
-  const pan = Math.min(1, progress / (sceneId === "finale" ? 0.8 : 0.62))
-  const ease = pan * pan * (3 - 2 * pan)
-  const zoom = lerp(fromZoom, toZoom, ease)
-  const centerX = lerp(fromX, toX, ease)
-  const centerY = lerp(fromY, toY, ease)
-  const [actorFromX, actorFromY] = previousId ? cast[previousId] : [7, 146]
-  const [actorToX, actorToY] = cast[sceneId]
-  const walk =
-    sceneId === "bridge"
-      ? Math.max(0, (progress - 0.65) / 0.35)
-      : Math.min(1, progress * 1.6)
-  const walkX = lerp(actorFromX, actorToX, walk)
-  const walkY = lerp(actorFromY, actorToY, walk)
-  const walking =
-    walk < 1 && (actorFromX !== actorToX || actorFromY !== actorToY)
+  ...input
+}: EnvironmentFrameInput & { calendar: SeriesPoint[] }) {
+  const { world, sceneId, progress, seed, targetWorld, reducedMotion } = input
+  const living = sampleEnvironmentFrame(input)
+  const { zoom, centerX, centerY } = living.camera
+  const bridgeTotal = targetWorld.bridge
   const isNight = world.sky === "night"
   const seasonColor = `var(--story-${world.season})`
-  const clockAngle = world.clockHour === null ? 0 : (world.clockHour % 12) * 30
 
   return (
     <svg
@@ -231,17 +119,36 @@ export function CinematicLandscape({
             { morning: 0.28, day: 0.02, sunset: 0.4, night: 0.7 }[world.sky]
           }
         />
-        {Array.from({ length: isNight ? 34 : 16 }, (_, i) => (
+        {isNight &&
+          Array.from({ length: 26 }, (_, i) => (
+            <rect
+              key={i}
+              x={Math.floor(seeded(seed, i * 5) * 335) - 4}
+              y={10 + ((i * 7) % 56)}
+              width={1 + (i % 2)}
+              height={1 + (i % 2)}
+              fill="var(--story-snow)"
+              opacity={0.8}
+            />
+          ))}
+        {living.ripples.map(({ x, y, width, opacity }, index) => (
           <rect
-            key={i}
-            x={Math.floor(seeded(seed, i * 5) * 335) - 4}
-            y={isNight ? 10 + ((i * 7) % 56) : 103 + ((i * 13) % 76)}
-            width={isNight ? 1 + (i % 2) : 8 + (i % 12)}
-            height={isNight ? 1 + (i % 2) : 1}
+            key={index}
+            x={x}
+            y={y}
+            width={width}
+            height="1"
             fill="var(--story-snow)"
-            opacity={isNight ? 0.85 : 0.32}
+            opacity={opacity}
           />
         ))}
+        {world.season === "winter" && (
+          <path
+            d="M116 84h9v-3h5v-4h5v-4h6v4h4v4h7v2h4v3h-6v-2h-7v-2h-7v-2h-6v2h-5v3h-9Z"
+            fill="var(--story-snow)"
+            opacity=".74"
+          />
+        )}
 
         <path
           d="M-18 111H12v-5h76v5h35v5h11v9h12v12h-7v12h-19v6h-31v6H-18Z"
@@ -269,6 +176,14 @@ export function CinematicLandscape({
           fill="var(--story-wood)"
           opacity=".58"
         />
+        {living.grass.map(({ x, y, lean }, index) => (
+          <path
+            key={index}
+            d="M-2 0v-3h1v1h1v-4h1v4h1v-2h1v4Z"
+            fill={living.foliage.leaf}
+            transform={`translate(${x} ${y}) rotate(${lean})`}
+          />
+        ))}
 
         {world.calendar &&
           calendar
@@ -294,24 +209,25 @@ export function CinematicLandscape({
                 }
               />
             ))}
-        {Array.from({ length: world.flowers }, (_, i) => {
-          const x = 12 + Math.floor(seeded(seed, i + 106) * 73)
-          const y = 127 + ((i * 7) % 23)
-          return (
-            <g key={i} transform={`translate(${x} ${y})`}>
-              <path d="M0-4h1v6h-1ZM1 0h2v1H1Z" fill="var(--story-grass)" />
-              <path
-                d="M-1-5h3v1h1v2H2v1h-3v-1h-1v-2h1Z"
-                fill={
-                  world.season === "winter"
-                    ? "var(--story-snow)"
-                    : blossom[i % blossom.length]
-                }
-              />
-              <rect y="-4" width="1" height="2" fill="var(--story-lantern)" />
-            </g>
-          )
-        })}
+        {living.flowers.map(({ x, y, tilt, growth, accent }, index) => (
+          <g
+            key={index}
+            transform={`translate(${x} ${y}) rotate(${tilt}) scale(${growth})`}
+          >
+            <path d="M0-4h1v6h-1ZM1 0h2v1H1Z" fill="var(--story-grass)" />
+            <path
+              d="M-1-5h3v1h1v2H2v1h-3v-1h-1v-2h1Z"
+              fill={
+                world.season === "winter"
+                  ? "var(--story-snow)"
+                  : accent === 0
+                    ? living.foliage.flower
+                    : blossom[accent]
+              }
+            />
+            <rect y="-4" width="1" height="2" fill="var(--story-lantern)" />
+          </g>
+        ))}
         {Array.from({ length: world.stones }, (_, i) => (
           <rect
             key={i}
@@ -398,30 +314,27 @@ export function CinematicLandscape({
                   fill={restored ? "var(--story-lantern)" : "var(--story-ink)"}
                 />
                 <path d="M4 3h2v5H4Z" fill="var(--story-wood)" />
+                {restored && (
+                  <path
+                    d="M-11 6h7v1h-7zM-11 4h1v5h-1zM-8 4h1v5h-1zM-5 4h1v5h-1Z"
+                    fill="var(--story-wood)"
+                  />
+                )}
               </g>
             )
           })}
-        {world.repositories.map(
-          (size, i) =>
-            size > 0 && (
-              <CameraIsland
-                key={i}
-                x={repositoryPositions[i][0]}
-                y={repositoryPositions[i][1]}
-                size={Math.max(4, size)}
-                lit={i === 0}
-                branches={i === 0}
-              />
-            )
-        )}
-        {world.weekdays.map((size, i) => (
+        {living.repositoryIslands.map(({ x, y, size, main }, i) => (
           <CameraIsland
             key={i}
-            x={50 + i * 35}
-            y={168 + (i % 2) * 3}
-            size={4 + size}
-            lit={i === world.peakWeekday && size > 0}
+            x={x}
+            y={y}
+            size={size}
+            lit={main}
+            branches={main}
           />
+        ))}
+        {living.weekdayIslands.map(({ x, y, size, main }, i) => (
+          <CameraIsland key={i} x={x} y={y} size={size} lit={main} />
         ))}
         {sceneId === "clock" && world.clockHour !== null && (
           <g transform="translate(153 50)" shapeRendering="geometricPrecision">
@@ -439,27 +352,70 @@ export function CinematicLandscape({
             <path
               d="M-1.5-9h3v10h-3Z"
               fill="var(--brand-deep-red)"
-              transform={`rotate(${clockAngle})`}
+              transform={`rotate(${living.clockTurn})`}
             />
             <circle r="2" fill="var(--story-ink)" />
           </g>
         )}
-        <DeveloperAndCat
-          x={walkX}
-          y={walkY}
-          step={walking ? Math.floor(progress * 24) % 3 : 1}
-          seated={!walking && sceneId !== "departure"}
-          badge={Boolean(world.badge)}
-        />
-        {sceneId === "badge" && world.badge && (
+        <CatSprite {...living.cat} />
+        <DeveloperSprite {...living.actor} />
+        {!reducedMotion &&
+          living.steam.map(({ x, y, opacity }, index) => (
+            <path
+              key={index}
+              d="M0 0h2v1H0v2h-1V1H0Z"
+              transform={`translate(${x} ${y})`}
+              fill="var(--story-snow)"
+              opacity={opacity}
+            />
+          ))}
+        {!reducedMotion &&
+          living.seeds.map(({ x, y, opacity }, index) => (
+            <rect
+              key={index}
+              x={x}
+              y={y}
+              width="2"
+              height="2"
+              fill="var(--story-lantern)"
+              opacity={opacity}
+            />
+          ))}
+        {!reducedMotion &&
+          living.petals.map(({ x, y, angle, opacity }, index) => (
+            <path
+              key={index}
+              d="M0 0h2v1h1v2H1V2H0Z"
+              transform={`translate(${x} ${y}) rotate(${angle})`}
+              fill={living.foliage.flower}
+              opacity={opacity}
+            />
+          ))}
+        {sceneId === "badge" && world.badge && living.badgeParts > 0 && (
           <g transform={`translate(229 ${Math.round(112 - progress * 7)})`}>
+            {Array.from(
+              { length: 8 - Math.floor(living.badgeParts * 8) },
+              (_, index) => (
+                <rect
+                  key={index}
+                  x={Math.cos(index) * (8 + 16 * (1 - living.badgeParts))}
+                  y={Math.sin(index) * (8 + 16 * (1 - living.badgeParts))}
+                  width="2"
+                  height="2"
+                  fill="var(--story-lantern)"
+                  opacity={0.6}
+                />
+              )
+            )}
             <path
               d="M-7-8h14v3h3V6H7v3H-7V6h-3V-5h3Z"
               fill="var(--story-lantern)"
+              opacity={living.badgeParts}
             />
             <path
               d="M-1-5h2v4h4v2H1v4h-2V1h-4v-2h4Z"
               fill={blossom[Math.floor(seeded(seed, world.badge.length) * 3)]}
+              opacity={living.badgeParts}
             />
           </g>
         )}

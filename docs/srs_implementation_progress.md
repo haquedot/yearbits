@@ -599,7 +599,7 @@ No future platform is assumed to support public username lookup or full-year dat
 ### 9.4 Enhancement Sequence — Advanced GitHub Analytics, Cinematic Stories & Animated Video Export
 
 **Prerequisite baseline:** Phases `01`–`09` merged on `main` (`6587286`).  
-**Status:** `IN_PROGRESS` (`Enhancement Phase C` on `enhancement/03-cinematic-story`).
+**Status:** `IN_PROGRESS` (`Enhancement Phase D` on `enhancement/04-audio-living-art`).
 **Rule:** Work one phase branch at a time (`enhancement/01-*`..`enhancement/06-*`). Stop after raising each PR for manual review. Do not falsify task checkmarks.
 
 #### Enhancement Phase A — Advanced GitHub Analytics
@@ -628,24 +628,28 @@ No future platform is assumed to support public username lookup or full-year dat
 **Verification:** Live GitHub summary suite passed 7/7 in Chromium. It covered time-zone selection, summary and PNG export, light-theme WCAG 2.2 AA axe checks, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Keyboard focus return and reduced-motion rendering were checked separately.
 
 #### Enhancement Phase C — Cinematic Story Engine (`docs/yearbits_scenes.md`)
-**Branch:** `enhancement/03-cinematic-story` · **State:** `READY_FOR_REVIEW` · **Base:** `bd77366`
+**Branch:** `enhancement/03-cinematic-story` · **State:** `MERGED` (PR #17, `e52e7a6`) · **Base:** `bd77366`
 - [x] **ENH-C-01** Implement serializable `StoryManifest` & persistent world-state timeline (65–75s target across Scenes 01–12 in frames, seed, time zone, coverage, environmental sky phase, audio cues; zero OAuth tokens/private raw payloads).
 - [x] **ENH-C-02** Implement dynamic scene selector & deterministic persistent-world progression (`empty world -> blooming garden -> stepping-stone streak path -> 4 seasons -> island bridge -> repaired village -> multi-island repos -> 7 weekday islands -> sky clock -> backpack badge -> full-world pullback -> departure outro`), omitting unsupported scenes cleanly without fabricated data.
 - [x] **ENH-C-03** Build reusable connected Scenes 01–12 matching `docs/yearbits_scenes.md`: `01 It all started with a bit`, `02 You planted something extraordinary`, `03 The path you walked`, `04 A garden of four seasons`, `05 Building bridges`, `06 Leaving things better`, `07 The worlds you created`, `08 Your rhythm`, `09 When the world sleeps`, `10 The developer you became`, `11 Look how far you've come`, and `12 Until next year`.
 - [x] **ENH-C-04** Implement interactive/data-driven sky & time-of-day transitions (`Morning`/`Day`/`Sunset`/`Night` pixel sky clock), seasonal transformations (spring/summer/autumn/winter), pixel flower/bridge/island assembly, and camera pan/zoom/pullback.
-- [ ] **ENH-C-05** Upgrade responsive `StoryPlayer` & verify persistent world-state synchronization, verified analytics accuracy, reduced motion, and WCAG 2.2 AA accessibility; raise PR.
+- [x] **ENH-C-05** Upgrade responsive `StoryPlayer` & verify persistent world-state synchronization, verified analytics accuracy, reduced motion, and WCAG 2.2 AA accessibility; raise PR.
 
 The full manifest runs for 73 seconds at 30 FPS. Omitting a scene removes its frames and cues. The browser can seek directly to retained scenes and reconstruct their world from the manifest. The manifest labels owner-authorized aggregate recaps, and the repository spotlight uses public repository metadata. Phase D will connect the frame cues to audio playback.
 
-**Verification (`628b096`):** Lint, TypeScript, production build, 47 unit tests, and 20 integration tests passed. Chromium verified persistent world state, keyboard navigation, sky previews, reduced motion, the annual calendar, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Light-theme WCAG 2.2 AA axe scans passed on desktop and 320px mobile. The full Chromium run passed 17/18. The remaining lookup-error test passed on rerun after an upstream GitHub timeout. The review PR is pending.
+**Verification (`628b096`):** Lint, TypeScript, production build, 47 unit tests, and 20 integration tests passed. Chromium verified persistent world state, keyboard navigation, sky previews, reduced motion, the annual calendar, and overflow at 320px, 360px, 768px, 1440px, and short landscape. Light-theme WCAG 2.2 AA axe scans passed on desktop and 320px mobile. The full Chromium run passed 17/18. The remaining lookup-error test passed on rerun after an upstream GitHub timeout.
 
 #### Enhancement Phase D — Music, Soundscapes and Living Pixel-Art Sprites (`docs/yearbits_scenes.md`)
-**Branch:** `enhancement/04-audio-living-art` · **State:** `NOT_STARTED`
-- [ ] **ENH-D-01** Create/source cozy piano/chiptune/acoustic soundtrack & climax progression plus scene-specific nature ambience (`morning birds`, `wind`, `seasonal ambience`, `flowing water`, `nighttime insects`) and tactile SFX (`footsteps`, `typing/pixel pops`, `lantern/streak chime`, `wood bridge/merge confirmation`, `village repair/click`, `achievement badge`, `waterfall reveal`) under `public/audio/` with `public/audio/LICENSES.md`.
-- [ ] **ENH-D-02** Implement shared audio timeline (`features/audio/`) synchronized to `StoryManifest` frame cues without restarting music across scenes, crossfading cleanly from daytime birds to peaceful nighttime piano/ambience and outro water/wind fade.
-- [ ] **ENH-D-03** Implement user audio controls (mute/unmute, volume, music/SFX/ambience toggles, seek sync, no autoplay before interaction).
-- [ ] **ENH-D-04** Build deterministic, seekable living environment layers and new `yearbits_scenes.md` pixel-art sprites (`features/environment/`: walking developer w/ backpack, orange cat walk/tap/sleep/stretch, growing meadow flowers, bridge planks, repaired village lanterns/fences, 4-season flora/snow, proportional repository/weekday islands, pixel sky clock, backpack badge pixels, petal-to-logo reveal, plus rising steam/petals/grass/water) compatible with both React playback and HyperFrames HTML/SVG capture.
+**Branch:** `enhancement/04-audio-living-art` · **State:** `READY_FOR_REVIEW` · **Base:** `e52e7a6`
+- [x] **ENH-D-01** Create/source cozy piano/chiptune/acoustic soundtrack & climax progression plus scene-specific nature ambience (`morning birds`, `wind`, `seasonal ambience`, `flowing water`, `nighttime insects`) and tactile SFX (`footsteps`, `typing/pixel pops`, `lantern/streak chime`, `wood bridge/merge confirmation`, `village repair/click`, `achievement badge`, `waterfall reveal`) under `public/audio/` with `public/audio/LICENSES.md`.
+- [x] **ENH-D-02** Implement shared audio timeline (`features/audio/`) synchronized to `StoryManifest` frame cues without restarting music across scenes, crossfading cleanly from daytime birds to peaceful nighttime piano/ambience and outro water/wind fade.
+- [x] **ENH-D-03** Implement user audio controls (mute/unmute, volume, music/SFX/ambience toggles, seek sync, no autoplay before interaction).
+- [x] **ENH-D-04** Build deterministic, seekable living environment layers and new `yearbits_scenes.md` pixel-art sprites (`features/environment/`: walking developer w/ backpack, orange cat walk/tap/sleep/stretch, growing meadow flowers, bridge planks, repaired village lanterns/fences, 4-season flora/snow, proportional repository/weekday islands, pixel sky clock, backpack badge pixels, petal-to-logo reveal, plus rising steam/petals/grass/water) compatible with both React playback and HyperFrames HTML/SVG capture.
 - [ ] **ENH-D-05** Verify audio seeking, licenses, and frame-deterministic SVG/sprite rendering; raise PR.
+
+Phase D includes 12 original CC0 audio files and a reproducible generation script. Playback loads them after opt-in and keeps the score continuous across scene boundaries. The shared timeline exposes clip offsets, fades and layer levels. The environment sampler renders the developer, cat and scenery from explicit frame inputs for use by the later video composition.
+
+**Verification (`2d68436`):** Lint, TypeScript, production build, 52 unit tests, 20 integration tests and all 19 Chromium tests passed. An isolated integration rerun passed after a concurrent run timed out. Browser checks covered audio opt-in, audio seeks and pause/resume, keyboard mixing, reduced motion, five viewport sizes and WCAG 2.2 AA axe checks. An SVG rendering test verified that revisiting a frame reproduces identical markup. FFmpeg decoded all 12 assets, and their provenance is recorded in `public/audio/LICENSES.md`. The review PR is pending.
 
 #### Enhancement Phase E — HyperFrames Video Composition and Export (`docs/yearbits_scenes.md`)
 **Branch:** `enhancement/05-video-export` · **State:** `NOT_STARTED`
