@@ -1,4 +1,4 @@
-﻿// @vitest-environment node
+// @vitest-environment node
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { join } from "node:path"
@@ -42,7 +42,7 @@ describe("HyperFrames video composition", () => {
         }))
         expect(probe.streams).toContainEqual(expect.objectContaining({ codec_type: "audio", codec_name: "aac" }))
         expect(Number(probe.format.duration)).toBeCloseTo(input.frames / input.manifest.fps, 1)
-        for (const [name, time] of [["opening", 0], ["midpoint", input.frames / input.manifest.fps * 0.53]] as const) {
+        for (const [name, time] of [["opening", 0], ["midpoint", input.frames / input.manifest.fps * 0.53], ["closing", input.frames / input.manifest.fps * 0.96]] as const) {
           execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(time), "-i", path, "-frames:v", "1", join(directory, `${name}.png`)])
         }
       } catch (error) {

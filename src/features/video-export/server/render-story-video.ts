@@ -31,7 +31,14 @@ const staticAssets = [
   ["public/assets/story/sakura.webp", "assets/story/sakura.webp"],
   ["public/assets/story/water-field.webp", "assets/story/water-field.webp"],
   ["src/features/sharing/server/fonts/outfit-700.ttf", "outfit-700.ttf"],
+  ["src/features/sharing/server/fonts/outfit-800.ttf", "outfit-800.ttf"],
+  ["src/features/sharing/server/fonts/plus-jakarta-sans-400.ttf", "plus-jakarta-sans-400.ttf"],
   ["src/features/sharing/server/fonts/plus-jakarta-sans-600.ttf", "plus-jakarta-sans-600.ttf"],
+  ["src/features/sharing/server/fonts/plus-jakarta-sans-700.ttf", "plus-jakarta-sans-700.ttf"],
+  ["src/features/sharing/server/fonts/fraunces-latin.woff2", "fraunces-latin.woff2"],
+  ["src/features/sharing/server/fonts/fraunces-italic-latin.woff2", "fraunces-italic-latin.woff2"],
+  ["src/features/sharing/server/fonts/pixelify-sans-latin.woff2", "pixelify-sans-latin.woff2"],
+  ["src/features/sharing/server/fonts/geist-mono-latin.woff2", "geist-mono-latin.woff2"],
 ] as const
 
 async function mixAudio(composition: VideoComposition, output: string, signal: AbortSignal): Promise<boolean> {
