@@ -1,7 +1,8 @@
 import "server-only"
 
 import { execFile } from "node:child_process"
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { homedir } from "node:os"
 import { dirname, join } from "node:path"
 import { promisify } from "node:util"
 
@@ -80,12 +81,40 @@ ${hasAudio ? `<audio id="yearbits-audio" src="./mix.wav" data-start="0" data-dur
 </div><script id="yearbits-input" type="application/json">${input}</script><script src="./composition.js"></script></body></html>`
 }
 
+async function ensureHeadlessShellPath(): Promise<void> {
+  if (process.env.PRODUCER_HEADLESS_SHELL_PATH?.trim()) return
+  const baseDirs =
+    process.platform === "win32"
+      ? [join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "ms-playwright")]
+      : [join(homedir(), ".cache", "ms-playwright")]
+  const exe = process.platform === "win32" ? "chrome-headless-shell.exe" : "chrome-headless-shell"
+  for (const base of baseDirs) {
+    const entries = await readdir(base, { withFileTypes: true }).catch(() => [])
+    const shells = entries
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith("chromium_headless_shell-"))
+      .sort((a, b) => b.name.localeCompare(a.name))
+    for (const dir of shells) {
+      const subDirs = await readdir(join(base, dir.name), { withFileTypes: true }).catch(() => [])
+      for (const sub of subDirs) {
+        if (!sub.isDirectory()) continue
+        const candidate = join(base, dir.name, sub.name, exe)
+        const exists = await readFile(candidate).then(() => true, () => false)
+        if (exists) {
+          process.env.PRODUCER_HEADLESS_SHELL_PATH = candidate
+          return
+        }
+      }
+    }
+  }
+}
+
 export async function renderStoryVideo(
   composition: VideoComposition,
   directory: string,
   signal: AbortSignal,
   progress: (value: number) => void
 ) {
+  await ensureHeadlessShellPath()
   const project = join(directory, "composition")
   await mkdir(project)
   try {

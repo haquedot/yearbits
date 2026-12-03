@@ -10,6 +10,7 @@ import {
   type StoryWorld,
 } from "@/features/story-player/lib/story-manifest"
 import type { Coverage, Recap } from "@/features/wrapped"
+import { formatHour12 } from "@/lib/timezone"
 
 function measure(
   label: string,
@@ -335,7 +336,7 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
       [
         {
           label: "Peak commit hour",
-          value: `${String(hour).padStart(2, "0")}:00 ${timezone}`,
+          value: `${formatHour12(hour)} ${timezone}`,
         },
         {
           label: "Accessible commits at this hour",
@@ -393,7 +394,9 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
     ...measure("Most active commit weekday", clock?.mostActiveWeekday?.weekday),
     ...measure(
       "Peak accessible commit hour",
-      clock?.mostActiveHour ? `${clock.mostActiveHour.label} ${timezone}` : null
+      clock?.mostActiveHour
+        ? `${formatHour12(clock.mostActiveHour.hour)} ${timezone}`
+        : null
     ),
     ...measure(
       "Developer personality",

@@ -10,6 +10,7 @@ import {
   isSupportedYear,
   toInclusiveUtcTimestamp,
 } from "@/lib/dates"
+import { formatHour12, formatHourShort12 } from "@/lib/timezone"
 
 describe("UTC date utilities", () => {
   it("resolves current UTC year and supported bounds deterministically", () => {
@@ -73,6 +74,15 @@ describe("UTC date utilities", () => {
     expect(formatUtcDate(new Date("2025-03-01T00:00:00.000Z"))).toBe(
       "2025-03-01"
     )
+  })
+
+  it("formats hours in 12-hour am/pm clock", () => {
+    expect(formatHour12(0)).toBe("12:00 AM")
+    expect(formatHour12(9)).toBe("9:00 AM")
+    expect(formatHour12(12)).toBe("12:00 PM")
+    expect(formatHour12(22)).toBe("10:00 PM")
+    expect(formatHourShort12(0)).toBe("12a")
+    expect(formatHourShort12(15)).toBe("3p")
   })
 })
 

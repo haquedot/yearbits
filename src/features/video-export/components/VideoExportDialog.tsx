@@ -71,7 +71,7 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
   const [aspect, setAspect] = useState<VideoExportOptions["aspect"]>("portrait")
   const [resolution, setResolution] = useState<VideoExportOptions["resolution"]>("1080p")
   const [duration, setDuration] = useState<VideoExportOptions["duration"]>("full")
-  const [timezone, setTimezone] = useState("UTC")
+  const [timezone, setTimezone] = useState("local")
   const [includePrivate, setIncludePrivate] = useState(false)
   const [audio, setAudio] = useState(DEFAULT_AUDIO_MIX)
   const [job, setJob] = useState<VideoJobView | null>(null)
