@@ -18,6 +18,7 @@ const CONTENT_SECURITY_POLICY = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ["@hyperframes/producer", "esbuild"],
   images: {
     remotePatterns: [
       {
