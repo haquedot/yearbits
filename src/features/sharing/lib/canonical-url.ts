@@ -41,7 +41,8 @@ export function buildCanonicalShareUrl(
 export function buildSafeExportFilename(
   platform: PlatformId,
   normalizedUsername: string,
-  year: number
+  year: number,
+  includeOwnerAggregate = false
 ): string {
   const safeUser =
     normalizedUsername
@@ -50,6 +51,7 @@ export function buildSafeExportFilename(
       .replace(/-+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 48) || "profile"
-  return `yearbits-${platform}-${safeUser}-${year}.png`
+  const scope = includeOwnerAggregate ? "-private-totals" : ""
+  return `yearbits-${platform}-${safeUser}-${year}${scope}.png`
 }
 

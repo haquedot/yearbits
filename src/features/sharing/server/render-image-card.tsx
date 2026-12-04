@@ -53,6 +53,7 @@ interface CachedAssets {
 }
 
 let cachedAssets: CachedAssets | null = null
+const avatarMaxBytes = 1_500_000
 
 function readFileAsArrayBuffer(filePath: string): ArrayBuffer {
   const buf = fs.readFileSync(filePath)
@@ -155,28 +156,45 @@ export async function loadTrustedAvatarDataUri(
   }
   if (
     parsed.protocol !== "https:" ||
+    parsed.port || parsed.username || parsed.password ||
     !TRUSTED_AVATAR_HOSTS.some((host) => host === parsed.hostname)
   ) {
     return undefined
   }
 
+  parsed.searchParams.set("s", "160")
   try {
     const response = await fetch(parsed.toString(), {
       headers: { Accept: "image/png,image/jpeg" },
-      signal: AbortSignal.timeout(1500),
+      redirect: "error",
+      signal: AbortSignal.timeout(6000),
     })
-    if (!response.ok) {
+    if (!response.ok || !response.body || Number(response.headers.get("content-length")) > avatarMaxBytes) {
       return undefined
     }
     const contentType = response.headers.get("content-type")?.split(";")[0]?.trim()
     if (contentType !== "image/png" && contentType !== "image/jpeg") {
       return undefined
     }
-    const buf = Buffer.from(await response.arrayBuffer())
-    if (buf.length === 0 || buf.length > 1_500_000) {
-      return undefined
+    const reader = response.body.getReader()
+    const chunks: Uint8Array[] = []
+    let bytes = 0
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        bytes += value.byteLength
+        if (bytes > avatarMaxBytes) {
+          await reader.cancel()
+          return undefined
+        }
+        chunks.push(value)
+      }
+    } finally {
+      reader.releaseLock()
     }
-    return `data:${contentType};base64,${buf.toString("base64")}`
+    if (!bytes) return undefined
+    return `data:${contentType};base64,${Buffer.concat(chunks, bytes).toString("base64")}`
   } catch {
     return undefined
   }
@@ -340,6 +358,13 @@ function renderGitHubMark() {
 export function buildSquareExportElement(input: ExportCardRenderInput) {
   const { recap, canonicalUrl, avatarDataUri } = input
   const assets = getBundledAssets()
+  const overview = recap.insights?.overview
+  const ownerBreakdown = overview?.privateScopeIncluded
+    ? [
+        overview.publicContributions === null ? null : `${overview.publicContributions.toLocaleString("en-US")} public contributions`,
+        overview.privateContributions === null ? null : `${overview.privateContributions.toLocaleString("en-US")} private contributions`,
+      ].filter(Boolean).join(" · ") || "Includes authorized private activity"
+    : null
 
   const annual = pickMetric(recap.metrics, "annual-contributions")
   const commits = pickMetric(recap.metrics, "commit-contributions")
@@ -386,35 +411,35 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
     icon: KpiIconKind
     hero?: boolean
   }[] = [
-    {
-      label: "Total Contributions",
-      value: formatStat(annual),
-      cardBg: "#FCEEEB",
-      cardBorder: "#EED0C8",
-      iconBg: "#F7DAD3",
-      iconColor: "#AF3E3E",
-      icon: "code",
-      hero: true,
-    },
-    {
-      label: "Commits",
-      value: formatStat(commits),
-      cardBg: "#EDF4FC",
-      cardBorder: "#CADDF1",
-      iconBg: "#DCEAF8",
-      iconColor: "#265E97",
-      icon: "commit",
-    },
-    {
-      label: "Active Days",
-      value: formatStat(activeDays),
-      cardBg: "#DCE9D5",
-      cardBorder: "#B9D4AD",
-      iconBg: "#C9DFBF",
-      iconColor: "#1E4627",
-      icon: "calendar",
-    },
-  ]
+      {
+        label: "Total Contributions",
+        value: formatStat(annual),
+        cardBg: "#FCEEEB",
+        cardBorder: "#EED0C8",
+        iconBg: "#F7DAD3",
+        iconColor: "#AF3E3E",
+        icon: "code",
+        hero: true,
+      },
+      {
+        label: "Commits",
+        value: formatStat(commits),
+        cardBg: "#EDF4FC",
+        cardBorder: "#CADDF1",
+        iconBg: "#DCEAF8",
+        iconColor: "#265E97",
+        icon: "commit",
+      },
+      {
+        label: "Active Days",
+        value: formatStat(activeDays),
+        cardBg: "#DCE9D5",
+        cardBorder: "#B9D4AD",
+        iconBg: "#C9DFBF",
+        iconColor: "#1E4627",
+        icon: "calendar",
+      },
+    ]
 
   const row2Cards: {
     label: string
@@ -425,29 +450,29 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
     iconColor: string
     icon: KpiIconKind
   }[] = [
-    {
-      label: "Pull Requests",
-      value: formatStat(prs),
-      cardBg: "#FDF5E0",
-      cardBorder: "#ECE0BD",
-      iconBg: "#F7EAC6",
-      iconColor: "#9A6C12",
-      icon: "pr",
-    },
-    {
-      label: "Longest Streak",
-      value:
-        longestStreak && typeof longestStreak.value === "number"
-          ? `${formatStat(longestStreak)} days`
-          : formatStat(longestStreak),
-      cardBg: "#FDECEB",
-      cardBorder: "#F0CDCB",
-      iconBg: "#F9D8D6",
-      iconColor: "#AF3E3E",
-      icon: "flame",
-    },
-    personalityLabel
-      ? {
+      {
+        label: "Pull Requests",
+        value: formatStat(prs),
+        cardBg: "#FDF5E0",
+        cardBorder: "#ECE0BD",
+        iconBg: "#F7EAC6",
+        iconColor: "#9A6C12",
+        icon: "pr",
+      },
+      {
+        label: "Longest Streak",
+        value:
+          longestStreak && typeof longestStreak.value === "number"
+            ? `${formatStat(longestStreak)} days`
+            : formatStat(longestStreak),
+        cardBg: "#FDECEB",
+        cardBorder: "#F0CDCB",
+        iconBg: "#F9D8D6",
+        iconColor: "#AF3E3E",
+        icon: "flame",
+      },
+      personalityLabel
+        ? {
           label: "Developer Archetype",
           value: personalityLabel,
           cardBg: "#F5F5E3",
@@ -456,7 +481,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
           iconColor: "#AF3E3E",
           icon: "award",
         }
-      : {
+        : {
           label: "Pull Request Reviews",
           value: formatStat(prReviews),
           cardBg: "#F2ECFA",
@@ -465,7 +490,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
           iconColor: "#6B439B",
           icon: "award",
         },
-  ]
+    ]
 
   const highlights: {
     title: string
@@ -474,38 +499,38 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
     iconBg: string
     iconColor: string
   }[] = [
-    {
-      title:
-        consistency && consistency.value !== null
-          ? `${formatStat(consistency)}% Active`
-          : `${formatStat(prReviews)} Reviews`,
-      subtitle:
-        consistency && consistency.value !== null
-          ? "Year consistency"
-          : "Pull request reviews",
-      icon: "trophy",
-      iconBg: "#F7EAC6",
-      iconColor: "#9A6C12",
-    },
-    {
-      title:
-        favoriteWeekday && favoriteWeekday.value !== null
-          ? `${formatStat(favoriteWeekday)}s`
-          : "Quiet",
-      subtitle: "Most active weekday (UTC)",
-      icon: "trend",
-      iconBg: "#DCE9D5",
-      iconColor: "#1E4627",
-    },
-    rhythm && peakHour
-      ? {
+      {
+        title:
+          consistency && consistency.value !== null
+            ? `${formatStat(consistency)}% Active`
+            : `${formatStat(prReviews)} Reviews`,
+        subtitle:
+          consistency && consistency.value !== null
+            ? "Year consistency"
+            : "Pull request reviews",
+        icon: "trophy",
+        iconBg: "#F7EAC6",
+        iconColor: "#9A6C12",
+      },
+      {
+        title:
+          favoriteWeekday && favoriteWeekday.value !== null
+            ? `${formatStat(favoriteWeekday)}s`
+            : "Quiet",
+        subtitle: "Most active weekday (UTC)",
+        icon: "trend",
+        iconBg: "#DCE9D5",
+        iconColor: "#1E4627",
+      },
+      rhythm && peakHour
+        ? {
           title: formatHour12(peakHour.hour),
           subtitle: `Peak commit hour · ${rhythm.timezone}`,
           icon: "target",
           iconBg: "#F7DAD3",
           iconColor: "#AF3E3E",
         }
-      : {
+        : {
           title:
             busiestMonth && busiestMonth.value !== null
               ? `${formatStat(busiestMonth)} ${recap.period.year}`
@@ -515,7 +540,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
           iconBg: "#F7DAD3",
           iconColor: "#AF3E3E",
         },
-  ]
+    ]
 
   const nameFontSize =
     displayName.length > 36 ? "20px" : displayName.length > 24 ? "24px" : "28px"
@@ -540,8 +565,8 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
           flexDirection: "column",
           justifyContent: "space-between",
           position: "relative",
-          width: "1008px",
-          height: "1008px",
+          width: `${EXPORT_LIMITS.squareWidth}px`,
+          height: `${EXPORT_LIMITS.squareHeight}px`,
           backgroundColor: COLORS.card,
           border: `2px solid ${COLORS.frameBorder}`,
           borderRadius: "0px",
@@ -553,14 +578,12 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
         <img
           src={assets.modalBgDataUri}
           alt=""
-          width={1008}
-          height={1008}
           style={{
             position: "absolute",
             top: "0px",
             left: "0px",
-            width: "1008px",
-            height: "1008px",
+            width: `${EXPORT_LIMITS.squareWidth}px`,
+            height: `${EXPORT_LIMITS.squareHeight}px`,
           }}
         />
 
@@ -622,11 +645,6 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             justifyContent: "space-between",
             gap: "16px",
             position: "relative",
-            backgroundColor: COLORS.panelBg,
-            border: `1.5px solid ${COLORS.border}`,
-            borderRadius: "22px",
-            padding: "12px 18px",
-            boxShadow: "0 6px 16px rgba(41, 37, 31, 0.08)",
           }}
         >
           <div
@@ -661,6 +679,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                     width: "66px",
                     height: "66px",
                     borderRadius: "14px",
+                    objectFit: "cover",
                   }}
                 />
               ) : (
@@ -719,23 +738,12 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
               >
                 {`${usernameLine} · ${recap.period.start.slice(0, 10)} – ${recap.period.asOf.slice(0, 10)} (UTC)`}
               </div>
+              {ownerBreakdown && (
+                <div style={{ display: "flex", fontSize: "14px", fontWeight: 700, color: COLORS.foreground }}>
+                  {ownerBreakdown}
+                </div>
+              )}
             </div>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              backgroundColor: COLORS.card,
-              border: `1.5px solid ${COLORS.border}`,
-              borderRadius: "999px",
-              padding: "7px 14px",
-              fontSize: "13px",
-              fontWeight: 700,
-              color: COLORS.foreground,
-              flexShrink: 0,
-            }}
-          >
-            {coverageText}
           </div>
         </div>
 

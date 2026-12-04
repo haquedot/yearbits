@@ -28,6 +28,7 @@ import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
 import { Textarea } from "@/components/ui/textarea"
+import { Toggle } from "@/components/ui/toggle"
 import { DEFAULT_APP_URL, normalizeAppUrl } from "@/config/app"
 import {
   buildCanonicalExportPath,
@@ -189,6 +190,9 @@ export function ShareExportActions({
   const [shareDialogOpen, setShareDialogOpen] = React.useState(false)
   const [isDownloading, setIsDownloading] = React.useState(false)
   const [downloadError, setDownloadError] = React.useState<string | null>(null)
+  const [includePrivatePng, setIncludePrivatePng] = React.useState(false)
+  const privatePngDescription = React.useId()
+  const canIncludePrivate = platform === "github" && recap?.insights?.overview?.privateScopeIncluded === true
   const copyTextSafe = async (value: string): Promise<boolean> => {
     if (
       typeof navigator === "undefined" ||
@@ -279,6 +283,7 @@ export function ShareExportActions({
     }
     setIsDownloading(true)
     setDownloadError(null)
+    const includeOwnerAggregate = canIncludePrivate && includePrivatePng
 
     try {
       const timezone = getBrowserLocalTimezone()
@@ -286,7 +291,7 @@ export function ShareExportActions({
         ? `${exportUrl}&timezone=${encodeURIComponent(timezone)}`
         : exportUrl
       const response = await fetch(url, {
-        method: "GET",
+        method: includeOwnerAggregate ? "POST" : "GET",
         headers: { Accept: "image/png" },
       })
 
@@ -315,23 +320,44 @@ export function ShareExportActions({
       const objectUrl = window.URL.createObjectURL(blob)
       const anchor = document.createElement("a")
       anchor.href = objectUrl
-      anchor.download = filename
+      anchor.download = includeOwnerAggregate
+        ? buildSafeExportFilename(platform, normalizedUsername, year, true)
+        : filename
       document.body.appendChild(anchor)
       anchor.click()
       anchor.remove()
       window.URL.revokeObjectURL(objectUrl)
-      toast.success(`Downloaded ${filename}`)
+      toast.success(`Downloaded ${anchor.download}`)
     } catch {
       const fallback = "Network interruption while downloading PNG. Please retry."
       setDownloadError(fallback)
       toast.error(fallback)
     } finally {
       setIsDownloading(false)
+      setIncludePrivatePng(false)
     }
   }
 
   return (
     <Stack gap="sm">
+      {canIncludePrivate && (
+        <Stack gap="xs" align="start">
+          <Toggle
+            type="button"
+            variant="outline"
+            className="h-auto min-h-8 max-w-full whitespace-normal text-left"
+            aria-describedby={privatePngDescription}
+            disabled={isDownloading}
+            pressed={includePrivatePng}
+            onPressedChange={setIncludePrivatePng}
+          >
+            Include private contribution totals in PNG
+          </Toggle>
+          <Text id={privatePngDescription} size="xs" tone="muted">
+            Anyone who receives the PNG can see the totals you include.
+          </Text>
+        </Stack>
+      )}
       <Surface
         className={`flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 ${
           compact ? "sm:justify-center" : "sm:justify-start"
@@ -356,7 +382,7 @@ export function ShareExportActions({
             weight="semibold"
             className="text-primary-foreground"
           >
-            {isDownloading ? "Preparing PNG..." : "Download Your Yearbits"}
+            {isDownloading ? "Preparing PNG..." : canIncludePrivate && includePrivatePng ? "Download PNG with Private Totals" : "Download Your Yearbits"}
           </Text>
         </Button>
 
@@ -396,15 +422,12 @@ export function ShareExportActions({
           <VideoExportDialog
             username={normalizedUsername}
             year={year}
-            canIncludePrivate={recap.insights?.overview?.privateScopeIncluded === true}
+            canIncludePrivate={canIncludePrivate}
             onOpen={onVideoDialogOpen}
           />
         )}
       </Surface>
 
-      {recap?.insights?.overview?.privateScopeIncluded && (
-        <Text size="xs" tone="muted">The PNG includes public GitHub activity only.</Text>
-      )}
       {downloadError && (
         <Alert variant="destructive">
           <AlertTriangle className="size-4" aria-hidden="true" />

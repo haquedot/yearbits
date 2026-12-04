@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import crypto from "node:crypto"
 
 import { CACHE_TTLS } from "@/config/limits"
+import { getAuthenticatedGitHubSession } from "@/features/github/server/github-oauth"
 import {
   buildCanonicalShareUrl,
   buildSafeExportFilename,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/server/rate-limit"
 
 const logger = createStructuredLogger()
+type ExportContext = RouteContext<"/api/v1/export/[platform]/[username]/[year]">
 
 function errorJsonResponse(
   error: unknown,
@@ -51,9 +53,10 @@ function errorJsonResponse(
   return NextResponse.json(body, { status, headers })
 }
 
-export async function GET(
+async function exportPng(
   request: NextRequest,
-  ctx: RouteContext<"/api/v1/export/[platform]/[username]/[year]">
+  ctx: ExportContext,
+  includeOwnerAggregate: boolean
 ): Promise<NextResponse> {
   const startedAt = Date.now()
   const correlationId = crypto.randomUUID()
@@ -113,6 +116,16 @@ export async function GET(
 
     const year = parseSupportedYear(rawYear, new Date(), metadata.minYear)
     const clientKey = extractClientIdentifier(request.headers)
+    if (includeOwnerAggregate) {
+      const origin = request.headers.get("origin")
+      if (!origin || (origin !== request.nextUrl.origin && origin !== new URL(getServerEnv().APP_URL).origin)) {
+        throw new AppError({ code: "ACCESS_DENIED", message: "Private PNG exports must be requested from Yearbits." })
+      }
+      const session = metadata.id === "github" ? await getAuthenticatedGitHubSession() : null
+      if (!session || session.username.toLowerCase() !== parsedUsername.normalizedUsername) {
+        throw new AppError({ code: "ACCESS_DENIED", message: "Connect the matching GitHub account to download a PNG with private totals." })
+      }
+    }
 
     await enforceExportRateLimit(clientKey)
 
@@ -126,8 +139,13 @@ export async function GET(
         correlationId,
         enforceRateLimit: true,
         clientKey,
+        includeOwnerAggregate,
       }
     )
+    const refetchedOwnerScope = result.recap.insights?.overview?.privateScopeIncluded === true
+    if (refetchedOwnerScope !== includeOwnerAggregate) {
+      throw new AppError({ code: "ACCESS_DENIED", message: "Unable to export a PNG with the requested contribution scope." })
+    }
 
     const canonicalUrl = buildCanonicalShareUrl(
       metadata.id,
@@ -158,7 +176,8 @@ export async function GET(
     const filename = buildSafeExportFilename(
       metadata.id,
       result.recap.profile.username,
-      year
+      year,
+      includeOwnerAggregate
     )
 
     const cacheTtl = result.recap.period.isYearToDate
@@ -181,7 +200,7 @@ export async function GET(
         "Content-Type": "image/png",
         "Content-Disposition": `attachment; filename="${filename}"`,
         "Cache-Control":
-          result.cacheStatus === "stale"
+          includeOwnerAggregate || result.cacheStatus === "stale" || (result.recap.profile.avatarUrl && !avatarDataUri)
             ? "private, no-store"
             : `public, max-age=0, s-maxage=${cacheTtl}`,
         "X-Request-Id": correlationId,
@@ -201,5 +220,13 @@ export async function GET(
     })
     return errorJsonResponse(error, correlationId)
   }
+}
+
+export function GET(request: NextRequest, context: ExportContext) {
+  return exportPng(request, context, false)
+}
+
+export function POST(request: NextRequest, context: ExportContext) {
+  return exportPng(request, context, true)
 }
 
