@@ -34,8 +34,8 @@ const durationItems = [
   { value: "short", label: `Up to ${SHORT_VIDEO_SECONDS} seconds` },
 ] as const
 const motionItems = [
-  { value: "scenes", label: "Quick scenes" },
-  { value: "animated", label: "Full animation" },
+  { value: "animated", label: "Animated story" },
+  { value: "scenes", label: "Still scenes" },
 ] as const
 
 function VideoSelect<T extends string>({ label, items, value, onChange, disabled }: {
@@ -75,7 +75,7 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
   const [aspect, setAspect] = useState<VideoExportOptions["aspect"]>("portrait")
   const [resolution, setResolution] = useState<VideoExportOptions["resolution"]>("1080p")
   const [duration, setDuration] = useState<VideoExportOptions["duration"]>("full")
-  const [motion, setMotion] = useState<(typeof motionItems)[number]["value"]>("scenes")
+  const [motion, setMotion] = useState<(typeof motionItems)[number]["value"]>("animated")
   const [timezone, setTimezone] = useState("local")
   const [includePrivate, setIncludePrivate] = useState(false)
   const [audio, setAudio] = useState(DEFAULT_AUDIO_MIX)
@@ -204,7 +204,7 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
                 <Text size="xs" tone="muted">
                   {motion === "scenes"
                     ? "Shows a still from each story scene with synchronized audio."
-                    : "Renders every moment of your story at 30 FPS. This can take several minutes."}
+                    : "Captures the living world and camera movement at 30 FPS. This can take several minutes."}
                 </Text>
               </Stack>
             </Flex>

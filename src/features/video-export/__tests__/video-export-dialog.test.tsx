@@ -82,7 +82,7 @@ describe("VideoExportDialog", () => {
       aspect: "portrait",
       resolution: "1080p",
       duration: "full",
-      motion: "scenes",
+      motion: "animated",
       includePrivate: true,
       audio: { music: false, ambience: true, effects: true },
     })
@@ -155,14 +155,14 @@ describe("VideoExportDialog", () => {
 
     const user = userEvent.setup()
     await user.click(screen.getByRole("combobox", { name: "Motion" }))
-    await user.click(await screen.findByRole("option", { name: "Full animation" }))
-    expect(await screen.findByText(/renders every moment/i)).toBeInTheDocument()
+    await user.click(await screen.findByRole("option", { name: "Still scenes" }))
+    expect(await screen.findByText(/shows a still/i)).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Retry render" }))
     const cancelBtn = await screen.findByRole("button", {
       name: "Cancel render",
     })
     expect(JSON.parse(String((fetchMock.mock.calls[1]?.[1] as RequestInit).body))).toMatchObject({
-      motion: "animated",
+      motion: "scenes",
     })
     fireEvent.click(cancelBtn)
 
