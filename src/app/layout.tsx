@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Outfit, Plus_Jakarta_Sans } from "next/font/google"
 import localFont from "next/font/local"
+import { Analytics } from "@vercel/analytics/next"
 
 import { MotionProvider } from "@/components/providers/motion-provider"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -117,6 +118,7 @@ export default function RootLayout({
             </TooltipProvider>
           </MotionProvider>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   )

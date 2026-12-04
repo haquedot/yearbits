@@ -24,6 +24,7 @@
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^7.0.10",
     "@hyperframes/producer": "0.10.10",
+    "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",
     "client-only": "^0.0.1",
     "cn": "^0.5.2",
