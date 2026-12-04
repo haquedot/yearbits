@@ -7,17 +7,19 @@ import path from "node:path"
 import {
   alignCalendarWeeks,
   computeCommitDensityPercent,
+  computeWeekMonthLabels,
 } from "@/components/ui/heatmap"
 import { TRUSTED_AVATAR_HOSTS } from "@/config/app"
 import { EXPORT_LIMITS } from "@/config/limits"
 import type { Metric, Recap, SeriesPoint } from "@/features/wrapped"
-import { formatHour12 } from "@/lib/timezone"
+import { formatHour12, normalizeTimezone, rebucketTimestampsByTimezone } from "@/lib/timezone"
 
 export interface ExportCardRenderInput {
   recap: Recap
   size: "square"
   canonicalUrl: string
   avatarDataUri?: string
+  timezone?: string
 }
 
 const COLORS = {
@@ -38,21 +40,6 @@ const COLORS = {
   heatmapFuture: "#ECECD9",
   white: "#FFFFFF",
 } as const
-
-const MONTH_SHORT_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const
 
 interface CachedAssets {
   logoDataUri: string
@@ -200,7 +187,7 @@ function pickMetric(metrics: readonly Metric[], id: string): Metric | undefined 
 }
 
 function formatStat(metric: Metric | undefined): string {
-  if (!metric || metric.value === null) {
+  if (!metric || metric.coverage === "unavailable" || metric.value === null) {
     return "—"
   }
   if (typeof metric.value === "number") {
@@ -370,15 +357,23 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
   const coverageText = formatCoverageText(recap)
   const generatedDate = recap.generatedAt.slice(0, 10)
   const dailyPoints = recap.series.daily?.points ?? []
-  const weeks = alignCalendarWeeks(dailyPoints).slice(0, 53)
+  const weeks = alignCalendarWeeks(dailyPoints)
+  const monthLabels = computeWeekMonthLabels(weeks)
   const maxDailyCount = dailyPoints.reduce(
     (max, p) => (typeof p.y === "number" && p.y > max ? p.y : max),
     0
   )
 
   const personalityLabel = recap.insights?.personality?.label
-  const peakHour = recap.insights?.commitTime?.mostActiveHour
-  const topRepo = recap.insights?.repositories?.topRepositories?.[0]?.nameWithOwner
+  const commitTime = recap.insights?.commitTime
+  const timezone = normalizeTimezone(input.timezone, commitTime?.timezone)
+  const rhythm = commitTime?.authoredTimestamps.length && timezone !== commitTime.timezone
+    ? rebucketTimestampsByTimezone(commitTime.authoredTimestamps, timezone)
+    : commitTime
+  const peakHour = rhythm?.mostActiveHour
+  const topRepo = recap.insights?.repositories?.topRepositories.find(
+    (repository) => repository.visibility === "public"
+  )?.nameWithOwner
   const cleanCanonical = canonicalUrl.replace(/^https?:\/\//, "")
 
   const row1Cards: {
@@ -497,15 +492,15 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
         favoriteWeekday && favoriteWeekday.value !== null
           ? `${formatStat(favoriteWeekday)}s`
           : "Quiet",
-      subtitle: "Most active weekday",
+      subtitle: "Most active weekday (UTC)",
       icon: "trend",
       iconBg: "#DCE9D5",
       iconColor: "#1E4627",
     },
-    peakHour
+    rhythm && peakHour
       ? {
           title: formatHour12(peakHour.hour),
-          subtitle: "Peak commit hour",
+          subtitle: `Peak commit hour · ${rhythm.timezone}`,
           icon: "target",
           iconBg: "#F7DAD3",
           iconColor: "#AF3E3E",
@@ -534,7 +529,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
         position: "relative",
         backgroundColor: COLORS.cream,
         color: COLORS.foreground,
-        padding: "36px",
+        padding: "0px",
         fontFamily: '"Plus Jakarta Sans", sans-serif',
       }}
     >
@@ -549,7 +544,7 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
           height: "1008px",
           backgroundColor: COLORS.card,
           border: `2px solid ${COLORS.frameBorder}`,
-          borderRadius: "36px",
+          borderRadius: "0px",
           overflow: "hidden",
           padding: "26px 34px 22px 34px",
           boxShadow: "0 18px 40px rgba(41, 37, 31, 0.14)",
@@ -842,37 +837,23 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
             boxShadow: "0 4px 12px rgba(41, 37, 31, 0.05)",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              paddingLeft: "42px",
-              fontSize: "13px",
-              fontWeight: 600,
-              color: COLORS.mutedForeground,
-            }}
-          >
-            {MONTH_SHORT_NAMES.map((m) => (
-              <span key={m}>{m}</span>
-            ))}
-          </div>
-
           {weeks.length > 0 ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  justifyContent: "space-between",
-                  height: "102px",
+                  width: "30px",
+                  paddingTop: "20px",
+                  gap: "3.5px",
                   fontSize: "12px",
                   fontWeight: 600,
                   color: COLORS.mutedForeground,
                 }}
               >
-                <span>Mon</span>
-                <span>Wed</span>
-                <span>Fri</span>
+                {["", "Mon", "", "Wed", "", "Fri", ""].map((day, row) => (
+                  <span key={row} style={{ height: "12px", lineHeight: "12px" }}>{day}</span>
+                ))}
               </div>
 
               <div
@@ -893,6 +874,11 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
                       gap: "3.5px",
                     }}
                   >
+                    <div style={{ display: "flex", position: "relative", height: "16.5px", width: "12px" }}>
+                      <span style={{ position: "absolute", left: 0, top: 0, fontSize: "13px", fontWeight: 600, color: COLORS.mutedForeground }}>
+                        {monthLabels[wIdx]}
+                      </span>
+                    </div>
                     {week.map((day, rowIdx) =>
                       day ? (
                         <div

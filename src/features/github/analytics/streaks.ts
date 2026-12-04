@@ -47,7 +47,7 @@ export function analyzeStreaks(
       const isConsecutive =
         prevObservedDate !== null && addUtcDays(prevObservedDate, 1) === day.date
 
-      if (isConsecutive) {
+      if (isConsecutive && currentLength > 0) {
         currentLength += 1
       } else {
         currentLength = 1

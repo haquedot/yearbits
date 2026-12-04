@@ -165,7 +165,6 @@ export function CinematicStage({
     return rebucketTimestampsByTimezone(authoredTimestamps, localTimezone)
   }, [authoredTimestamps, localTimezone, manifest.timezone])
 
-  const activeTimezone = localRhythm?.timezone ?? localTimezone ?? manifest.timezone
   const localizedManifest = useMemo<StoryManifest>(() => {
     if (!localRhythm) {
       return manifest
@@ -259,6 +258,7 @@ export function CinematicStage({
       }),
     }
   }, [localRhythm, manifest])
+  const activeTimezone = localizedManifest.timezone
 
   const skyPreview =
     active.id === "clock" &&

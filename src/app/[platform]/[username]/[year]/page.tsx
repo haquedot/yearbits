@@ -171,7 +171,7 @@ export default async function WrappedStoryPage({ params }: StoryPageProps) {
         correlationId,
         enforceRateLimit: true,
         clientKey,
-        useCache: !isPrivateOwnerRecap,
+        includeOwnerAggregate: isPrivateOwnerRecap,
       }
     )
   } catch (error) {

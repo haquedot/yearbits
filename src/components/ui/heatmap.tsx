@@ -107,7 +107,7 @@ export function computeCommitDensityPercent(
   return Math.round(16 + 84 * ratio)
 }
 
-function computeWeekMonthLabels(
+export function computeWeekMonthLabels(
   weeks: readonly (SeriesPoint | null)[][]
 ): string[] {
   if (weeks.length < 4) {

@@ -36,6 +36,7 @@ import {
 } from "@/features/sharing/lib/canonical-url"
 import { VideoExportDialog } from "@/features/video-export/components/VideoExportDialog"
 import type { PlatformId, Recap } from "@/features/wrapped"
+import { getBrowserLocalTimezone } from "@/lib/timezone"
 
 export interface ShareExportActionsProps {
   platform: PlatformId
@@ -280,7 +281,11 @@ export function ShareExportActions({
     setDownloadError(null)
 
     try {
-      const response = await fetch(exportUrl, {
+      const timezone = getBrowserLocalTimezone()
+      const url = platform === "github" && timezone !== "UTC"
+        ? `${exportUrl}&timezone=${encodeURIComponent(timezone)}`
+        : exportUrl
+      const response = await fetch(url, {
         method: "GET",
         headers: { Accept: "image/png" },
       })
@@ -397,6 +402,9 @@ export function ShareExportActions({
         )}
       </Surface>
 
+      {recap?.insights?.overview?.privateScopeIncluded && (
+        <Text size="xs" tone="muted">The PNG includes public GitHub activity only.</Text>
+      )}
       {downloadError && (
         <Alert variant="destructive">
           <AlertTriangle className="size-4" aria-hidden="true" />

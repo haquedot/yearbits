@@ -23,9 +23,10 @@ export function createGitHubProvider(
       return parseGitHubUsernameInput(input).normalizedUsername
     },
     async fetch(request: RecapRequest): Promise<GitHubRawResult> {
-      const oauthSession = await getAuthenticatedGitHubSession().catch(() => null)
+      const oauthSession = request.visibility === "owner-aggregate" && !clientOptions.token
+        ? await getAuthenticatedGitHubSession().catch(() => null)
+        : null
       const ownerToken =
-        !clientOptions.token &&
         oauthSession &&
         oauthSession.username.toLowerCase() === request.username.toLowerCase()
           ? oauthSession.accessToken

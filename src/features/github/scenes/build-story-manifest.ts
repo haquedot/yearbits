@@ -207,6 +207,7 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
           "days"
         ),
         ...measure("Consistency", consistency, "%"),
+        ...measure("Longest streak dates", Number(streak) > 0 ? metric("longest-streak-span") : null),
       ],
       {
         stones,

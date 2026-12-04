@@ -21,7 +21,7 @@ export const recapRequestSchema = z.object({
   platform: platformIdSchema,
   username: z.string().trim().min(1).max(128),
   period: periodSchema,
-  visibility: z.literal("public"),
+  visibility: z.enum(["public", "owner-aggregate"]),
 })
 
 export const metricSchema = z.object({

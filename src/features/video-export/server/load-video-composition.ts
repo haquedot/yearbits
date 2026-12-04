@@ -6,9 +6,9 @@ import type { getAuthenticatedGitHubSession } from "@/features/github/server/git
 import { createGitHubProvider } from "@/features/github/server/github.provider"
 import { compositionFrames, videoDimensions, type VideoExportOptions } from "@/features/video-export/video-export"
 import { getPlatformMetadata, parseProfileUsernameInput, validateRecap, type Recap } from "@/features/wrapped"
+import { generateRecap } from "@/features/wrapped/server/generate-recap"
 import { buildUtcYearPeriod, parseSupportedYear } from "@/lib/dates"
 import { AppError } from "@/lib/errors"
-import { getServerEnv } from "@/lib/server/env"
 import { rebucketTimestampsByTimezone } from "@/lib/timezone"
 
 function inTimezone(recap: Recap, timezone: string): Recap {
@@ -44,16 +44,19 @@ export async function loadVideoComposition(
   }
   const now = new Date()
   const year = parseSupportedYear(String(options.year), now, getPlatformMetadata("github")?.minYear)
-  const token = options.includePrivate ? session?.accessToken : getServerEnv().GITHUB_TOKEN
-  if (!token) {
-    throw new AppError({ code: "UPSTREAM_UNAVAILABLE", message: "GitHub data is unavailable for video export." })
+  let recap: Recap
+  if (options.includePrivate) {
+    const token = session?.accessToken
+    if (!token) {
+      throw new AppError({ code: "ACCESS_DENIED", message: "Connect GitHub to export private totals." })
+    }
+    const provider = createGitHubProvider({ token, privateScopeAuthorized: true })
+    const request = { platform: "github", username, period: buildUtcYearPeriod(year, now), visibility: "owner-aggregate" } as const
+    const raw = await provider.fetch(request)
+    recap = validateRecap(provider.buildRecap(provider.normalize(raw, request), request))
+  } else {
+    recap = await generateRecap({ platform: "github", username, year }, { now: () => now })
   }
-  // Keep explicit public and owner-authorized requests out of the shared recap cache
-  // and its in-flight coalescer. The worker receives only a validated display manifest.
-  const provider = createGitHubProvider({ token, privateScopeAuthorized: options.includePrivate })
-  const request = { platform: "github", username, period: buildUtcYearPeriod(year, now), visibility: "public" } as const
-  const raw = await provider.fetch(request)
-  const recap = validateRecap(provider.buildRecap(provider.normalize(raw, request), request))
   const manifest = buildGitHubStoryManifest(inTimezone(recap, options.timezone))
   if (manifest.scope === "owner-aggregate" && !options.includePrivate) {
     throw new AppError({ code: "ACCESS_DENIED", message: "Private totals require explicit export consent." })

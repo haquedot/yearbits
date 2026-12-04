@@ -22,6 +22,7 @@ import { generateRecapWithMeta } from "@/features/wrapped/server/generate-recap"
 import { parseSupportedYear } from "@/lib/dates"
 import { AppError, isAppError, toPublicErrorPayload } from "@/lib/errors"
 import { getServerEnv } from "@/lib/server/env"
+import { isValidIanaTimezone } from "@/lib/timezone"
 import { createStructuredLogger } from "@/lib/server/logger"
 import {
   enforceExportRateLimit,
@@ -62,6 +63,7 @@ export async function GET(
   const searchParams = request.nextUrl.searchParams
   const rawFormat = (searchParams.get("format") ?? "png").toLowerCase()
   const rawSize = (searchParams.get("size") ?? "square").toLowerCase()
+  const timezone = searchParams.get("timezone")
 
   try {
     if (rawFormat !== "png") {
@@ -77,6 +79,9 @@ export async function GET(
         message:
           "Only size=square (1080x1080) is enabled in this release.",
       })
+    }
+    if (timezone !== null && (timezone.length > 100 || !isValidIanaTimezone(timezone))) {
+      throw new AppError({ code: "INVALID_INPUT", message: "Choose a valid time zone." })
     }
 
     const platform = rawPlatform.toLowerCase()
@@ -140,6 +145,7 @@ export async function GET(
       size: "square",
       canonicalUrl,
       avatarDataUri,
+      timezone: timezone ?? undefined,
     })
 
     const rendered = new ImageResponse(element, {

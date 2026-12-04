@@ -97,6 +97,9 @@ export async function readRecapCache(
     if (!parsed.success || parsed.data.kind !== "recap") {
       return { status: "miss" }
     }
+    if (parsed.data.recap.insights?.overview?.privateScopeIncluded) {
+      return { status: "miss" }
+    }
 
     const softExpiryMs = Date.parse(parsed.data.softExpiresAt)
     if (Number.isFinite(softExpiryMs) && now.getTime() > softExpiryMs) {
@@ -113,6 +116,7 @@ export async function writeRecapCache(
   recap: Recap,
   options: RecapCacheOptions = {}
 ): Promise<void> {
+  if (recap.insights?.overview?.privateScopeIncluded) return
   const store = options.store ?? getDefaultCacheStore()
   const env = getServerEnv()
   const now = (options.now ?? (() => new Date()))()
