@@ -5,6 +5,8 @@ import { useReducedMotion } from "framer-motion"
 
 import { MOTION_TIMING } from "@/config/motion"
 
+const emptySubscribe = () => () => {}
+
 export interface UseStoryPlayerOptions {
   totalScenes: number
   autoplayIntervalMs?: number
@@ -55,7 +57,12 @@ export function useStoryPlayer({
   externalPause = false,
   startAtIntro = true,
 }: UseStoryPlayerOptions): StoryPlayerController {
-  const prefersReducedMotion = Boolean(useReducedMotion())
+  const reducedMotionPreference = useReducedMotion()
+  const prefersReducedMotion = React.useSyncExternalStore(
+    emptySubscribe,
+    () => Boolean(reducedMotionPreference),
+    () => false
+  )
   const safeTotal = Math.max(1, totalScenes)
 
   const [rawActiveIndex, setActiveIndex] = React.useState(0)

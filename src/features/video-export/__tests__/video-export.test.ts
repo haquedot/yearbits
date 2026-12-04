@@ -56,6 +56,37 @@ describe("video composition and render queue", () => {
     expect(queue.cancel(job.id, "visitor").status).toBe("cancelled")
   })
 
+  it("keeps renderer percentages on the 0–100 scale and waits for completion before reporting 100", async () => {
+    const finish = Promise.withResolvers<void>()
+    const renderer = vi.fn<ConstructorParameters<typeof VideoRenderQueue>[0]>(
+      async (_input, _directory, _signal, report) => {
+        report(12)
+        await finish.promise
+      }
+    )
+    const queue = new VideoRenderQueue(renderer)
+    const job = queue.submit("visitor", makeVideo())
+
+    try {
+      await vi.waitFor(() => {
+        expect(queue.status(job.id, "visitor")).toMatchObject({ status: "rendering", progress: 12 })
+      })
+      const report = renderer.mock.calls[0][3]
+      report(67)
+      report(40)
+      report(Number.NaN)
+      expect(queue.status(job.id, "visitor").progress).toBe(67)
+      report(100)
+      expect(queue.status(job.id, "visitor")).toMatchObject({ status: "rendering", progress: 99 })
+    } finally {
+      finish.resolve()
+      await vi.waitFor(() => {
+        expect(queue.status(job.id, "visitor")).toMatchObject({ status: "ready", progress: 100 })
+      })
+      queue.cancel(job.id, "visitor")
+    }
+  })
+
   it("renders identical static frame markup on repeated seeks and advances scenes over time", () => {
     const input = makeVideo("portrait")
     const renderAt = (seconds: number) =>
@@ -64,10 +95,14 @@ describe("video composition and render queue", () => {
     const openingA = renderAt(0)
     const openingB = renderAt(0)
     const midpoint = renderAt(0.8)
+    const closing = renderAt(1.5)
 
     expect(openingA).toBe(openingB)
     expect(openingA).not.toBe(midpoint)
     expect(openingA).toContain('data-video-scene="arrival"')
+    expect(openingA).toContain("Video fixture")
     expect(midpoint).toContain('data-video-scene="projects"')
+    expect(closing).toContain('data-video-scene="departure"')
+    expect(closing).toContain("video-summary-deck")
   })
 })

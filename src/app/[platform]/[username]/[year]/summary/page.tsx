@@ -181,7 +181,7 @@ export default async function WrappedSummaryPage({ params }: SummaryPageProps) {
         correlationId,
         enforceRateLimit: true,
         clientKey,
-        useCache: !isPrivateOwnerRecap,
+        includeOwnerAggregate: isPrivateOwnerRecap,
       }
     )
   } catch (error) {

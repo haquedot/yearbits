@@ -62,4 +62,55 @@ describe("frame-driven cinematic environment", () => {
         .cat.pose
     ).toBe("stretch")
   })
+
+  it("walks actors across the bridge deck and keeps rhythm grounded on the right bank", () => {
+    const midCrossing = sampleEnvironmentFrame({
+      ...input,
+      sceneId: "bridge",
+      previousId: "seasons",
+      progress: 0.85,
+      world: { ...state, bridge: 6 },
+      targetWorld: { ...state, bridge: 6 },
+    })
+    expect(midCrossing.actor.x).toBeGreaterThanOrEqual(137)
+    expect(midCrossing.actor.x).toBeLessThanOrEqual(205)
+    expect(midCrossing.actor.y).toBeLessThanOrEqual(132)
+
+    const rhythmSettled = sampleEnvironmentFrame({
+      ...input,
+      sceneId: "rhythm",
+      previousId: "projects",
+      progress: 1,
+    })
+    expect(rhythmSettled.actor.x).toBeGreaterThanOrEqual(205)
+    expect(rhythmSettled.actor.y).toBeLessThan(150)
+
+    const renderAtTime = (animationTimeSeconds: number) =>
+      renderToStaticMarkup(
+        createElement(CinematicLandscape, {
+          ...input,
+          animationTimeSeconds,
+          calendar: [],
+        })
+      )
+    expect(renderAtTime(1.5)).not.toBe(renderAtTime(4.2))
+    expect(renderAtTime(1.5)).toBe(renderAtTime(1.5))
+
+    const withSceneStats = renderToStaticMarkup(
+      createElement(CinematicLandscape, {
+        ...input,
+        sceneId: "clock",
+        world: { ...state, clockHour: 22, sky: "night" },
+        displayName: "Merajul Haque",
+        username: "haquedot",
+        year: 2026,
+        timezone: "Asia/Kolkata",
+        facts: [{ label: "Peak commit hour", value: "10:00 PM Asia/Kolkata" }],
+        calendar: [],
+      })
+    )
+    expect(withSceneStats).toContain("Merajul Haque")
+    expect(withSceneStats).toContain("@haquedot")
+    expect(withSceneStats).toContain("10:00 PM")
+  })
 })

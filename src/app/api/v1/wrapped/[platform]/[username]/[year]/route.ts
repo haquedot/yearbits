@@ -61,7 +61,7 @@ export async function GET(
         enforceRateLimit: true,
         clientKey,
         correlationId: requestId,
-        useCache: !isPrivateOwnerRecap,
+        includeOwnerAggregate: isPrivateOwnerRecap,
       }
     )
 

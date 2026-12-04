@@ -47,6 +47,7 @@ export interface GenerateRecapOptions {
   cacheStore?: CacheStore
   cacheOptions?: RecapCacheOptions
   useCache?: boolean
+  includeOwnerAggregate?: boolean
   clientKey?: string
   enforceRateLimit?: boolean
   correlationId?: string
@@ -109,7 +110,7 @@ export async function generateRecapWithMeta(
   const now = nowFn()
   const registry = options.registry ?? defaultProviderRegistry
   const isAllowed = options.isPlatformAllowed ?? isPlatformEnabled
-  const useCache = options.useCache ?? true
+  const useCache = !options.includeOwnerAggregate && (options.useCache ?? true)
   const cacheStore = options.cacheStore ?? getDefaultCacheStore()
   const cacheOptions: RecapCacheOptions = {
     store: cacheStore,
@@ -184,7 +185,7 @@ export async function generateRecapWithMeta(
       })
     }
 
-    const existingFlight = inFlightRequests.get(cacheKey)
+    const existingFlight = useCache ? inFlightRequests.get(cacheKey) : undefined
     if (existingFlight) {
       const coalesced = await existingFlight
       logger.log("info", {
@@ -208,7 +209,7 @@ export async function generateRecapWithMeta(
       platform: input.platform,
       username: normalizedUsername,
       period,
-      visibility: "public",
+      visibility: options.includeOwnerAggregate ? "owner-aggregate" : "public",
     })
 
     const flightPromise = (async (): Promise<GenerateRecapResult> => {
@@ -278,7 +279,7 @@ export async function generateRecapWithMeta(
       }
     })()
 
-    inFlightRequests.set(cacheKey, flightPromise)
+    if (useCache) inFlightRequests.set(cacheKey, flightPromise)
     try {
       const result = await flightPromise
       logger.log("info", {
@@ -292,7 +293,7 @@ export async function generateRecapWithMeta(
       })
       return result
     } finally {
-      inFlightRequests.delete(cacheKey)
+      if (useCache) inFlightRequests.delete(cacheKey)
     }
   } catch (error) {
     const errorCode = isAppError(error) ? error.code : "INTERNAL_ERROR"

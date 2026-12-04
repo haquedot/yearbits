@@ -54,14 +54,14 @@ function computeHeatmapLevel(
   if (maxDailyCount <= 4) {
     return Math.min(4, count) as 1 | 2 | 3 | 4
   }
-  const ratio = count / maxDailyCount
-  if (ratio <= 0.25) {
+  const ratio = Math.log1p(count) / Math.log1p(maxDailyCount)
+  if (ratio <= 0.28) {
     return 1
   }
-  if (ratio <= 0.5) {
+  if (ratio <= 0.52) {
     return 2
   }
-  if (ratio <= 0.75) {
+  if (ratio <= 0.76) {
     return 3
   }
   return 4

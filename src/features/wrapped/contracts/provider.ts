@@ -19,7 +19,7 @@ export interface RecapRequest {
   platform: PlatformId
   username: string
   period: Period
-  visibility: "public"
+  visibility: "public" | "owner-aggregate"
 }
 
 export interface WrappedProvider<Raw, Normalized> {

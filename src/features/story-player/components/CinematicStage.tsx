@@ -1,7 +1,20 @@
 "use client"
 
-import { useId, useRef, useState } from "react"
-import { BarChart3, Play } from "lucide-react"
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import {
+  Activity,
+  Award,
+  BarChart3,
+  CalendarDays,
+  Clock,
+  Flame,
+  FolderGit2,
+  GitPullRequest,
+  Play,
+  Sparkles,
+  Sprout,
+  Wrench,
+} from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { AppLink } from "@/components/ui/app-link"
@@ -12,6 +25,7 @@ import { CinematicLandscape } from "@/components/ui/cinematic-landscape"
 import { Flex } from "@/components/ui/flex"
 import { Heading } from "@/components/ui/heading"
 import { Heatmap } from "@/components/ui/heatmap"
+import { Progress } from "@/components/ui/progress"
 import { Stack } from "@/components/ui/stack"
 import { Surface } from "@/components/ui/surface"
 import { Text } from "@/components/ui/text"
@@ -25,23 +39,74 @@ import {
   resolveCoverageLabel,
 } from "@/features/story-player/lib/format-recap"
 import {
+  buildSummaryDeck,
+  formatCompactStoryValue,
+  formatStoryFactValue,
+  SCENE_META,
+  splitSceneFacts,
+  type SceneAccentTone,
+} from "@/features/story-player/lib/scene-presentation"
+import {
   SKY_PHASES,
+  skyForHour,
   worldAtFrame,
+  type CinematicSceneId,
   type SkyPhase,
+  type StoryFact,
   type StoryManifest,
 } from "@/features/story-player/lib/story-manifest"
 import type { StoryPlayerController } from "@/features/story-player/hooks/use-story-player"
 import type { Recap } from "@/features/wrapped"
+import {
+  formatHour12,
+  formatLocalDateTimeAmPm,
+  formatLocalTimeAmPm,
+  getBrowserLocalTimezone,
+  rebucketTimestampsByTimezone,
+} from "@/lib/timezone"
 
-const numberFormat = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 1,
-})
 const skyHours = {
   morning: 6,
   day: 12,
   sunset: 18,
   night: 22,
 } satisfies Record<SkyPhase, number>
+
+const sceneIcons = {
+  arrival: Sparkles,
+  garden: Sprout,
+  trail: Flame,
+  seasons: CalendarDays,
+  bridge: GitPullRequest,
+  village: Wrench,
+  projects: FolderGit2,
+  rhythm: Activity,
+  clock: Clock,
+  badge: Award,
+  finale: BarChart3,
+  departure: Sparkles,
+} satisfies Record<CinematicSceneId, typeof Sparkles>
+
+const toneChipClasses: Record<SceneAccentTone, string> = {
+  coral: "bg-accent text-accent-foreground border-border",
+  success: "bg-status-success-bg text-status-success-foreground border-border",
+  info: "bg-status-info-bg text-status-info-foreground border-border",
+  warning: "bg-status-warning-bg text-status-warning-foreground border-border",
+  primary: "bg-primary/12 text-primary border-primary/25",
+}
+
+const groupIcons = {
+  pace: Flame,
+  collaboration: GitPullRequest,
+  craft: FolderGit2,
+  other: Sparkles,
+} as const
+
+const emptySubscribe = () => () => {}
+const subscribeHalfMinute = (callback: () => void) => {
+  const timer = window.setInterval(callback, 30_000)
+  return () => window.clearInterval(timer)
+}
 
 function trustedAvatar(url?: string) {
   if (!url) return undefined
@@ -76,6 +141,125 @@ export function CinematicStage({
   const [showCalendar, setShowCalendar] = useState(false)
   const calendarId = useId()
   const arrivalHeading = useRef<HTMLHeadingElement>(null)
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false)
+  const timeBucket = useSyncExternalStore(
+    subscribeHalfMinute,
+    () => Math.floor(Date.now() / 30_000),
+    () => 0
+  )
+  const localTimezone = isClient ? getBrowserLocalTimezone() : null
+  const systemTimeLabel =
+    localTimezone && timeBucket > 0
+      ? formatLocalTimeAmPm(new Date(timeBucket * 30_000), localTimezone)
+      : null
+
+  const authoredTimestamps = recap.insights?.commitTime?.authoredTimestamps
+  const localRhythm = useMemo(() => {
+    if (
+      !localTimezone ||
+      !authoredTimestamps?.length ||
+      localTimezone === manifest.timezone
+    ) {
+      return null
+    }
+    return rebucketTimestampsByTimezone(authoredTimestamps, localTimezone)
+  }, [authoredTimestamps, localTimezone, manifest.timezone])
+
+  const localizedManifest = useMemo<StoryManifest>(() => {
+    if (!localRhythm) {
+      return manifest
+    }
+    const peak = Math.max(
+      1,
+      ...localRhythm.weekdayDistribution.map((day) => day.count)
+    )
+    const scaledWeekdays = localRhythm.weekdayDistribution.map((day) =>
+      day.count > 0 ? Math.max(1, Math.round((day.count / peak) * 12)) : 0
+    )
+    const peakHour = localRhythm.mostActiveHour?.hour ?? null
+    const peakHourText = localRhythm.mostActiveHour
+      ? `${formatHour12(localRhythm.mostActiveHour.hour)} ${localRhythm.timezone}`
+      : null
+    const peakWeekdayText = localRhythm.mostActiveWeekday?.weekday ?? null
+    const localizedSky = peakHour !== null ? skyForHour(peakHour) : null
+
+    const remapFacts = (sceneId: CinematicSceneId, facts: StoryFact[]): StoryFact[] => {
+      if (sceneId === "rhythm" && localRhythm.mostActiveWeekday) {
+        return [
+          { label: "Most active commit weekday", value: localRhythm.mostActiveWeekday.weekday },
+          ...localRhythm.weekdayDistribution.map((day) => ({
+            label: day.weekday,
+            value: day.count,
+            unit: "commits",
+          })),
+        ]
+      }
+      if (sceneId === "clock" && localRhythm.mostActiveHour) {
+        return [
+          {
+            label: "Peak commit hour",
+            value: `${formatHour12(localRhythm.mostActiveHour.hour)} ${localRhythm.timezone}`,
+          },
+          {
+            label: "Accessible commits at this hour",
+            value: localRhythm.mostActiveHour.count,
+          },
+        ]
+      }
+      if (sceneId === "finale" || sceneId === "departure") {
+        return facts.map((fact) => {
+          if (fact.label === "Most active commit weekday" && peakWeekdayText) {
+            return { ...fact, value: peakWeekdayText }
+          }
+          if (fact.label === "Peak accessible commit hour" && peakHourText) {
+            return { ...fact, value: peakHourText }
+          }
+          return fact
+        })
+      }
+      return facts
+    }
+
+    let seenClock = false
+    return {
+      ...manifest,
+      timezone: localRhythm.timezone,
+      scenes: manifest.scenes.map((scene) => {
+        if (scene.id === "clock") {
+          seenClock = true
+        }
+        const shouldUseLocalizedSky =
+          localizedSky !== null &&
+          (scene.id === "clock" ||
+            (seenClock && (scene.id === "badge" || scene.id === "finale")))
+        const departureSky =
+          scene.id === "departure" && localizedSky
+            ? localizedSky === "night"
+              ? "night"
+              : "sunset"
+            : scene.world.sky
+
+        return {
+          ...scene,
+          facts: remapFacts(scene.id, scene.facts),
+          world: {
+            ...scene.world,
+            weekdays:
+              localRhythm.weekdayDistribution.length > 0
+                ? scaledWeekdays
+                : scene.world.weekdays,
+            peakWeekday:
+              localRhythm.mostActiveWeekday?.weekdayIndex ??
+              scene.world.peakWeekday,
+            clockHour: peakHour ?? scene.world.clockHour,
+            sky: shouldUseLocalizedSky ? localizedSky : departureSky,
+          },
+        }
+      }),
+    }
+  }, [localRhythm, manifest])
+  const activeTimezone = localizedManifest.timezone
+
   const skyPreview =
     active.id === "clock" &&
     preview?.scene === controller.activeIndex &&
@@ -88,11 +272,22 @@ export function CinematicStage({
       : 1
   const frame =
     active.startFrame + Math.round(progress * (active.durationFrames - 1))
-  const { scene, previous, world } = worldAtFrame(manifest, frame)
+  const { scene, previous, world } = worldAtFrame(localizedManifest, frame)
   const sky = skyPreview
     ? { ...world, sky: skyPreview, clockHour: skyHours[skyPreview] }
     : world
   const date = recap.period.asOf.slice(0, 10)
+  const formattedLocalAsOf = localTimezone
+    ? `${formatLocalDateTimeAmPm(recap.period.asOf, localTimezone)} (${localTimezone})`
+    : `Through ${date} (UTC)`
+
+  const avatarSrc = trustedAvatar(recap.profile.avatarUrl)
+  const initials = recap.profile.username.slice(0, 2).toUpperCase() || "YB"
+  const sceneMeta = SCENE_META[scene.id]
+  const SceneIcon = sceneIcons[scene.id]
+  const { hero, secondary } = splitSceneFacts(scene)
+  const isSummaryScene = scene.id === "finale" || scene.id === "departure"
+  const summaryDeck = isSummaryScene ? buildSummaryDeck(scene.facts) : null
 
   return (
     <Stack gap="sm">
@@ -102,27 +297,56 @@ export function CinematicStage({
           sceneId={scene.id}
           previousId={previous?.id}
           progress={progress}
-          seed={manifest.seed}
-          calendar={manifest.calendar}
+          seed={localizedManifest.seed}
+          calendar={localizedManifest.calendar}
           frame={frame}
-          fps={manifest.fps}
+          fps={localizedManifest.fps}
+          animationTimeSeconds={frame / localizedManifest.fps}
           targetWorld={scene.world}
           reducedMotion={controller.isReducedMotion}
           skyPreview={skyPreview !== null}
+          displayName={recap.profile.displayName}
+          username={recap.profile.username}
+          year={localizedManifest.year}
+          facts={scene.facts}
+          timezone={activeTimezone}
         />
       </Surface>
+
       <Surface variant="card" padding="md">
         <Stack gap="sm">
+          {/* Persistent chapter + developer identity ribbon across all scenes */}
+          <Flex justify="between" align="center" gap="xs" wrap="wrap">
+            <Badge
+              variant="outline"
+              className={`rounded-full font-mono text-[11px] font-semibold tracking-wider uppercase ${toneChipClasses[sceneMeta.accent]}`}
+            >
+              <SceneIcon className="size-3.5" aria-hidden="true" />
+              {sceneMeta.chapter}
+            </Badge>
+            <Flex gap="xs" align="center" className="min-w-0">
+              <Text size="xs" weight="semibold" className="truncate">
+                {recap.profile.displayName}
+              </Text>
+              <Text
+                as="span"
+                size="xs"
+                font="mono"
+                tone="muted"
+                className="truncate"
+              >
+                @{recap.profile.username} · {manifest.year}
+              </Text>
+            </Flex>
+          </Flex>
+
           {scene.id === "arrival" ? (
             <>
               <Flex gap="sm" align="center">
-                <Avatar>
-                  <AvatarImage
-                    src={trustedAvatar(recap.profile.avatarUrl)}
-                    alt=""
-                  />
-                  <AvatarFallback>
-                    {recap.profile.username.slice(0, 2).toUpperCase()}
+                <Avatar className="size-12 rounded-xl border border-border shadow-tactile-sm sm:size-14">
+                  <AvatarImage src={avatarSrc} alt="" />
+                  <AvatarFallback className="rounded-xl bg-primary font-bold text-primary-foreground">
+                    {initials}
                   </AvatarFallback>
                 </Avatar>
                 <Stack gap="none" className="min-w-0">
@@ -138,20 +362,61 @@ export function CinematicStage({
                   <AppLink
                     href={recap.profile.profileUrl}
                     external
-                    className="wrap-anywhere whitespace-normal"
+                    className="font-mono text-xs wrap-anywhere whitespace-normal"
                   >
                     @{recap.profile.username}
                   </AppLink>
                 </Stack>
               </Flex>
-              <Text size="sm">{scene.narration}</Text>
+              <Text
+                font="story"
+                size="base"
+                className="italic leading-relaxed text-foreground sm:text-lg"
+              >
+                {scene.narration}
+              </Text>
+              {scene.facts.length > 0 && (
+                <Surface className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {scene.facts.map((fact) => (
+                    <Surface
+                      key={fact.label}
+                      variant="muted"
+                      padding="sm"
+                      className="rounded-xl shadow-tactile-sm"
+                    >
+                      <Stack gap="none" className="min-w-0">
+                        <Text
+                          font="mono"
+                          size="xs"
+                          tone="muted"
+                          weight="semibold"
+                          className="truncate uppercase tracking-wider"
+                        >
+                          {fact.label}
+                        </Text>
+                        <Text
+                          font="heading"
+                          size="lg"
+                          weight="bold"
+                          tone="primary"
+                          tabular
+                          className="truncate leading-tight"
+                        >
+                          {formatStoryFactValue(fact)}
+                        </Text>
+                      </Stack>
+                    </Surface>
+                  ))}
+                </Surface>
+              )}
               <Text size="xs" tone="muted">
                 {resolveCoverageLabel(
-                  manifest.coverage,
+                  localizedManifest.coverage,
                   recap.period.isYearToDate
                 )}{" "}
-                · Through {date} (UTC)
-                {manifest.scope === "owner-aggregate"
+                · {formattedLocalAsOf}
+                {systemTimeLabel ? ` · System time ${systemTimeLabel}` : ""}
+                {localizedManifest.scope === "owner-aggregate"
                   ? " · Includes authorized private totals"
                   : ""}
               </Text>
@@ -177,29 +442,384 @@ export function CinematicStage({
                 </Button>
               )}
             </>
-          ) : (
+          ) : isSummaryScene && summaryDeck ? (
             <>
-              <Heading level={2} size="h3">
-                {scene.title}
-              </Heading>
-              <Text size="sm">{scene.narration}</Text>
-              {scene.facts.length > 0 && (
-                <Surface className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {scene.facts.map(({ label, value, unit }) => (
-                    <Stack key={label} gap="none" className="min-w-0">
-                      <Text size="xs" tone="muted" className="wrap-anywhere">
-                        {label}
+              <Stack gap="xs">
+                <Heading level={2} size="h3">
+                  {scene.title}
+                </Heading>
+                <Text
+                  font="story"
+                  size="base"
+                  className="italic leading-relaxed text-foreground"
+                >
+                  {scene.narration}
+                </Text>
+              </Stack>
+
+              {/* Integrated Annual Summary Banner combining Identity + Headline Output + Personality */}
+              <Surface
+                variant="secondary"
+                padding="md"
+                className="rounded-2xl border border-border bg-secondary/75 shadow-tactile-sm"
+              >
+                <Flex
+                  justify="between"
+                  align="center"
+                  gap="sm"
+                  wrap="wrap"
+                >
+                  <Flex gap="sm" align="center" className="min-w-0">
+                    <Avatar className="size-11 shrink-0 rounded-xl border border-border shadow-tactile-sm">
+                      {avatarSrc && <AvatarImage src={avatarSrc} alt="" />}
+                      <AvatarFallback className="rounded-xl bg-primary text-sm font-bold text-primary-foreground">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <Stack gap="none" className="min-w-0">
+                      <Text
+                        font="mono"
+                        size="xs"
+                        tone="primary"
+                        weight="semibold"
+                        className="uppercase tracking-wider"
+                      >
+                        {manifest.year} Year in Review
                       </Text>
-                      <Text weight="bold" tabular className="wrap-anywhere">
-                        {typeof value === "number"
-                          ? numberFormat.format(value)
-                          : value}
-                        {unit === "%" ? "%" : unit ? ` ${unit}` : ""}
+                      <Text weight="bold" className="truncate">
+                        {recap.profile.displayName}
+                      </Text>
+                      <Text
+                        size="xs"
+                        font="mono"
+                        tone="muted"
+                        className="truncate"
+                      >
+                        @{recap.profile.username} · {activeTimezone}
                       </Text>
                     </Stack>
-                  ))}
+                  </Flex>
+
+                  <Flex gap="sm" align="center" wrap="wrap">
+                    {summaryDeck.personality && (
+                      <Badge
+                        variant="outline"
+                        className="rounded-xl border-primary/30 bg-card px-2.5 py-1 font-pixel text-xs text-primary shadow-tactile-sm"
+                      >
+                        <Award className="size-3.5" aria-hidden="true" />
+                        {summaryDeck.personality.value}
+                      </Badge>
+                    )}
+                    {summaryDeck.headline && (
+                      <Surface
+                        variant="card"
+                        padding="xs"
+                        className="rounded-xl bg-card px-3 py-1.5 text-right shadow-tactile-sm"
+                      >
+                        <Stack gap="none">
+                          <Text
+                            font="mono"
+                            size="xs"
+                            tone="muted"
+                            weight="semibold"
+                            className="uppercase tracking-wider leading-none"
+                          >
+                            {summaryDeck.headline.label}
+                          </Text>
+                          <Text
+                            font="heading"
+                            size="xl"
+                            weight="bold"
+                            tone="primary"
+                            tabular
+                            className="leading-tight"
+                          >
+                            {formatStoryFactValue(summaryDeck.headline)}
+                          </Text>
+                        </Stack>
+                      </Surface>
+                    )}
+                  </Flex>
+                </Flex>
+              </Surface>
+
+              {/* Cohesive integrated summary domain cards */}
+              {summaryDeck.groups.length > 0 && (
+                <Surface
+                  className={
+                    summaryDeck.groups.length === 1
+                      ? "grid grid-cols-1 gap-3"
+                      : summaryDeck.groups.length === 2
+                        ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+                        : "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                  }
+                >
+                  {summaryDeck.groups.map((group) => {
+                    const GroupIcon = groupIcons[group.id]
+                    return (
+                      <Surface
+                        key={group.id}
+                        variant="card"
+                        padding="sm"
+                        className="rounded-2xl border border-border bg-muted/40 shadow-tactile-sm"
+                      >
+                        <Stack gap="xs">
+                          <Flex gap="xs" align="center">
+                            <Surface
+                              padding="xs"
+                              className={`shrink-0 rounded-lg border ${toneChipClasses[group.tone]}`}
+                            >
+                              <GroupIcon
+                                className="size-3.5"
+                                aria-hidden="true"
+                              />
+                            </Surface>
+                            <Text
+                              font="mono"
+                              size="xs"
+                              weight="semibold"
+                              className="uppercase tracking-wider text-foreground"
+                            >
+                              {group.title}
+                            </Text>
+                          </Flex>
+                          <Stack gap="xs">
+                            {group.items.map((item) => (
+                              <Flex
+                                key={item.label}
+                                justify="between"
+                                align="baseline"
+                                gap="sm"
+                                className="border-t border-border/60 pt-1.5 first:border-t-0 first:pt-0"
+                              >
+                                <Text
+                                  size="xs"
+                                  tone="muted"
+                                  className="min-w-0 truncate"
+                                >
+                                  {item.label}
+                                </Text>
+                                <Text
+                                  as="span"
+                                  font={item.mono ? "mono" : "heading"}
+                                  size={item.mono ? "xs" : "sm"}
+                                  weight="bold"
+                                  tabular
+                                  className="max-w-[60%] shrink-0 truncate text-right text-foreground"
+                                >
+                                  {item.value}
+                                </Text>
+                              </Flex>
+                            ))}
+                          </Stack>
+                        </Stack>
+                      </Surface>
+                    )
+                  })}
                 </Surface>
               )}
+
+              {(scene.coverage === "partial" || scene.disclosure) && (
+                <Flex gap="sm" wrap="wrap">
+                  {scene.coverage === "partial" && (
+                    <Badge variant="outline">Partial coverage</Badge>
+                  )}
+                  {scene.disclosure && (
+                    <Text size="xs" tone="muted">
+                      {scene.disclosure}
+                    </Text>
+                  )}
+                </Flex>
+              )}
+            </>
+          ) : (
+            <>
+              <Stack gap="xs">
+                <Heading level={2} size="h3">
+                  {scene.title}
+                </Heading>
+                <Text
+                  font="story"
+                  size="base"
+                  className="italic leading-relaxed text-foreground"
+                >
+                  {scene.narration}
+                </Text>
+              </Stack>
+
+              {hero && (
+                <Surface
+                  variant="secondary"
+                  padding="sm"
+                  className="rounded-2xl border border-border bg-muted/45 shadow-tactile-sm"
+                >
+                  <Flex justify="between" align="center" gap="sm" wrap="wrap">
+                    <Flex gap="sm" align="center" className="min-w-0">
+                      <Surface
+                        padding="xs"
+                        className={`shrink-0 rounded-xl border ${toneChipClasses[sceneMeta.accent]}`}
+                      >
+                        <SceneIcon className="size-4" aria-hidden="true" />
+                      </Surface>
+                      <Stack gap="none" className="min-w-0">
+                        <Text
+                          font="mono"
+                          size="xs"
+                          tone="muted"
+                          weight="semibold"
+                          className="truncate uppercase tracking-wider"
+                        >
+                          {hero.label}
+                        </Text>
+                        <Text
+                          font={scene.id === "projects" ? "mono" : "heading"}
+                          size="xl"
+                          weight="bold"
+                          tone="primary"
+                          tabular
+                          className="wrap-anywhere leading-tight sm:text-2xl"
+                        >
+                          {formatCompactStoryValue(hero)}
+                        </Text>
+                      </Stack>
+                    </Flex>
+                    {hero.unit && hero.unit !== "%" && (
+                      <Badge
+                        variant="outline"
+                        className="rounded-full bg-card font-pixel text-xs"
+                      >
+                        {hero.unit}
+                      </Badge>
+                    )}
+                  </Flex>
+                </Surface>
+              )}
+
+              {scene.id === "projects" && scene.facts.length > 0 && (
+                <Surface
+                  variant="card"
+                  padding="sm"
+                  className="rounded-2xl border border-border bg-card shadow-tactile-sm"
+                >
+                  <Stack gap="xs">
+                    {(() => {
+                      const peak = Math.max(
+                        1,
+                        ...scene.facts.map((item) =>
+                          typeof item.value === "number" ? item.value : 0
+                        )
+                      )
+                      return scene.facts.map((fact) => {
+                        const count =
+                          typeof fact.value === "number" ? fact.value : 0
+                        return (
+                          <Stack key={fact.label} gap="none">
+                            <Flex
+                              justify="between"
+                              align="baseline"
+                              gap="sm"
+                            >
+                              <Text
+                                size="xs"
+                                font="mono"
+                                weight="semibold"
+                                className="min-w-0 truncate"
+                              >
+                                {fact.label}
+                              </Text>
+                              <Text
+                                size="xs"
+                                font="heading"
+                                weight="bold"
+                                tabular
+                                className="shrink-0 text-primary"
+                              >
+                                {formatStoryFactValue(fact)}
+                              </Text>
+                            </Flex>
+                            <Progress
+                              value={Math.round((count / peak) * 100)}
+                              aria-hidden="true"
+                            />
+                          </Stack>
+                        )
+                      })
+                    })()}
+                  </Stack>
+                </Surface>
+              )}
+
+              {scene.id === "rhythm" && secondary.length > 0 && (
+                <Surface className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                  {secondary.map((fact) => {
+                    const isPeak = String(hero?.value) === fact.label
+                    return (
+                      <Surface
+                        key={fact.label}
+                        variant={isPeak ? "secondary" : "muted"}
+                        padding="xs"
+                        className={`rounded-xl text-center shadow-tactile-sm ${
+                          isPeak ? "border-primary/40" : ""
+                        }`}
+                      >
+                        <Stack gap="none">
+                          <Text
+                            font="mono"
+                            size="xs"
+                            weight="semibold"
+                            tone={isPeak ? "primary" : "muted"}
+                            className="truncate uppercase tracking-wider"
+                          >
+                            {fact.label.slice(0, 3)}
+                          </Text>
+                          <Text
+                            font="heading"
+                            size="sm"
+                            weight="bold"
+                            tabular
+                          >
+                            {formatCompactStoryValue(fact)}
+                          </Text>
+                        </Stack>
+                      </Surface>
+                    )
+                  })}
+                </Surface>
+              )}
+
+              {scene.id !== "projects" &&
+                scene.id !== "rhythm" &&
+                secondary.length > 0 && (
+                  <Surface className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {secondary.map((fact) => (
+                      <Surface
+                        key={fact.label}
+                        variant="muted"
+                        padding="sm"
+                        className="rounded-xl shadow-tactile-sm"
+                      >
+                        <Stack gap="none" className="min-w-0">
+                          <Text
+                            size="xs"
+                            tone="muted"
+                            className="wrap-anywhere"
+                          >
+                            {fact.label}
+                          </Text>
+                          <Text
+                            font="heading"
+                            weight="bold"
+                            tabular
+                            className="wrap-anywhere text-foreground"
+                          >
+                            {formatStoryFactValue(fact)}
+                          </Text>
+                        </Stack>
+                      </Surface>
+                    ))}
+                  </Surface>
+                )}
+
               {(scene.coverage === "partial" || scene.disclosure) && (
                 <Flex gap="sm" wrap="wrap">
                   {scene.coverage === "partial" && (

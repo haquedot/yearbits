@@ -144,8 +144,8 @@ export function StoryLoadingState({
               {/* Inner staged progress panel paired with ModalDeveloperMedia */}
               <Surface
                 variant="card"
-                padding="md"
-                className="overflow-hidden rounded-2xl bg-card/90 shadow-tactile-sm"
+                padding="none"
+                className="relative overflow-hidden rounded-2xl bg-card/90 shadow-tactile-sm"
               >
                 <Flex
                   direction="responsive-row"
@@ -153,7 +153,7 @@ export function StoryLoadingState({
                   align="center"
                   gap="md"
                 >
-                  <Stack gap="sm" className="flex-1">
+                  <Stack gap="sm" className="flex-1 p-4 pb-36">
                     <Flex gap="sm" align="start">
                       <CheckCircle2
                         className="mt-0.5 size-5 shrink-0 text-status-success"
@@ -206,7 +206,7 @@ export function StoryLoadingState({
                     </Flex>
                   </Stack>
 
-                  <Surface className="mx-auto shrink-0 sm:mx-0">
+                  <Surface className="absolute bottom-0 right-0 mx-auto shrink-0 sm:mx-0">
                     <ModalDeveloperMedia priority />
                   </Surface>
                 </Flex>

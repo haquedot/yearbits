@@ -1,6 +1,6 @@
-﻿"use client"
+"use client"
 
-import { useId, useMemo, useState } from "react"
+import { type CSSProperties, useId, useMemo, useState, useSyncExternalStore } from "react"
 import dynamic from "next/dynamic"
 
 import { AppLink } from "@/components/ui/app-link"
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Flex } from "@/components/ui/flex"
 import { Heading } from "@/components/ui/heading"
+import { computeCommitDensityPercent } from "@/components/ui/heatmap"
 import { ModalDeveloperMedia } from "@/components/ui/media"
 import {
   Select,
@@ -36,6 +37,9 @@ import type {
 } from "@/features/wrapped"
 import {
   COMMON_IANA_TIMEZONES,
+  formatHour12,
+  formatHourShort12,
+  formatLocalTimeAmPm,
   getBrowserLocalTimezone,
   rebucketTimestampsByTimezone,
   type RebucketedCommitTimeResult,
@@ -56,13 +60,6 @@ const ActivityBarChart = dynamic(
 const numberFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 })
-const heatmapColors = [
-  "bg-heatmap-0",
-  "bg-heatmap-1",
-  "bg-heatmap-2",
-  "bg-heatmap-3",
-  "bg-heatmap-4",
-]
 const zoneItems = [
   { value: "local", label: "Browser local" },
   ...COMMON_IANA_TIMEZONES.map((zone) => ({ value: zone, label: zone })),
@@ -226,9 +223,9 @@ function Projects({
   return (
     <Stack gap="sm">
       {spotlight && (
-        <Surface variant="card" padding="md">
-          <Surface className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <Stack gap="xs" className="min-w-0">
+        <Surface variant="card" padding="none">
+          <Surface className="relative grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <Stack gap="xs" className="min-w-0 p-6 pb-24">
               <Heading level={3} size="h4">
                 Favourite Project
               </Heading>
@@ -256,7 +253,7 @@ function Projects({
             </Stack>
             <ModalDeveloperMedia
               interactive={false}
-              className="mx-auto max-w-40"
+              className="absolute bottom-0 right-0 mx-auto max-w-40"
             />
           </Surface>
         </Surface>
@@ -330,10 +327,12 @@ function RhythmHeatmap({ rhythm }: { rhythm: RebucketedCommitTimeResult }) {
         <Text size="xs" tone="muted">
           0 commits
         </Text>
-        {heatmapColors.map((color) => (
+        <Surface className="size-3 rounded-sm bg-heatmap-0" aria-hidden="true" />
+        {[22, 46, 72, 100].map((pct) => (
           <Surface
-            key={color}
-            className={`size-3 rounded-sm ${color}`}
+            key={pct}
+            style={{ "--heatmap-density": `${pct}%` } as CSSProperties}
+            className="heatmap-cell-dense size-3 rounded-sm"
             aria-hidden="true"
           />
         ))}
@@ -363,7 +362,7 @@ function RhythmHeatmap({ rhythm }: { rhythm: RebucketedCommitTimeResult }) {
                   className="px-1 text-center"
                   aria-label={label}
                 >
-                  {String(hour).padStart(2, "0")}
+                  {formatHourShort12(hour)}
                 </TableHead>
               ))}
             </TableRow>
@@ -378,11 +377,20 @@ function RhythmHeatmap({ rhythm }: { rhythm: RebucketedCommitTimeResult }) {
                   <TableCell
                     key={hour}
                     className="p-0.5"
-                    title={`${weekday} ${rhythm.hourDistribution[hour].label} · ${count} commits`}
+                    title={`${weekday} ${formatHour12(hour)} · ${count} commits`}
                   >
                     <Surface
                       aria-hidden="true"
-                      className={`h-5 min-w-6 rounded-sm ${heatmapColors[Math.ceil((count * 4) / max)]}`}
+                      style={
+                        count > 0
+                          ? ({
+                              "--heatmap-density": `${computeCommitDensityPercent(count, max)}%`,
+                            } as CSSProperties)
+                          : undefined
+                      }
+                      className={`h-5 min-w-6 rounded-sm ${
+                        count > 0 ? "heatmap-cell-dense" : "bg-heatmap-0"
+                      }`}
                     />
                     <Text as="span" className="sr-only">
                       {count}
@@ -398,6 +406,12 @@ function RhythmHeatmap({ rhythm }: { rhythm: RebucketedCommitTimeResult }) {
   )
 }
 
+const emptySubscribe = () => () => {}
+const subscribeHalfMinute = (callback: () => void) => {
+  const timer = window.setInterval(callback, 30_000)
+  return () => window.clearInterval(timer)
+}
+
 function CodingHabits({
   insights,
   calendarCoverage,
@@ -405,8 +419,24 @@ function CodingHabits({
   insights: RecapInsights
   calendarCoverage: Recap["coverage"]
 }) {
-  const [selection, setSelection] = useState("UTC")
-  const [zone, setZone] = useState("UTC")
+  const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false)
+  const timeBucket = useSyncExternalStore(
+    subscribeHalfMinute,
+    () => Math.floor(Date.now() / 30_000),
+    () => 0
+  )
+  const [selectedZone, setSelectedZone] = useState<string | null>(null)
+  const selection = selectedZone ?? (isClient ? "local" : "UTC")
+  const zone =
+    selection === "local"
+      ? isClient
+        ? getBrowserLocalTimezone()
+        : "UTC"
+      : selection
+  const systemTime =
+    isClient && timeBucket > 0
+      ? formatLocalTimeAmPm(new Date(timeBucket * 30_000), getBrowserLocalTimezone())
+      : null
   const zoneLabel = useId()
   const { commitTime, overview, pullRequests, collaboration, repositories } =
     insights
@@ -470,8 +500,7 @@ function CodingHabits({
                   value={selection}
                   onValueChange={(next) => {
                     if (next === null) return
-                    setSelection(next)
-                    setZone(next === "local" ? getBrowserLocalTimezone() : next)
+                    setSelectedZone(next)
                   }}
                 >
                   <SelectTrigger
@@ -490,7 +519,12 @@ function CodingHabits({
                 </Select>
                 <Text size="sm" tone="muted" aria-live="polite">
                   {format(rhythm.sampleCount)} accessible authored commits in{" "}
-                  {rhythm.timezone}. The annual calendar uses UTC.
+                  {rhythm.timezone}
+                  {rhythm.mostActiveHour
+                    ? ` · Peak hour ${formatHour12(rhythm.mostActiveHour.hour)}`
+                    : ""}
+                  {systemTime ? ` · System time ${systemTime}` : ""}. The annual
+                  calendar uses UTC.
                 </Text>
               </Stack>
               <Surface className="grid gap-3 md:grid-cols-2">
@@ -517,7 +551,7 @@ function CodingHabits({
                   <MeasuredChart
                     points={rhythm.hourDistribution.map(
                       ({ hour, label, count }) => ({
-                        x: String(hour).padStart(2, "0"),
+                        x: formatHourShort12(hour),
                         y: count,
                         label,
                       })

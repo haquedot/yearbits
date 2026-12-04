@@ -1,4 +1,4 @@
-﻿import { EMPTY_STORY_WORLD, STORY_FPS, type CinematicSceneId, type StoryManifest } from "@/features/story-player/lib/story-manifest"
+import { EMPTY_STORY_WORLD, STORY_FPS, type CinematicSceneId, type StoryManifest } from "@/features/story-player/lib/story-manifest"
 import { videoDimensions, type VideoComposition, type VideoExportOptions } from "@/features/video-export/video-export"
 
 const cues = [
@@ -19,8 +19,29 @@ export function makeVideo(aspect: VideoExportOptions["aspect"] = "portrait"): Vi
       next += durationFrames
       return {
         id, startFrame, durationFrames, title: id[0].toUpperCase() + id.slice(1),
-        narration: "Fixture for frame-by-frame video export.",
-        facts: [{ label: "Fixture activity", value: next }],
+        narration:
+          id === "finale" || id === "departure"
+            ? "You built something bigger, bit by bit."
+            : "Fixture for frame-by-frame video export.",
+        facts:
+          id === "finale" || id === "departure"
+            ? [
+                { label: "Contributions", value: 3600 },
+                { label: "Commits", value: 113 },
+                { label: "Active days", value: 326 },
+                { label: "Longest streak", value: 304, unit: "days" },
+                { label: "Consistency", value: 97, unit: "%" },
+                { label: "Most active month", value: "Nov 2025" },
+                { label: "Pull requests opened", value: 14 },
+                { label: "Pull requests merged in the year", value: 12 },
+                { label: "Year-opened PRs merged by cutoff", value: 86, unit: "%" },
+                { label: "Pull request reviews", value: 9 },
+                { label: "Top measured public project", value: "fixture/yearbits" },
+                { label: "Most active commit weekday", value: "Sunday" },
+                { label: "Peak accessible commit hour", value: "10:00 PM UTC" },
+                { label: "Developer personality", value: "The Midnight Builder" },
+              ]
+            : [{ label: "Fixture activity", value: next }],
         world: { ...EMPTY_STORY_WORLD, sky: id === "clock" ? "night" : "day", flowers: Math.floor(next / 100), clockHour: id === "clock" ? 22 : null },
       }
     }),

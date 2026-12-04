@@ -28,7 +28,14 @@ const textVariants = cva("leading-relaxed", {
     },
     mono: {
       true: "font-mono",
-      false: "font-sans",
+      false: "",
+    },
+    font: {
+      sans: "font-sans",
+      heading: "font-heading",
+      story: "font-story",
+      pixel: "font-pixel",
+      mono: "font-mono",
     },
     tabular: {
       true: "tabular-nums",
@@ -69,16 +76,18 @@ const Text = React.forwardRef<HTMLElement, TextProps>(
       tone,
       weight,
       mono,
+      font,
       tabular,
       ...props
     },
     ref
   ) => {
+    const resolvedFont = font ?? (mono ? "mono" : "sans")
     return React.createElement(Component, {
       ref,
       "data-slot": "text",
       className: cn(
-        textVariants({ size, tone, weight, mono, tabular }),
+        textVariants({ size, tone, weight, mono, font: resolvedFont, tabular }),
         className
       ),
       ...props,

@@ -37,7 +37,7 @@ export function readVideoOwner(request: NextRequest): string | undefined {
 export function setVideoOwner(response: NextResponse, owner: string, origin: string) {
   response.cookies.set(ownerCookie, owner, {
     httpOnly: true, secure: origin.startsWith("https://"), sameSite: "strict",
-    maxAge: 60 * 60, path: "/api/v1/export/video",
+    maxAge: 3 * 60 * 60, path: "/api/v1/export/video",
   })
 }
 

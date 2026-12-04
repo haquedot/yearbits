@@ -1,73 +1,122 @@
+import { useId } from "react"
+import { sampleEnvironmentFrame, seeded, type EnvironmentFrameInput } from "@/features/environment/story-environment"
 import {
-  sampleEnvironmentFrame,
-  seeded,
-  type EnvironmentFrameInput,
-} from "@/features/environment/story-environment"
+  buildSummaryDeck,
+  formatStoryFactValue,
+  SCENE_META,
+  splitSceneFacts,
+} from "@/features/story-player/lib/scene-presentation"
+import type { StoryFact } from "@/features/story-player/lib/story-manifest"
 import type { SeriesPoint } from "@/features/wrapped"
-
+import { formatHour12 } from "@/lib/timezone"
+import { alignCalendarWeeks, computeCommitDensityPercent } from "./heatmap"
 import { CatSprite, DeveloperSprite } from "./cinematic-sprites"
+import { art, StoryImage, Stone, Lantern, Cottage, CameraIsland, WoodenBridge, PixelFlower } from "./cinematic-art"
 
-const blossom = [
-  "var(--brand-coral)",
-  "var(--story-lantern)",
-  "var(--story-snow)",
-]
-const heat = [
-  "var(--heatmap-0)",
-  "var(--heatmap-1)",
-  "var(--heatmap-2)",
-  "var(--heatmap-3)",
-  "var(--heatmap-4)",
-]
+const blossom = ["var(--brand-coral)", art.rose, art.cream]
 
-function CameraIsland({
-  x,
-  y,
-  size,
-  lit = false,
-  branches = false,
-}: {
-  x: number
-  y: number
-  size: number
-  lit?: boolean
-  branches?: boolean
-}) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path
-        d={`M${-size} 0h${size * 2}v4h-3v3h-${size * 2 - 6}v-3h-3Z`}
-        fill="var(--story-earth)"
-      />
-      <path
-        d={`M${-size} 0h3v-3h${size * 2 - 6}v3h3v3h-${size * 2}Z`}
-        fill={lit ? "var(--story-grass-light)" : "var(--story-grass)"}
-      />
-      {lit && <path d="M-2-3v-5h4v5Z" fill="var(--story-lantern)" />}
-      {branches && (
-        <path d="M0-3v-9h2v-3h8v3h3v4H4v5Z" fill="var(--brand-coral)" />
-      )}
-    </g>
-  )
+export interface CinematicLandscapeProps extends EnvironmentFrameInput {
+  calendar: SeriesPoint[]
+  animationTimeSeconds?: number
+  displayName?: string
+  username?: string
+  year?: number
+  facts?: readonly StoryFact[]
+  timezone?: string
 }
 
 export function CinematicLandscape({
   calendar,
+  animationTimeSeconds,
+  displayName,
+  username,
+  year,
+  facts = [],
+  timezone,
   ...input
-}: EnvironmentFrameInput & { calendar: SeriesPoint[] }) {
+}: CinematicLandscapeProps) {
   const { world, sceneId, progress, seed, targetWorld, reducedMotion } = input
   const living = sampleEnvironmentFrame(input)
   const { zoom, centerX, centerY } = living.camera
   const bridgeTotal = targetWorld.bridge
   const isNight = world.sky === "night"
-  const seasonColor = `var(--story-${world.season})`
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "")
+  const ref = (name: string) => `url(#${id}-${name})`
+  const frameTime =
+    Number.isFinite(input.frame) && Number.isFinite(input.fps) && input.fps > 0
+      ? input.frame / input.fps
+      : progress * 5
+  const t = reducedMotion ? 0 : (animationTimeSeconds ?? frameTime)
+  const skies: Record<string, [string, string]> = {
+    morning: ["var(--story-sky-morning-top)", "var(--story-sky-morning-bottom)"],
+    day: ["var(--story-sky-day-top)", "var(--story-sky-day-bottom)"],
+    sunset: ["var(--story-sky-sunset-top)", "var(--story-sky-sunset-bottom)"],
+    night: ["var(--story-sky-night-top)", "var(--story-sky-night-bottom)"],
+  }
+  const colors = skies[world.sky] ?? skies.day
+  const nightFilter = isNight ? ref("night") : undefined
+  const landFilter = isNight
+    ? ref("night")
+    : ["autumn", "fall"].includes(String(world.season))
+      ? ref("autumn")
+      : world.season === "winter"
+        ? ref("winter")
+        : undefined
+  const leftBank = "M-96 112L-18 111 -4 108 7 109 12 105 27 105 37 103 56 104 61 103 76 105 87 106 95 108 104 111 109 110 115 114 123 115 126 120 134 124 134 127 139 129 140 133 146 137 144 141 140 143 139 148 132 149 128 153 119 155 110 155 102 159 88 162 67 164 49 168 25 170 -96 184Z"
+  const rightBank = "M198 129L201 126 205 126 211 121 219 120 225 118 234 117 247 113 257 114 264 111 275 111 289 110 303 111 335 110 416 113 416 200 282 172 268 169 251 163 242 162 229 155 220 152 215 149 208 145 205 139 201 137Z"
+
+  const visibleCalendarCount =
+    sceneId === "seasons"
+      ? Math.ceil(calendar.length * Math.min(1, progress / 0.75))
+      : calendar.length
+  const visibleCalendarPoints = calendar.slice(0, visibleCalendarCount)
+  const calendarWeeks = alignCalendarWeeks(visibleCalendarPoints)
+  const maxCalendarCount = calendar.reduce(
+    (max, point) => (typeof point.y === "number" && point.y > max ? point.y : max),
+    0
+  )
+
+  const hasIdentityOrFacts = Boolean(displayName || username || facts.length > 0)
+  const isSummaryScene = sceneId === "finale" || sceneId === "departure"
+  const { hero, secondary } = splitSceneFacts({
+    id: sceneId,
+    title: "",
+    narration: "",
+    facts: [...facts],
+    startFrame: 0,
+    durationFrames: 1,
+    world,
+  })
+  const summaryDeck = isSummaryScene ? buildSummaryDeck([...facts]) : null
+  const meta = SCENE_META[sceneId]
+
+  const headingFont = "var(--font-yearbits-heading), Outfit, sans-serif"
+  const monoFont = "var(--font-yearbits-mono), GeistMono, monospace"
+  const pixelFont = "var(--font-yearbits-pixel), Pixelify, sans-serif"
+
+  const summaryCells: { label: string; value: string }[] = []
+  if (summaryDeck) {
+    if (summaryDeck.headline) {
+      summaryCells.push({
+        label: summaryDeck.headline.label,
+        value: formatStoryFactValue(summaryDeck.headline),
+      })
+    }
+    for (const group of summaryDeck.groups) {
+      for (const item of group.items) {
+        if (summaryCells.length < 5) {
+          summaryCells.push({ label: item.label, value: item.value })
+        }
+      }
+    }
+  }
 
   return (
     <svg
       viewBox="0 0 320 180"
       className="block aspect-video w-full bg-card"
       aria-hidden="true"
-      shapeRendering="crispEdges"
+      shapeRendering="geometricPrecision"
       data-story-sky={world.sky}
       data-story-season={world.season}
       data-story-structures={Object.entries(world)
@@ -80,249 +129,271 @@ export function CinematicLandscape({
         .map(([key]) => key)
         .join(" ")}
     >
-      <rect
-        width="320"
-        height="180"
-        fill={isNight ? "var(--story-water-night)" : "var(--story-water)"}
-      />
-      <g
-        transform={`translate(160 90) scale(${zoom}) translate(${-centerX} ${-centerY})`}
-      >
-        <rect
-          x="-96"
-          y="-70"
-          width="512"
-          height="170"
-          fill={`var(--story-sky-${world.sky})`}
-        />
-        <image
-          href="/assets/home/yearbits-modal-background-export.png"
-          x="-48"
-          y="-20"
-          width="368"
-          height="368"
-        />
-        <rect
-          x="-96"
-          y="98"
-          width="512"
-          height="152"
-          fill={isNight ? "var(--story-water-night)" : "var(--story-water)"}
-        />
-        <rect
-          x="-96"
-          y="-70"
-          width="512"
-          height="168"
-          fill={`var(--story-sky-${world.sky})`}
-          opacity={
-            { morning: 0.28, day: 0.02, sunset: 0.4, night: 0.7 }[world.sky]
-          }
-        />
-        {isNight &&
-          Array.from({ length: 26 }, (_, i) => (
-            <rect
-              key={i}
-              x={Math.floor(seeded(seed, i * 5) * 335) - 4}
-              y={10 + ((i * 7) % 56)}
-              width={1 + (i % 2)}
-              height={1 + (i % 2)}
-              fill="var(--story-snow)"
-              opacity={0.8}
-            />
-          ))}
-        {living.ripples.map(({ x, y, width, opacity }, index) => (
-          <rect
-            key={index}
-            x={x}
-            y={y}
-            width={width}
-            height="1"
-            fill="var(--story-snow)"
-            opacity={opacity}
+      <defs>
+        <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor={colors[0]} />
+          <stop offset="1" stopColor={colors[1]} />
+        </linearGradient>
+        <linearGradient id={`${id}-waterShade`} x1="0" y1="0" x2="0" y2="1">
+          <stop
+            stopColor={isNight ? "var(--story-water-shade-night-top)" : "var(--story-water-shade-top)"}
+            stopOpacity=".12"
           />
-        ))}
-        {world.season === "winter" && (
-          <path
-            d="M116 84h9v-3h5v-4h5v-4h6v4h4v4h7v2h4v3h-6v-2h-7v-2h-7v-2h-6v2h-5v3h-9Z"
-            fill="var(--story-snow)"
-            opacity=".74"
+          <stop
+            offset="1"
+            stopColor={isNight ? "var(--story-water-shade-night-bottom)" : "var(--story-water-shade-bottom)"}
+            stopOpacity=".32"
           />
-        )}
+        </linearGradient>
+        <linearGradient id={`${id}-bankShade`} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="var(--story-bank-shade-top)" stopOpacity=".17" />
+          <stop offset="1" stopColor="var(--story-bank-shade-bottom)" stopOpacity=".35" />
+        </linearGradient>
 
-        <path
-          d="M-18 111H12v-5h76v5h35v5h11v9h12v12h-7v12h-19v6h-31v6H-18Z"
-          fill="var(--story-earth)"
-        />
-        <path
-          d="M-18 108H12v-5h76v5h35v5h11v9h12v12h-7v10h-19v5h-31v6H-18Z"
-          fill={seasonColor}
-        />
-        <path
-          d="M-18 112h34v-5h70v5h35v5h10v4H39v6h-57Z"
-          fill="var(--story-grass-light)"
-          opacity=".48"
-        />
-        <path
-          d="M198 129h13v-8h36v-8h88v47h-53v-5h-53v-5h-21v-5h-10Z"
-          fill="var(--story-earth)"
-        />
-        <path
-          d="M198 126h13v-8h36v-8h88v44h-53v-5h-53v-5h-21v-5h-10Z"
-          fill={seasonColor}
-        />
-        <path
-          d="M202 134h19v-5h58v-4h55v5h-55v4h-58v5h-19Z"
-          fill="var(--story-wood)"
-          opacity=".58"
-        />
-        {living.grass.map(({ x, y, lean }, index) => (
-          <path
-            key={index}
-            d="M-2 0v-3h1v1h1v-4h1v4h1v-2h1v4Z"
-            fill={living.foliage.leaf}
-            transform={`translate(${x} ${y}) rotate(${lean})`}
-          />
-        ))}
-
-        {world.calendar &&
-          calendar
-            .slice(
-              0,
-              sceneId === "seasons"
-                ? Math.ceil(calendar.length * Math.min(1, progress / 0.75))
-                : undefined
-            )
-            .map(({ x, y, level }, i) => (
-              <rect
-                key={x}
-                x={14 + Math.floor(i / 7) * 2}
-                y={108 + (i % 7) * 2}
-                width="1.65"
-                height="1.65"
-                fill={
-                  level === "future"
-                    ? "var(--heatmap-future)"
-                    : y === null
-                      ? "var(--heatmap-unknown)"
-                      : heat[typeof level === "number" ? level : Math.min(y, 4)]
-                }
-              />
+        <clipPath id={`${id}-banks`}>
+          <path d={leftBank} />
+          <path d={rightBank} />
+        </clipPath>
+        <clipPath id={`${id}-river`}>
+          <path d="M-96 101H416V250H-96Z" />
+        </clipPath>
+        <filter id={`${id}-night`} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values=".44 .06 .06 0 .02  .03 .51 .08 0 .035  .04 .10 .66 0 .08  0 0 0 1 0" />
+        </filter>
+        <filter id={`${id}-autumn`} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values=".92 .23 .04 0 .04  .13 .68 .04 0 .01  .02 .06 .50 0 .01  0 0 0 1 0" />
+        </filter>
+        <filter id={`${id}-winter`} colorInterpolationFilters="sRGB">
+          <feColorMatrix type="saturate" values=".25" />
+          <feComponentTransfer>
+            <feFuncR type="linear" slope=".7" intercept=".23" />
+            <feFuncG type="linear" slope=".75" intercept=".22" />
+            <feFuncB type="linear" slope=".9" intercept=".18" />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+      <rect width="320" height="180" fill={ref("sky")} />
+      <g transform={`translate(160 90) scale(${zoom}) translate(${-centerX} ${-centerY})`}>
+        <rect x="-200" y="-150" width="720" height="300" fill={ref("sky")} />
+        <g opacity={isNight ? 0.95 : 0.9}>
+          {isNight ? (
+            <g>
+              <g transform="translate(-20 0)">
+                <path
+                  d="M194.83 36.88A12 12 0 1 1 183.55 18.09A11 11 0 0 0 194.83 36.88Z"
+                  fill="var(--story-moon)"
+                />
+              </g>
+              {Array.from({ length: 40 }, (_, i) => (
+                <rect
+                  key={i}
+                  x={-30 + seeded(seed, i * 7 + 930) * 390}
+                  y={-4 + seeded(seed, i * 7 + 931) * 67}
+                  width={i % 5 === 0 ? 1.3 : 0.65}
+                  height={i % 5 === 0 ? 1.3 : 0.65}
+                  fill="var(--story-star)"
+                  opacity={0.3 + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.25 + i))}
+                />
+              ))}
+            </g>
+          ) : (
+            <g>
+              {[27, 22, 17].map((r, i) => (
+                <circle key={r} cx="181" cy="69" r={r} fill="var(--story-sun-glow)" opacity={0.09 + i * 0.045} />
+              ))}
+              <circle cx="181" cy="69" r="12" fill="var(--story-sun-core)" />
+            </g>
+          )}
+        </g>
+        {!isNight && (
+          <g fill="var(--story-cloud-tint)" opacity=".7">
+            {[
+              { x: 11, y: 34, s: 0.8 },
+              { x: 218, y: 39, s: 1.1 },
+              { x: 117, y: 17, s: 0.55 },
+            ].map((c, i) => (
+              <g key={i} transform={`translate(${c.x + Math.sin(t * 0.09 + i) * 7} ${c.y}) scale(${c.s})`}>
+                <StoryImage name="cloud" x={-22} y={-8} width={44} height={16} />
+              </g>
             ))}
-        {living.flowers.map(({ x, y, tilt, growth, accent }, index) => (
-          <g
-            key={index}
-            transform={`translate(${x} ${y}) rotate(${tilt}) scale(${growth})`}
-          >
-            <path d="M0-4h1v6h-1ZM1 0h2v1H1Z" fill="var(--story-grass)" />
-            <path
-              d="M-1-5h3v1h1v2H2v1h-3v-1h-1v-2h1Z"
-              fill={
-                world.season === "winter"
-                  ? "var(--story-snow)"
-                  : accent === 0
-                    ? living.foliage.flower
-                    : blossom[accent]
-              }
-            />
-            <rect y="-4" width="1" height="2" fill="var(--story-lantern)" />
           </g>
-        ))}
-        {Array.from({ length: world.stones }, (_, i) => (
-          <rect
-            key={i}
-            x={42 + i * 2.8}
-            y={145 - Math.floor(i / 5) + (i % 4 === 0 ? 1 : 0)}
-            width="2.4"
-            height="2"
-            fill={
-              i >= world.litFrom && i < world.litTo
-                ? "var(--story-lantern)"
-                : "var(--story-snow)"
-            }
-          />
-        ))}
-        {world.stones > 0 && world.litTo > 0 && (
-          <path
-            transform={`translate(${42 + Math.min(world.litTo - 1, world.stones - 1) * 2.8} 135)`}
-            d="M0 0h3v3H2v4H1V3H0Z"
-            fill="var(--story-lantern)"
-          />
         )}
-        {world.bridge > 0 && (
-          <g>
-            {Array.from({ length: world.bridge }, (_, index) => {
-              const slot =
-                index % 2 === 0 ? index / 2 : bridgeTotal - 1 - (index - 1) / 2
-              const width = 68 / bridgeTotal
+        <g filter={nightFilter}>
+          <rect x="-96" y="101" width="512" height="150" fill={art.water} />
+          <StoryImage name="water-field" x={-96} y={101} width={512} height={150} />
+          <StoryImage name="distant-landscape" x={-60} y={48} width={440} height={80.3} />
+        </g>
+        <rect x="-96" y="105" width="512" height="145" fill={ref("waterShade")} />
+        <g clipPath={ref("river")}>
+          {living.ripples.map(({ x, y, width, opacity }, i) => (
+            <g key={i} opacity={opacity * 0.62}>
+              <rect
+                x={x}
+                y={y}
+                width={width}
+                height={0.55}
+                fill={isNight ? "var(--story-ripple-night)" : "var(--story-ripple-light)"}
+              />
+              <rect
+                x={x + width * 0.16}
+                y={y + 0.7}
+                width={width * 0.55}
+                height={0.4}
+                fill={isNight ? "var(--story-ripple-night-shade)" : "var(--story-ripple-shade)"}
+              />
+            </g>
+          ))}
+          {Array.from({ length: 22 }, (_, i) => {
+            const y = 111 + seeded(seed, 690 + i * 2) * 63
+            const x = -30 + seeded(seed, 691 + i * 2) * 380 + Math.sin(t * 0.8 + i) * 3
+            const width = 4 + seeded(seed, 900 + i) * 13
+            return (
+              <rect
+                key={i}
+                x={x}
+                y={y}
+                width={width}
+                height=".45"
+                fill={isNight ? "var(--story-glint-night)" : "var(--story-glint-day)"}
+                opacity={0.14 + 0.21 * (0.5 + 0.5 * Math.sin(t * 1.3 + i))}
+              />
+            )
+          })}
+        </g>
+        <g filter={landFilter}>
+          <path d={leftBank} fill={art.earth} stroke={art.rock} strokeWidth="1.2" transform="translate(0 2.2)" />
+          <path d={rightBank} fill={art.earth} stroke={art.rock} strokeWidth="1.2" transform="translate(0 2.2)" />
+          <g clipPath={ref("banks")}>
+            <StoryImage name="grass-field" x={-96} y={101} width={512} height={150} />
+          </g>
+          {[leftBank, rightBank].map((d, i) => (
+            <path key={i} d={d} fill={ref("bankShade")} />
+          ))}
+          <g clipPath={ref("banks")}>
+            <path
+              d="M-28 143Q35 131 76 138T137 133M203 139Q240 139 269 124T360 125"
+              fill="none"
+              stroke="var(--story-trail-base)"
+              strokeWidth="6"
+              opacity=".68"
+            />
+            <path
+              d="M-28 142Q35 130 76 137T137 132M203 138Q240 138 269 123T360 124"
+              fill="none"
+              stroke="var(--story-trail-highlight)"
+              strokeWidth="2.7"
+              opacity=".65"
+            />
+            {Array.from({ length: 40 }, (_, i) => {
+              const x = -15 + seeded(seed, i * 3 + 481) * 350
+              const y = 111 + seeded(seed, i * 3 + 482) * 63
+              return <Stone key={i} x={x} y={y} scale={0.18 + seeded(seed, i * 3 + 483) * 0.46} />
+            })}
+          </g>
+          <StoryImage name="sakura" x={241} y={13} width={99} height={112.3} />
+          <StoryImage name="corner-branch" x={-16} y={-16} width={93} height={57.7} />
+          <StoryImage name="garden" x={-28} y={145} width={133} height={49.1} />
+          <g transform="translate(339 0) scale(-1 1)">
+            <StoryImage name="garden" x={-9} y={144} width={100} height={36.9} />
+          </g>
+        </g>
+        {isNight && <Lantern x={282} y={130} phase={t} />}
+        {!isNight && (
+          <g fill="none" stroke="var(--story-bird)" strokeWidth=".85" strokeLinecap="square">
+            {Array.from({ length: 3 }, (_, i) => {
+              const x = 46 + i * 9 + Math.sin(t * 0.22 + i * 0.25) * 34
+              const y = 56 + i * 2 + Math.sin(t * 0.8 + i) * 1.6
+              const flap = Math.sin(t * 8 + i * 1.4) * 1.4
               return (
-                <g
-                  key={index}
-                  transform={`translate(${137 + slot * width} ${130 + Math.floor(Math.abs(bridgeTotal / 2 - slot) / 3)})`}
-                >
-                  <rect
-                    y="5"
-                    width={width}
-                    height="3"
-                    fill="var(--story-earth)"
-                  />
-                  <rect
-                    width={width - 0.5}
-                    height="6"
-                    fill="var(--story-wood)"
-                  />
-                  <rect
-                    width={width - 0.5}
-                    height="1"
-                    fill="var(--story-lantern)"
-                    opacity=".68"
-                  />
-                  {slot % 3 === 0 && (
-                    <rect
-                      width="2"
-                      height="9"
-                      y="-1"
-                      fill="var(--story-earth)"
-                    />
-                  )}
-                </g>
+                <path
+                  key={i}
+                  d={`M${x - 3} ${y + flap}l1.4 .4 1.6 1.1 1.6-1.1 1.4-.4`}
+                  transform={`translate(0 ${-flap * 0.4})`}
+                />
               )
             })}
           </g>
         )}
-        {world.village &&
-          Array.from({ length: 4 }, (_, i) => {
-            const x = 219 + i * 22
-            const y = 128 - (i % 2) * 7
-            const restored = i < world.repairs
-            return (
-              <g key={i} transform={`translate(${x} ${y})`}>
-                <path
-                  d="M-6 8H13v2H-6Z"
-                  fill="var(--story-earth)"
-                  opacity=".5"
-                />
-                <path d="M-4-5H11v13H-4Z" fill="var(--story-snow)" />
-                <path
-                  d="M-7-3v-2h3v-3h3v-3h8v3h3v3h3v2Z"
-                  fill={
-                    restored ? "var(--brand-deep-red)" : "var(--story-earth)"
-                  }
-                />
-                <path
-                  d="M0 0h3v4H0ZM6 0h3v4H6Z"
-                  fill={restored ? "var(--story-lantern)" : "var(--story-ink)"}
-                />
-                <path d="M4 3h2v5H4Z" fill="var(--story-wood)" />
-                {restored && (
-                  <path
-                    d="M-11 6h7v1h-7zM-11 4h1v5h-1zM-8 4h1v5h-1zM-5 4h1v5h-1Z"
-                    fill="var(--story-wood)"
+        {living.grass.map(({ x, y, lean }, index) => (
+          <path
+            key={index}
+            d="M-2.3 0l.1-3.1 1.3 1.5.5-3.9 1 3.8 1.8-2.6-.6 4.2Z"
+            fill={living.foliage.leaf}
+            transform={`translate(${x} ${y}) rotate(${reducedMotion ? 0 : lean})`}
+          />
+        ))}
+
+        {world.calendar &&
+          calendarWeeks.map((week, weekIdx) =>
+            week.map((point, rowIdx) => {
+              if (!point) return null
+              const isUnknown = point.y === null && point.level !== "future"
+              const isFuture = point.level === "future"
+              const count = typeof point.y === "number" ? point.y : 0
+              const density =
+                !isUnknown && !isFuture && count > 0
+                  ? computeCommitDensityPercent(count, maxCalendarCount) / 100
+                  : 0
+              return (
+                <g key={point.x}>
+                  <rect
+                    x={14 + weekIdx * 2}
+                    y={108 + rowIdx * 2}
+                    width="1.65"
+                    height="1.65"
+                    fill={
+                      isFuture
+                        ? "var(--heatmap-future)"
+                        : isUnknown
+                          ? "var(--heatmap-unknown)"
+                          : "var(--heatmap-0)"
+                    }
                   />
-                )}
-              </g>
-            )
-          })}
+                  {density > 0 && (
+                    <rect
+                      x={14 + weekIdx * 2}
+                      y={108 + rowIdx * 2}
+                      width="1.65"
+                      height="1.65"
+                      fill="var(--brand-deep-red)"
+                      fillOpacity={density}
+                    />
+                  )}
+                </g>
+              )
+            })
+          )}
+
+        {living.flowers.map(({ x, y, tilt, growth, accent }, index) => (
+          <g key={index} transform={`translate(${x} ${y}) rotate(${tilt}) scale(${growth})`}>
+            <PixelFlower
+              color={
+                world.season === "winter"
+                  ? art.cream
+                  : accent === 0
+                    ? living.foliage.flower
+                    : (blossom[accent] ?? blossom[0])
+              }
+            />
+          </g>
+        ))}
+        {Array.from({ length: world.stones }, (_, i) => (
+          <Stone
+            key={i}
+            x={42 + i * 2.8}
+            y={145 - Math.floor(i / 5) + (i % 4 === 0 ? 1 : 0)}
+            scale={0.55}
+            lit={i >= world.litFrom && i < world.litTo}
+          />
+        ))}
+        {world.stones > 0 && world.litTo > 0 && (
+          <Lantern x={42 + Math.min(world.litTo - 1, world.stones - 1) * 2.8} y={132} phase={t} />
+        )}
+        <WoodenBridge built={world.bridge} total={Math.max(world.bridge, bridgeTotal)} />
+        {world.village &&
+          Array.from({ length: 4 }, (_, i) => (
+            <Cottage key={i} x={219 + i * 22} y={128 - (i % 2) * 7} restored={i < world.repairs} scale={0.88} />
+          ))}
         {living.repositoryIslands.map(({ x, y, size, main }, i) => (
           <CameraIsland
             key={i}
@@ -331,10 +402,12 @@ export function CinematicLandscape({
             size={size}
             lit={main}
             branches={main}
+            project
+            phase={t * 0.4}
           />
         ))}
         {living.weekdayIslands.map(({ x, y, size, main }, i) => (
-          <CameraIsland key={i} x={x} y={y} size={size} lit={main} />
+          <CameraIsland key={i} x={x} y={y} size={size} lit={main} phase={t * 0.4} />
         ))}
         {sceneId === "clock" && world.clockHour !== null && (
           <g transform="translate(153 50)" shapeRendering="geometricPrecision">
@@ -355,18 +428,47 @@ export function CinematicLandscape({
               transform={`rotate(${living.clockTurn})`}
             />
             <circle r="2" fill="var(--story-ink)" />
+            <g transform="translate(0 30)">
+              <rect
+                x="-30"
+                y="-5.5"
+                width="60"
+                height="11"
+                rx="5.5"
+                fill="var(--card)"
+                fillOpacity="0.94"
+                stroke="var(--border)"
+                strokeWidth="0.6"
+              />
+              <text
+                x="0"
+                y="1.8"
+                textAnchor="middle"
+                fill="var(--foreground)"
+                fontSize="5.4"
+                fontWeight="800"
+                fontFamily={headingFont}
+              >
+                {`${formatHour12(world.clockHour)}${timezone ? ` ${timezone.split("/").pop()?.replace(/_/g, " ")}` : ""}`}
+              </text>
+            </g>
           </g>
         )}
-        <CatSprite {...living.cat} />
-        <DeveloperSprite {...living.actor} />
+        <g opacity={isNight ? 0.92 : 1}>
+          <CatSprite {...living.cat} animationTimeSeconds={t} reducedMotion={reducedMotion} />
+          <DeveloperSprite {...living.actor} animationTimeSeconds={t} reducedMotion={reducedMotion} />
+        </g>
         {!reducedMotion &&
           living.steam.map(({ x, y, opacity }, index) => (
             <path
               key={index}
-              d="M0 0h2v1H0v2h-1V1H0Z"
+              d="M0 1Q-1.3 -.3 .1-1.6T.15-4"
               transform={`translate(${x} ${y})`}
-              fill="var(--story-snow)"
-              opacity={opacity}
+              fill="none"
+              stroke={isNight ? "var(--story-steam-night)" : "var(--story-steam-day)"}
+              strokeWidth=".85"
+              strokeLinecap="square"
+              opacity={opacity * 0.8}
             />
           ))}
         {!reducedMotion &&
@@ -385,10 +487,10 @@ export function CinematicLandscape({
           living.petals.map(({ x, y, angle, opacity }, index) => (
             <path
               key={index}
-              d="M0 0h2v1h1v2H1V2H0Z"
+              d="M0 1H1V0H3V1H4V2H3V3H1V2H0Z"
               transform={`translate(${x} ${y}) rotate(${angle})`}
               fill={living.foliage.flower}
-              opacity={opacity}
+              opacity={opacity * 0.86}
             />
           ))}
         {sceneId === "badge" && world.badge && living.badgeParts > 0 && (
@@ -408,13 +510,15 @@ export function CinematicLandscape({
               )
             )}
             <path
-              d="M-7-8h14v3h3V6H7v3H-7V6h-3V-5h3Z"
+              d="M-7-9h14v3h3V6H7v3H-7V6h-3V-6h3Z"
+              stroke={art.woodDark}
+              strokeWidth=".75"
               fill="var(--story-lantern)"
               opacity={living.badgeParts}
             />
             <path
               d="M-1-5h2v4h4v2H1v4h-2V1h-4v-2h4Z"
-              fill={blossom[Math.floor(seeded(seed, world.badge.length) * 3)]}
+              fill={art.red}
               opacity={living.badgeParts}
             />
           </g>
@@ -424,18 +528,231 @@ export function CinematicLandscape({
             <path
               d="M0 0h5v2h2v4H3V4H0Z"
               fill="var(--brand-coral)"
-              transform={`translate(${237 - progress * 115} ${20 + progress * 52})`}
+              transform={`translate(${237 - progress * 115} ${28 + progress * 50})`}
             />
           ) : (
             <image
               href="/assets/logos/logo_icon.png"
-              x="143"
-              y="43"
-              width="34"
-              height="34"
+              x="144"
+              y="58"
+              width="32"
+              height="32"
             />
           ))}
       </g>
+
+      {/* Screen-space storybook HUD inside the SVG landscape (never obscured by camera pan) */}
+      {hasIdentityOrFacts && isSummaryScene && summaryDeck && (
+        <g>
+          <rect
+            x="10"
+            y="6"
+            width="300"
+            height={summaryCells.length > 0 ? "44" : "22"}
+            rx="5"
+            fill="var(--card)"
+            fillOpacity={isNight ? "0.9" : "0.94"}
+            stroke="var(--border)"
+            strokeWidth="0.7"
+          />
+          <rect x="14" y="10" width="2.4" height="10" rx="1.2" fill="var(--brand-deep-red)" />
+          <text
+            x="19.5"
+            y="14.5"
+            fill="var(--foreground)"
+            fontSize="6.4"
+            fontWeight="800"
+            fontFamily={headingFont}
+          >
+            {displayName || username || meta.chapter}
+          </text>
+          <text
+            x="19.5"
+            y="19.8"
+            fill="var(--muted-foreground)"
+            fontSize="4.2"
+            fontFamily={monoFont}
+          >
+            {`${username ? `@${username}` : ""}${year ? ` · ${year}` : ""}${timezone ? ` · ${timezone}` : ""}`.replace(/^ · /, "")}
+          </text>
+          {summaryDeck.personality && (
+            <text
+              x="303"
+              y="16.2"
+              textAnchor="end"
+              fill="var(--primary)"
+              fontSize="6.2"
+              fontWeight="700"
+              fontFamily={pixelFont}
+            >
+              {String(summaryDeck.personality.value)}
+            </text>
+          )}
+          {summaryCells.length > 0 && (
+            <>
+              <line
+                x1="15"
+                y1="23.5"
+                x2="305"
+                y2="23.5"
+                stroke="var(--border)"
+                strokeWidth="0.45"
+              />
+              {summaryCells.map((cell, index) => {
+                const slotWidth = 286 / summaryCells.length
+                const cx = 17 + slotWidth * index + slotWidth / 2
+                return (
+                  <g key={cell.label}>
+                    {index > 0 && (
+                      <line
+                        x1={17 + slotWidth * index}
+                        y1="26"
+                        x2={17 + slotWidth * index}
+                        y2="46.5"
+                        stroke="var(--border)"
+                        strokeWidth="0.4"
+                      />
+                    )}
+                    <text
+                      x={cx}
+                      y="32"
+                      textAnchor="middle"
+                      fill="var(--muted-foreground)"
+                      fontSize="3.8"
+                      fontWeight="600"
+                      fontFamily={monoFont}
+                    >
+                      {cell.label.toUpperCase()}
+                    </text>
+                    <text
+                      x={cx}
+                      y="41.5"
+                      textAnchor="middle"
+                      fill={index === 0 ? "var(--primary)" : "var(--foreground)"}
+                      fontSize={cell.value.length > 14 ? "5.2" : "7"}
+                      fontWeight="800"
+                      fontFamily={headingFont}
+                    >
+                      {cell.value}
+                    </text>
+                  </g>
+                )
+              })}
+            </>
+          )}
+        </g>
+      )}
+
+      {hasIdentityOrFacts && !isSummaryScene && (() => {
+        const nameText = displayName || (username ? `@${username}` : "")
+        const metaText = `${username ? `@${username}` : ""}${year ? ` · ${year}` : ""}`.replace(/^ · /, "")
+        const leftWidth = Math.min(164, Math.max(106, Math.max(nameText.length * 3.5, metaText.length * 2.6) + 18))
+        const heroTitle = hero ? hero.label.toUpperCase() : ""
+        const heroValue = hero ? formatStoryFactValue(hero) : ""
+        const secondaryText = secondary
+          .slice(0, 2)
+          .map((item) => `${item.label.split(" ")[0]}: ${formatStoryFactValue(item)}`)
+          .join(" · ")
+        const rightWidth = hero
+          ? Math.min(
+              140,
+              Math.max(
+                104,
+                Math.max(heroTitle.length * 2.55, heroValue.length * 4.8, secondaryText.length * 2.3) + 14
+              )
+            )
+          : 0
+        const rightX = 312 - rightWidth
+
+        return (
+          <g>
+            {(displayName || username) && (
+              <g>
+                <rect
+                  x="8"
+                  y="7"
+                  width={leftWidth}
+                  height="20"
+                  rx="4.5"
+                  fill="var(--card)"
+                  fillOpacity={isNight ? "0.9" : "0.94"}
+                  stroke="var(--border)"
+                  strokeWidth="0.65"
+                />
+                <rect x="11.5" y="10.5" width="2.2" height="13" rx="1.1" fill="var(--brand-deep-red)" />
+                <text
+                  x="16.5"
+                  y="15.8"
+                  fill="var(--foreground)"
+                  fontSize={nameText.length > 30 ? "4.7" : "5.8"}
+                  fontWeight="800"
+                  fontFamily={headingFont}
+                >
+                  {nameText}
+                </text>
+                <text
+                  x="16.5"
+                  y="22.8"
+                  fill="var(--muted-foreground)"
+                  fontSize="4.1"
+                  fontFamily={monoFont}
+                >
+                  {metaText}
+                </text>
+              </g>
+            )}
+            {hero && (
+              <g>
+                <rect
+                  x={rightX}
+                  y="7"
+                  width={rightWidth}
+                  height={secondary.length > 0 ? "27" : "21"}
+                  rx="4.5"
+                  fill="var(--card)"
+                  fillOpacity={isNight ? "0.9" : "0.94"}
+                  stroke="var(--border)"
+                  strokeWidth="0.65"
+                />
+                <text
+                  x="306"
+                  y="13.5"
+                  textAnchor="end"
+                  fill="var(--primary)"
+                  fontSize="3.8"
+                  fontWeight="700"
+                  fontFamily={monoFont}
+                >
+                  {heroTitle}
+                </text>
+                <text
+                  x="306"
+                  y="23"
+                  textAnchor="end"
+                  fill="var(--foreground)"
+                  fontSize={heroValue.length > 14 ? "6" : "8.4"}
+                  fontWeight="800"
+                  fontFamily={sceneId === "badge" ? pixelFont : headingFont}
+                >
+                  {heroValue}
+                </text>
+                {secondary.length > 0 && (
+                  <text
+                    x="306"
+                    y="30.2"
+                    textAnchor="end"
+                    fill="var(--muted-foreground)"
+                    fontSize="3.9"
+                    fontFamily={monoFont}
+                  >
+                    {secondaryText}
+                  </text>
+                )}
+              </g>
+            )}
+          </g>
+        )
+      })()}
     </svg>
   )
 }

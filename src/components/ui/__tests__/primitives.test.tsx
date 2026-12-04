@@ -7,7 +7,7 @@ import { Container } from "@/components/ui/container"
 import { Flex } from "@/components/ui/flex"
 import { Grid } from "@/components/ui/grid"
 import { Heading } from "@/components/ui/heading"
-import { Heatmap } from "@/components/ui/heatmap"
+import { alignCalendarWeeks, computeCommitDensityPercent, Heatmap } from "@/components/ui/heatmap"
 import { MotionBox } from "@/components/ui/motion-box"
 import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
@@ -86,6 +86,30 @@ describe("Sanctioned UI primitives", () => {
       screen.getByRole("gridcell", { name: "2026-01-03: upcoming date" })
     ).toBeInTheDocument()
     expect(screen.getByText("3 sample days")).toBeInTheDocument()
+  })
+
+  it("aligns UTC dates to exact Sun-Sat weekday rows and increases density per commit count", () => {
+    const days2026 = Array.from({ length: 337 }, (_, i) => {
+      const dt = new Date(Date.UTC(2026, 0, 1 + i))
+      const iso = dt.toISOString().slice(0, 10)
+      return { x: iso, y: iso === "2026-12-03" ? 15 : 1, level: 1 as const }
+    })
+    const weeks = alignCalendarWeeks(days2026)
+    // Jan 1, 2026 is Thursday -> index 4 (Sun=0..Sat=6)
+    expect(weeks[0]?.[0]).toBeNull()
+    expect(weeks[0]?.[4]?.x).toBe("2026-01-01")
+    // Dec 3, 2026 is also Thursday -> index 4
+    const dec3Week = weeks.find((week) => week.some((p) => p?.x === "2026-12-03"))
+    expect(dec3Week?.[4]?.x).toBe("2026-12-03")
+
+    // Increasing commits monotonically increases red density even with a high max
+    const d1 = computeCommitDensityPercent(1, 60)
+    const d5 = computeCommitDensityPercent(5, 60)
+    const d15 = computeCommitDensityPercent(15, 60)
+    const d60 = computeCommitDensityPercent(60, 60)
+    expect(d1).toBeLessThan(d5)
+    expect(d5).toBeLessThan(d15)
+    expect(d15).toBeLessThan(d60)
   })
 })
 

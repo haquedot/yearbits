@@ -25,12 +25,12 @@ export interface CodingTimeCategoryMeta {
 }
 
 export const CODING_TIME_CATEGORIES: readonly CodingTimeCategoryMeta[] = [
-  { id: "early-morning", label: "Early Morning", hourRange: "05:00–08:59" },
-  { id: "morning", label: "Morning", hourRange: "09:00–11:59" },
-  { id: "afternoon", label: "Afternoon", hourRange: "12:00–16:59" },
-  { id: "evening", label: "Evening", hourRange: "17:00–20:59" },
-  { id: "night", label: "Night", hourRange: "21:00–23:59" },
-  { id: "late-night", label: "Late Night", hourRange: "00:00–04:59" },
+  { id: "early-morning", label: "Early Morning", hourRange: "5:00 AM–8:59 AM" },
+  { id: "morning", label: "Morning", hourRange: "9:00 AM–11:59 AM" },
+  { id: "afternoon", label: "Afternoon", hourRange: "12:00 PM–4:59 PM" },
+  { id: "evening", label: "Evening", hourRange: "5:00 PM–8:59 PM" },
+  { id: "night", label: "Night", hourRange: "9:00 PM–11:59 PM" },
+  { id: "late-night", label: "Late Night", hourRange: "12:00 AM–4:59 AM" },
 ] as const
 
 export const COMMON_IANA_TIMEZONES = [
@@ -234,8 +234,74 @@ function roundPercent(numerator: number, denominator: number): number {
   return Number(((numerator / denominator) * 100).toFixed(1))
 }
 
+/** Formats a 0–23 hour in 12-hour clock with AM/PM (e.g., 10:00 PM). */
+export function formatHour12(hour: number): string {
+  const normalized = ((Math.trunc(hour) % 24) + 24) % 24
+  const period = normalized >= 12 ? "PM" : "AM"
+  const hour12 = normalized % 12 || 12
+  return `${hour12}:00 ${period}`
+}
+
+/** Formats a compact 12-hour axis label (e.g., 12a, 1p, 10p). */
+export function formatHourShort12(hour: number): string {
+  const normalized = ((Math.trunc(hour) % 24) + 24) % 24
+  const suffix = normalized >= 12 ? "p" : "a"
+  const hour12 = normalized % 12 || 12
+  return `${hour12}${suffix}`
+}
+
+/** Formats a 3-hour range in 12-hour AM/PM format. */
+export function formatHourRange12(startHour: number, endHour: number): string {
+  const startNorm = ((Math.trunc(startHour) % 24) + 24) % 24
+  const endNorm = ((Math.trunc(endHour) % 24) + 24) % 24
+  const startPeriod = startNorm >= 12 ? "PM" : "AM"
+  const endPeriod = endNorm >= 12 ? "PM" : "AM"
+  const s12 = startNorm % 12 || 12
+  const e12 = endNorm % 12 || 12
+  return `${s12}:00 ${startPeriod}–${e12}:59 ${endPeriod}`
+}
+
+/** Formats a timestamp or Date in local system/requested timezone with 12-hour AM/PM time. */
+export function formatLocalDateTimeAmPm(
+  value: string | Date,
+  timeZone?: string
+): string {
+  const date = typeof value === "string" ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) {
+    return typeof value === "string" ? value : ""
+  }
+  const zone = timeZone ? normalizeTimezone(timeZone) : getBrowserLocalTimezone()
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date)
+}
+
+/** Formats time only in 12-hour AM/PM format (e.g., 4:57 PM). */
+export function formatLocalTimeAmPm(
+  value: string | Date = new Date(),
+  timeZone?: string
+): string {
+  const date = typeof value === "string" ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) {
+    return ""
+  }
+  const zone = timeZone ? normalizeTimezone(timeZone) : getBrowserLocalTimezone()
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date)
+}
+
 function formatHourLabel(hour: number): string {
-  return `${String(hour).padStart(2, "0")}:00`
+  return formatHour12(hour)
 }
 
 /**
@@ -363,7 +429,7 @@ export function rebucketTimestampsByTimezone(
         peakWindow = {
           startHour,
           endHour,
-          label: `${String(startHour).padStart(2, "0")}:00–${String(endHour).padStart(2, "0")}:59`,
+          label: formatHourRange12(startHour, endHour),
           count: sum,
         }
       }

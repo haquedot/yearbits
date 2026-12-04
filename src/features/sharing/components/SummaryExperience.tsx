@@ -56,6 +56,11 @@ import { ShareExportActions } from "@/features/sharing/components/ShareExportAct
 import { buildCanonicalRecapPath } from "@/features/sharing/lib/canonical-url"
 import { filterActionableWarnings } from "@/features/story-player/lib/format-recap"
 import { getPlatformMetadata, type Metric, type Recap } from "@/features/wrapped"
+import {
+  formatLocalDateTimeAmPm,
+  formatLocalTimeAmPm,
+  getBrowserLocalTimezone,
+} from "@/lib/timezone"
 
 const LazyActivityBarChart = dynamic(
   () =>
@@ -118,6 +123,12 @@ function resolveCoverageLabel(recap: Recap): string {
   return recap.period.isYearToDate ? "Year to Date (UTC)" : "Complete Year (UTC)"
 }
 
+const emptySubscribe = () => () => {}
+const subscribeHalfMinute = (callback: () => void) => {
+  const timer = window.setInterval(callback, 30_000)
+  return () => window.clearInterval(timer)
+}
+
 /**
  * Centered tactile result modal matching designs/result_modal.png over blurred hero art
  * with living yearbits-modal-background.svg, verified SRS metrics, semantic Yearbits heatmap,
@@ -132,6 +143,20 @@ export function SummaryExperience({
   const actionableWarnings = filterActionableWarnings(recap.warnings)
   const [showMonthlyDetails, setShowMonthlyDetails] = React.useState(false)
   const [showTable, setShowTable] = React.useState(false)
+  const isClient = React.useSyncExternalStore(emptySubscribe, () => true, () => false)
+  const timeBucket = React.useSyncExternalStore(
+    subscribeHalfMinute,
+    () => Math.floor(Date.now() / 30_000),
+    () => 0
+  )
+  const localClock = React.useMemo(() => {
+    if (!isClient || timeBucket <= 0) return null
+    const timezone = getBrowserLocalTimezone()
+    return {
+      timezone,
+      nowTime: formatLocalTimeAmPm(new Date(timeBucket * 30_000), timezone),
+    }
+  }, [isClient, timeBucket])
   const platform = getPlatformMetadata(recap.platform)
   const storyHref = buildCanonicalRecapPath(
     recap.platform,
@@ -316,9 +341,10 @@ export function SummaryExperience({
                       </AppLink>
                     </Flex>
                     <Text size="xs" tone="muted" className="font-mono">
-                      @{recap.profile.username} · UTC{" "}
-                      {recap.period.start.slice(0, 10)} –{" "}
-                      {recap.period.asOf.slice(0, 10)}
+                      @{recap.profile.username} ·{" "}
+                      {localClock
+                        ? `Updated ${formatLocalDateTimeAmPm(recap.period.asOf, localClock.timezone)} (${localClock.timezone}) · Now ${localClock.nowTime}`
+                        : `UTC ${recap.period.start.slice(0, 10)} – ${recap.period.asOf.slice(0, 10)}`}
                     </Text>
                   </Stack>
                 </Flex>

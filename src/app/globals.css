@@ -11,6 +11,8 @@
   --font-heading: var(--font-yearbits-heading), var(--font-yearbits-sans), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-yearbits-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-yearbits-mono), ui-monospace, monospace;
+  --font-story: var(--font-yearbits-story), Georgia, serif;
+  --font-pixel: var(--font-yearbits-pixel), var(--font-yearbits-heading), monospace;
 
   --color-brand-cream: var(--brand-cream);
   --color-brand-coral: var(--brand-coral);
@@ -111,4 +113,12 @@
   *::-webkit-scrollbar-thumb:hover {
     background-color: color-mix(in oklab, var(--primary) 55%, transparent);
   }
+}
+
+.heatmap-cell-dense {
+  background-color: color-mix(
+    in srgb,
+    var(--brand-deep-red) var(--heatmap-density, 25%),
+    var(--heatmap-0)
+  );
 }

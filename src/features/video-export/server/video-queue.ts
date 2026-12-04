@@ -5,15 +5,16 @@ import { mkdir, mkdtemp, readdir, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-import type { VideoComposition, VideoJobView } from "@/features/video-export/video-export"
+import { SHORT_VIDEO_SECONDS, type VideoComposition, type VideoJobView } from "@/features/video-export/video-export"
 import { AppError } from "@/lib/errors"
 
 const keepForMs = 15 * 60 * 1000
-const timeoutMs = 10 * 60 * 1000
+const shortRenderLimitMs = 10 * 60 * 1000
+const fullRenderLimitMs = 30 * 60 * 1000
 const maxJobs = 12
 const maxActive = 4
 const root = join(tmpdir(), "yearbits-video")
-type RenderVideo = (input: VideoComposition, directory: string, signal: AbortSignal, progress: (fraction: number) => void) => Promise<void>
+type RenderVideo = (input: VideoComposition, directory: string, signal: AbortSignal, progress: (percent: number) => void) => Promise<void>
 
 interface Job extends VideoJobView {
   owner: string
@@ -141,7 +142,8 @@ export class VideoRenderQueue {
     job.status = "rendering"
     const controller = new AbortController()
     job.controller = controller
-    const timeLimit = AbortSignal.timeout(timeoutMs)
+    const duration = input.frames / input.manifest.fps
+    const timeLimit = AbortSignal.timeout(duration <= SHORT_VIDEO_SECONDS ? shortRenderLimitMs : fullRenderLimitMs)
     const signal = AbortSignal.any([timeLimit, controller.signal])
 
     try {
@@ -151,8 +153,8 @@ export class VideoRenderQueue {
       }))
       job.directory = await mkdtemp(join(root, "job-"))
       signal.throwIfAborted()
-      await this.render(input, job.directory, signal, (fraction) => {
-        if (Number.isFinite(fraction)) job.progress = Math.max(job.progress, Math.min(99, Math.floor(fraction * 100)))
+      await this.render(input, job.directory, signal, (percent) => {
+        if (Number.isFinite(percent)) job.progress = Math.max(job.progress, Math.min(99, Math.round(percent)))
       })
       signal.throwIfAborted()
       job.progress = 100

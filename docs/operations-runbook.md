@@ -13,7 +13,14 @@ This runbook documents production environment configuration, security controls, 
 | `REDIS_URL` | Recommended (prod) | Shared cache + distributed fixed-window rate limiting across serverless/container instances | Falls back safely to bounded in-memory LRU when unset |
 | `GITHUB_GRAPHQL_URL` | Optional | Override GitHub GraphQL endpoint | Defaults to `https://api.github.com/graphql` |
 | `YEARBITS_VIDEO_EXPORT` | Optional (`0` default) | Enables `POST /api/v1/export/video` HyperFrames MP4 rendering on Node.js runtimes | Set to `1` only where `ffmpeg`, `ffprobe`, and headless Chromium are available |
+| `YEARBITS_VIDEO_WORKERS` | Optional | Capture workers for one render | Leave unset to choose up to four based on available CPU and free memory. Set to `1` on a memory-constrained host |
 | `PRODUCER_HEADLESS_SHELL_PATH` | Optional | Path to verified Chromium / `chrome-headless-shell` executable for `@hyperframes/producer` | Or run `npx hyperframes browser ensure` during image build |
+
+### Local video renders
+
+The renderer processes one job at a time. The dialog defaults to **Animated story**, which captures every 30 FPS frame and uses hardware H.264 encoding when available. **Still scenes** captures one image per scene and uses FFmpeg's `setts` bitstream filter to preserve the scene duration and audio. Longer animated videos can capture frames in parallel. On Windows, HyperFrames probes for hardware rendering and falls back to software when needed. You can set `PRODUCER_BROWSER_GPU_MODE=software` to use software capture explicitly when troubleshooting. Videos longer than 30 seconds have a 30-minute render deadline. Shorter exports have a 10-minute deadline. Completed files expire after 15 minutes.
+
+When verifying changes to the queue in development, restart `npm run dev` before starting the next export. Render jobs and their settings live in the current Node process. A shorter duration or 720p resolution reduces local render time.
 
 ---
 

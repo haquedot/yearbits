@@ -112,6 +112,9 @@ describe("GitHub normalization and pure analytics engine", () => {
 
     const streakMetric = recap.metrics.find((m) => m.id === "longest-streak")
     expect(streakMetric?.value).toBe(2)
+    expect(recap.metrics.find((m) => m.id === "longest-streak-span")?.value).toBe(
+      "2024-02-29 to 2024-03-01"
+    )
 
     // Tie-breaking: Feb (5) and Mar (5) tie -> Feb wins earliest; 2024-02-29 wins earliest busiest day
     expect(recap.metrics.find((m) => m.id === "busiest-month")?.value).toBe("Feb")

@@ -10,6 +10,7 @@ import {
   type StoryWorld,
 } from "@/features/story-player/lib/story-manifest"
 import type { Coverage, Recap } from "@/features/wrapped"
+import { formatHour12 } from "@/lib/timezone"
 
 function measure(
   label: string,
@@ -58,9 +59,11 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
     return entry?.value ?? null
   }
   const annual = overview?.totalContributions ?? metric("annual-contributions")
+  const commits = overview?.commitContributions ?? metric("commit-contributions")
   const active = overview?.activeDays ?? metric("active-days")
   const streak = overview?.longestStreak ?? metric("longest-streak")
   const consistency = overview?.consistencyPercent ?? metric("consistency")
+  const peakMonth = overview?.mostActiveMonth?.label ?? metric("busiest-month")
   const calendar = (recap.series.daily?.points ?? []).map(
     ({ x, y, level }) => ({ x, y, level })
   )
@@ -136,9 +139,26 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
     manifest.totalFrames += scene.durationFrames
   }
 
-  add("arrival", "Every great journey starts with a little bit.", [], {
-    sky: "morning",
-  })
+  add(
+    "arrival",
+    "Every great journey starts with a little bit.",
+    hasMeasuredActivity
+      ? [
+          ...measure("Contributions", annual),
+          ...measure("Active days", active),
+          ...measure(
+            recap.coverage === "partial"
+              ? "Longest observed streak"
+              : "Longest streak",
+            streak,
+            "days"
+          ),
+        ]
+      : [],
+    {
+      sky: "morning",
+    }
+  )
 
   if (hasMeasuredActivity) {
     add(
@@ -187,6 +207,7 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
           "days"
         ),
         ...measure("Consistency", consistency, "%"),
+        ...measure("Longest streak dates", Number(streak) > 0 ? metric("longest-streak-span") : null),
       ],
       {
         stones,
@@ -316,7 +337,7 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
       [
         {
           label: "Peak commit hour",
-          value: `${String(hour).padStart(2, "0")}:00 ${timezone}`,
+          value: `${formatHour12(hour)} ${timezone}`,
         },
         {
           label: "Accessible commits at this hour",
@@ -346,6 +367,48 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
     )
   }
 
+  const summaryFacts: StoryFact[] = [
+    ...measure("Contributions", calendarAvailable ? annual : null),
+    ...measure("Commits", calendarAvailable ? commits : null),
+    ...measure("Active days", calendarAvailable ? active : null),
+    ...measure(
+      recap.coverage === "partial"
+        ? "Longest observed streak"
+        : "Longest streak",
+      calendarAvailable ? streak : null,
+      "days"
+    ),
+    ...measure("Consistency", calendarAvailable ? consistency : null, "%"),
+    ...measure(
+      recap.coverage === "partial"
+        ? "Most active observed month"
+        : "Most active month",
+      hasMeasuredActivity ? peakMonth : null
+    ),
+    ...measure("Pull requests opened", prs),
+    ...measure("Pull requests merged in the year", merges),
+    ...measure("Year-opened PRs merged by cutoff", rate, "%"),
+    ...measure("Pull request reviews", reviews),
+    ...measure("Issues opened", opened),
+    ...measure("Authored issues closed", closed),
+    ...measure("Top measured public project", ranked[0]?.nameWithOwner),
+    ...measure("Most active commit weekday", clock?.mostActiveWeekday?.weekday),
+    ...measure(
+      "Peak accessible commit hour",
+      clock?.mostActiveHour
+        ? `${formatHour12(clock.mostActiveHour.hour)} ${timezone}`
+        : null
+    ),
+    ...measure(
+      "Developer personality",
+      world.badge ? personality?.label : null
+    ),
+  ]
+  const finaleDisclosure =
+    scope === "owner-aggregate"
+      ? "Includes owner-authorized private activity totals."
+      : undefined
+
   add(
     "finale",
     hasMeasuredActivity || manifest.scenes.length > 1
@@ -354,38 +417,21 @@ export function buildGitHubStoryManifest(recap: Recap): StoryManifest {
         ? "GitHub reported no visible contributions for this period."
         : overview?.coverage.explanation ||
           "GitHub activity could not be established for this period.",
-    [
-      ...measure("Contributions", calendarAvailable ? annual : null),
-      ...measure("Active days", calendarAvailable ? active : null),
-      ...measure(
-        recap.coverage === "partial"
-          ? "Longest observed streak"
-          : "Longest streak",
-        calendarAvailable ? streak : null,
-        "days"
-      ),
-      ...measure("Pull requests merged in the year", merges),
-      ...measure("Top measured public project", ranked[0]?.nameWithOwner),
-      ...measure(
-        "Peak accessible commit hour",
-        clock?.mostActiveHour
-          ? `${clock.mostActiveHour.label} ${timezone}`
-          : null
-      ),
-      ...measure(
-        "Developer personality",
-        world.badge ? personality?.label : null
-      ),
-    ],
+    summaryFacts,
     {},
     recap.coverage,
-    scope === "owner-aggregate"
-      ? "Includes owner-authorized private activity totals."
-      : undefined
+    finaleDisclosure
   )
-  add("departure", "Your story isn't over. See you next year.", [], {
-    sky: world.sky === "night" ? "night" : "sunset",
-  })
+  add(
+    "departure",
+    "Your story isn't over. See you next year.",
+    summaryFacts,
+    {
+      sky: world.sky === "night" ? "night" : "sunset",
+    },
+    recap.coverage,
+    finaleDisclosure
+  )
 
   return manifest
 }

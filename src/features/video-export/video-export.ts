@@ -7,6 +7,7 @@ import { isValidIanaTimezone } from "@/lib/timezone"
 export const VIDEO_ASPECTS = ["portrait", "landscape", "square"] as const
 export const VIDEO_RESOLUTIONS = ["1080p", "720p"] as const
 export const VIDEO_DURATIONS = ["full", "short"] as const
+export const VIDEO_MOTION = ["scenes", "animated"] as const
 export const SHORT_VIDEO_SECONDS = 30
 
 export const videoExportSchema = z.strictObject({
@@ -15,6 +16,7 @@ export const videoExportSchema = z.strictObject({
   aspect: z.enum(VIDEO_ASPECTS),
   resolution: z.enum(VIDEO_RESOLUTIONS),
   duration: z.enum(VIDEO_DURATIONS),
+  motion: z.enum(VIDEO_MOTION).optional(),
   timezone: z.string().max(100).refine(
     (zone) => zone === "UTC" || (/^[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+)+$/.test(zone) && isValidIanaTimezone(zone)),
     "Choose a valid IANA time zone."
@@ -51,6 +53,7 @@ export interface VideoComposition {
   displayName: string
   asOf: string
   aspect: VideoExportOptions["aspect"]
+  motion?: (typeof VIDEO_MOTION)[number]
   size: { width: number; height: number }
   frames: number
   audio: Record<AudioTrack, boolean>

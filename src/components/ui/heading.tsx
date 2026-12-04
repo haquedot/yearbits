@@ -26,11 +26,19 @@ const headingVariants = cva(
         true: "tabular-nums",
         false: "",
       },
+      font: {
+        heading: "font-heading",
+        story: "font-story",
+        pixel: "font-pixel tracking-normal",
+        sans: "font-sans",
+        mono: "font-mono",
+      },
     },
     defaultVariants: {
       size: "h2",
       tone: "default",
       tabular: false,
+      font: "heading",
     },
   }
 )
@@ -44,14 +52,14 @@ export interface HeadingProps
 }
 
 const Heading = React.forwardRef<HTMLHeadingElement, HeadingProps>(
-  ({ level = 2, size, tone, tabular, className, ...props }, ref) => {
+  ({ level = 2, size, tone, tabular, font, className, ...props }, ref) => {
     const tag = `h${level}` as const
     const resolvedSize = size ?? (`h${level}` as VariantProps<typeof headingVariants>["size"])
     return React.createElement(tag, {
       ref,
       "data-slot": "heading",
       className: cn(
-        headingVariants({ size: resolvedSize, tone, tabular }),
+        headingVariants({ size: resolvedSize, tone, tabular, font }),
         className
       ),
       ...props,
