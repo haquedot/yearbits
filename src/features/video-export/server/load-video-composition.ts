@@ -64,6 +64,7 @@ export async function loadVideoComposition(
     displayName: recap.profile.displayName,
     asOf: recap.period.asOf.slice(0, 10),
     aspect: options.aspect,
+    motion: options.motion,
     size: videoDimensions(options.aspect, options.resolution),
     frames: compositionFrames(manifest, options.duration),
     audio: options.audio,

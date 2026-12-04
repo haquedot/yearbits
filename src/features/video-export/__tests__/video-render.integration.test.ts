@@ -5,7 +5,8 @@ import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
 
 import { captureWorkerCount, documentForComposition, renderStoryVideo } from "@/features/video-export/server/render-story-video"
-import { compositionFrames, VIDEO_ASPECTS } from "@/features/video-export/video-export"
+import { sceneShots } from "@/features/video-export/server/render-scene-video"
+import { compositionFrames, sourceFrame, VIDEO_ASPECTS, VIDEO_MOTION } from "@/features/video-export/video-export"
 
 import { makeVideo } from "./video-fixture"
 
@@ -31,28 +32,63 @@ describe("HyperFrames video composition", () => {
     expect(html).toContain('src="./mix.wav"')
   })
 
-  it.skipIf(process.env.YEARBITS_RENDER_SMOKE !== "1")("renders and probes H.264 and AAC in the three layouts", async () => {
+  it("uses one shot per scene and preserves the exact output frame budget for both durations", () => {
+    for (const duration of ["full", "short"] as const) {
+      const input = makeVideo()
+      input.frames = compositionFrames(input.manifest, duration)
+      const shots = sceneShots(input)
+      expect(shots).toHaveLength(input.manifest.scenes.length)
+      expect(shots.reduce((frames, shot) => frames + shot.frames, 0)).toBe(input.frames)
+      let start = 0
+      for (const [index, shot] of shots.entries()) {
+        const scene = input.manifest.scenes[index]
+        expect(sourceFrame(input, start / input.manifest.fps)).toBeGreaterThanOrEqual(scene.startFrame)
+        expect(sourceFrame(input, (start + shot.frames - 1) / input.manifest.fps)).toBeLessThan(scene.startFrame + scene.durationFrames)
+        expect(shot.seekFrame).toBeGreaterThanOrEqual(start)
+        expect(shot.seekFrame).toBeLessThan(start + shot.frames)
+        start += shot.frames
+      }
+    }
+  })
+
+  it.skipIf(process.env.YEARBITS_RENDER_SMOKE !== "1").each(VIDEO_MOTION)("renders and probes %s MP4s in the three layouts", async (motion) => {
     const artifacts = join(process.cwd(), "test-results", "video-render")
     await mkdir(artifacts, { recursive: true })
     for (const aspect of VIDEO_ASPECTS) {
-      const directory = await mkdtemp(join(artifacts, `${aspect}-`))
+      const directory = await mkdtemp(join(artifacts, `${motion}-${aspect}-`))
       const input = makeVideo(aspect)
+      input.motion = motion
       if (aspect === "portrait" && process.env.YEARBITS_RENDER_FULL === "1") {
         input.frames = compositionFrames(input.manifest, "full")
       }
       try {
+        const started = performance.now()
         await renderStoryVideo(input, directory, AbortSignal.timeout(30 * 60 * 1000), () => {})
+        console.info(`${motion} ${aspect} render took ${((performance.now() - started) / 1000).toFixed(1)}s`)
         const path = join(directory, "story.mp4")
         const probe = JSON.parse(execFileSync("ffprobe", [
-          "-v", "error", "-show_entries", "stream=codec_name,codec_type,width,height,r_frame_rate:format=duration", "-of", "json", path,
+          "-v", "error", "-show_entries", "stream=codec_name,codec_type,width,height,r_frame_rate,nb_frames,duration:format=duration", "-of", "json", path,
         ], { encoding: "utf8" }))
         expect(probe.streams).toContainEqual(expect.objectContaining({
-          codec_type: "video", codec_name: "h264", ...input.size, r_frame_rate: "30/1",
+          codec_type: "video", codec_name: "h264", ...input.size,
+          ...(motion === "animated"
+            ? { r_frame_rate: "30/1", nb_frames: String(input.frames) }
+            : { nb_frames: String(sceneShots(input).length) }),
         }))
         expect(probe.streams).toContainEqual(expect.objectContaining({ codec_type: "audio", codec_name: "aac" }))
         expect(Number(probe.format.duration)).toBeCloseTo(input.frames / input.manifest.fps, 1)
+        const video = probe.streams.find((stream: { codec_type: string }) => stream.codec_type === "video")
+        expect(Number(video.duration)).toBeCloseTo(input.frames / input.manifest.fps, 1)
         for (const [name, time] of [["opening", 0], ["midpoint", input.frames / input.manifest.fps * 0.53], ["closing", input.frames / input.manifest.fps * 0.96]] as const) {
-          execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(time), "-i", path, "-frames:v", "1", join(directory, `${name}.png`)])
+          // Seek to the sample start for the held images so FFmpeg can extract it.
+          const shots = sceneShots(input)
+          let startFrame = 0
+          for (const shot of shots) {
+            if (startFrame + shot.frames > time * input.manifest.fps) break
+            startFrame += shot.frames
+          }
+          const seek = motion === "scenes" ? startFrame / input.manifest.fps : time
+          execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(seek), "-i", path, "-frames:v", "1", join(directory, `${name}.png`)])
         }
       } catch (error) {
         await rm(directory, { recursive: true, force: true })

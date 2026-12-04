@@ -33,6 +33,10 @@ const durationItems = [
   { value: "full", label: "Full story" },
   { value: "short", label: `Up to ${SHORT_VIDEO_SECONDS} seconds` },
 ] as const
+const motionItems = [
+  { value: "scenes", label: "Quick scenes" },
+  { value: "animated", label: "Full animation" },
+] as const
 
 function VideoSelect<T extends string>({ label, items, value, onChange, disabled }: {
   label: string
@@ -71,6 +75,7 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
   const [aspect, setAspect] = useState<VideoExportOptions["aspect"]>("portrait")
   const [resolution, setResolution] = useState<VideoExportOptions["resolution"]>("1080p")
   const [duration, setDuration] = useState<VideoExportOptions["duration"]>("full")
+  const [motion, setMotion] = useState<(typeof motionItems)[number]["value"]>("scenes")
   const [timezone, setTimezone] = useState("local")
   const [includePrivate, setIncludePrivate] = useState(false)
   const [audio, setAudio] = useState(DEFAULT_AUDIO_MIX)
@@ -134,7 +139,7 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
     setError(null)
     setJob(null)
     const options: VideoExportOptions = {
-      username, year, aspect, resolution, duration,
+      username, year, aspect, resolution, duration, motion,
       timezone: timezone === "local" ? getBrowserLocalTimezone() : timezone,
       includePrivate: canIncludePrivate && includePrivate,
       audio,
@@ -197,7 +202,9 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
                   <Badge variant="outline">{duration === "short" ? `≤ ${SHORT_VIDEO_SECONDS}s` : "~73s full story"}</Badge>
                 </Flex>
                 <Text size="xs" tone="muted">
-                  Renders your connected Yearbits world as an H.264 MP4 with synchronized audio at 30 FPS.
+                  {motion === "scenes"
+                    ? "Shows a still from each story scene with synchronized audio."
+                    : "Renders every moment of your story at 30 FPS. This can take several minutes."}
                 </Text>
               </Stack>
             </Flex>
@@ -210,6 +217,7 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
             })} value={resolution} onChange={setResolution} disabled={busy} />
             <VideoSelect label="Duration" items={durationItems} value={duration} onChange={setDuration} disabled={busy} />
             <VideoSelect label="Coding time zone" items={timezoneItems} value={timezone} onChange={setTimezone} disabled={busy} />
+            <VideoSelect label="Motion" items={motionItems} value={motion} onChange={setMotion} disabled={busy} />
           </Surface>
           <Stack gap="xs">
             <Text size="sm" weight="semibold">Audio</Text>
@@ -239,9 +247,6 @@ export function VideoExportDialog({ username, year, canIncludePrivate, onOpen }:
             </Alert>
           )}
           {status && <Text size="sm" tone="muted" role="status">{status}</Text>}
-          {job?.status === "rendering" && (
-            <Text size="xs" tone="muted">Full-length videos can take several minutes. For a quicker export, choose a shorter duration or lower resolution.</Text>
-          )}
           {job?.status === "rendering" && job.progress > 0 && <Progress value={job.progress} aria-label="Video render progress" />}
           <Flex gap="sm" wrap="wrap" justify="end">
             {rendering ? (

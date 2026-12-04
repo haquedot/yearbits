@@ -18,7 +18,7 @@ This runbook documents production environment configuration, security controls, 
 
 ### Local video renders
 
-The renderer processes one job at a time. Longer videos can capture frames in parallel. On Windows, HyperFrames probes for hardware rendering and falls back to software when needed. You can set `PRODUCER_BROWSER_GPU_MODE=software` to use software capture explicitly when troubleshooting. Videos longer than 30 seconds have a 30-minute render deadline. Shorter exports have a 10-minute deadline. Completed files expire after 15 minutes.
+The renderer processes one job at a time. The dialog defaults to **Quick scenes**, which captures one still per story scene and uses FFmpeg's `setts` bitstream filter to hold each image for that scene's duration. It keeps the chosen resolution and audio mix. **Full animation** captures every 30 FPS frame and uses hardware H.264 encoding when available. Longer animated videos can capture frames in parallel. On Windows, HyperFrames probes for hardware rendering and falls back to software when needed. You can set `PRODUCER_BROWSER_GPU_MODE=software` to use software capture explicitly when troubleshooting. Videos longer than 30 seconds have a 30-minute render deadline. Shorter exports have a 10-minute deadline. Completed files expire after 15 minutes.
 
 When verifying changes to the queue in development, restart `npm run dev` before starting the next export. Render jobs and their settings live in the current Node process. A shorter duration or 720p resolution reduces local render time.
 

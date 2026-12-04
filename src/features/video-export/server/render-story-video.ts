@@ -12,6 +12,8 @@ import { build } from "esbuild"
 import { AUDIO_ASSETS, buildStoryAudioTimeline } from "@/features/audio/story-audio-timeline"
 import type { VideoComposition } from "@/features/video-export/video-export"
 
+import { renderSceneVideo } from "./render-scene-video"
+
 const run = promisify(execFile)
 const sourceDirectory = "src/features/video-export/composition"
 const gibibyte = 1024 ** 3
@@ -138,7 +140,9 @@ export async function renderStoryVideo(
   try {
     const styleFiles = ["src/styles/tokens.css", `${sourceDirectory}/composition.css`]
     const styles = await Promise.all(styleFiles.map((file) => readFile(file, "utf8")))
-    const prepared = await Promise.allSettled([
+    const audio = join(project, "mix.wav")
+    const [mixed, ...prepared] = await Promise.allSettled([
+      mixAudio(composition, audio, signal),
       build({
         absWorkingDir: process.cwd(),
         entryPoints: [`${sourceDirectory}/entry.tsx`],
@@ -157,14 +161,18 @@ export async function renderStoryVideo(
         await copyFile(source, destination)
       }),
     ])
+    if (mixed.status === "rejected") throw mixed.reason
     const failure = prepared.find((item) => item.status === "rejected")
     if (failure?.status === "rejected") throw failure.reason
     signal.throwIfAborted()
-    const hasAudio = await mixAudio(composition, join(project, "mix.wav"), signal)
-    signal.throwIfAborted()
-    await writeFile(join(project, "index.html"), documentForComposition(composition, styles.join("\n"), hasAudio))
+    const hasAudio = mixed.value
+    const quick = composition.motion === "scenes"
+    // The scene renderer hands its own audio mix directly to FFmpeg.
+    await writeFile(join(project, "index.html"), documentForComposition(composition, styles.join("\n"), hasAudio && !quick))
     const fps = composition.manifest.fps
-    const quality = "standard"
+    // The high profile keeps full-quality captures and uses a faster encoder
+    // preset than standard. Keep the existing CRF independently of the preset.
+    const quality = "high"
     const producerConfig = resolveConfig({
       fps,
       quality,
@@ -172,14 +180,21 @@ export async function renderStoryVideo(
         ? { browserGpuMode: "auto" as const }
         : {}),
     })
+    const output = join(directory, "story.mp4")
+    if (quick) {
+      await renderSceneVideo(composition, project, output, hasAudio ? audio : undefined, producerConfig, signal, progress)
+      return
+    }
     const job = createRenderJob({
       fps,
       quality,
       format: "mp4",
       workers: captureWorkerCount(composition.frames),
       producerConfig,
+      useGpu: true,
+      crf: 18,
     })
-    await executeRenderJob(job, project, join(directory, "story.mp4"), (job) => progress(job.progress), signal)
+    await executeRenderJob(job, project, output, (job) => progress(job.progress), signal)
   } finally {
     await rm(project, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })
   }
