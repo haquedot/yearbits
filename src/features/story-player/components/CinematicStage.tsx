@@ -9,6 +9,7 @@ import {
   Clock,
   Flame,
   FolderGit2,
+  Pause,
   GitPullRequest,
   Play,
   Sparkles,
@@ -288,10 +289,12 @@ export function CinematicStage({
   const { hero, secondary } = splitSceneFacts(scene)
   const isSummaryScene = scene.id === "finale" || scene.id === "departure"
   const summaryDeck = isSummaryScene ? buildSummaryDeck(scene.facts) : null
+  const finished = controller.isLast && controller.sceneProgress >= 1
+  const playbackLabel = controller.isPlaying ? "Pause story" : finished ? "Replay story" : "Play story"
 
   return (
     <Stack gap="sm">
-      <Surface className="overflow-hidden rounded-2xl border border-border shadow-tactile-sm">
+      <Surface className="relative overflow-hidden rounded-2xl border border-border shadow-tactile-sm">
         <CinematicLandscape
           world={sky}
           sceneId={scene.id}
@@ -311,6 +314,17 @@ export function CinematicStage({
           facts={scene.facts}
           timezone={activeTimezone}
         />
+        <Button
+          type="button"
+          size="icon-lg"
+          variant="secondary"
+          className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-card text-primary shadow-tactile"
+          aria-label={playbackLabel}
+          title={playbackLabel}
+          onClick={finished ? controller.start : controller.togglePlayPause}
+        >
+          {controller.isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+        </Button>
       </Surface>
 
       <Surface variant="card" padding="md">
@@ -930,7 +944,7 @@ export function CinematicStage({
               isYearToDate={recap.period.isYearToDate}
               appBaseUrl={appBaseUrl}
               recap={recap}
-              onVideoDialogOpen={controller.pause}
+              onVideoExportStart={controller.pause}
               compact
             />
           )}
