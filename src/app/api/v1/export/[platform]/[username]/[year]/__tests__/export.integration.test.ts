@@ -1,14 +1,21 @@
 // @vitest-environment node
+import { readFile } from "node:fs/promises"
 import { NextRequest } from "next/server"
+import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mockState = vi.hoisted(() => ({
   generateRecapWithMeta: vi.fn(),
   enforceExportRateLimit: vi.fn(),
+  getAuthenticatedGitHubSession: vi.fn(),
 }))
 
 vi.mock("@/features/wrapped/server/generate-recap", () => ({
   generateRecapWithMeta: mockState.generateRecapWithMeta,
+}))
+
+vi.mock("@/features/github/server/github-oauth", () => ({
+  getAuthenticatedGitHubSession: mockState.getAuthenticatedGitHubSession,
 }))
 
 vi.mock("@/lib/server/rate-limit", async (importOriginal) => {
@@ -20,8 +27,10 @@ vi.mock("@/lib/server/rate-limit", async (importOriginal) => {
   }
 })
 
-import { GET } from "@/app/api/v1/export/[platform]/[username]/[year]/route"
+import { GET, POST } from "@/app/api/v1/export/[platform]/[username]/[year]/route"
+import { buildSquareExportElement } from "@/features/sharing/server/render-image-card"
 import { recapSchema } from "@/features/wrapped"
+import { SAMPLE_DEMO_RECAP } from "@/features/wrapped/fixtures/sample-recap"
 import { AppError } from "@/lib/errors"
 
 function createRouteContext(platform: string, username: string, year: string) {
@@ -37,6 +46,7 @@ describe("GET /api/v1/export/[platform]/[username]/[year] integration", () => {
     mockState.generateRecapWithMeta.mockReset()
     mockState.enforceExportRateLimit.mockReset()
     mockState.enforceExportRateLimit.mockResolvedValue(undefined)
+    mockState.getAuthenticatedGitHubSession.mockReset()
   })
 
   it("renders a valid 1080x1080 PNG with safe headers for standard and non-ASCII long display names", async () => {
@@ -188,7 +198,76 @@ describe("GET /api/v1/export/[platform]/[username]/[year] integration", () => {
     // IHDR chunk width (bytes 16..19) and height (bytes 20..23)
     expect(buffer.readUInt32BE(16)).toBe(1080)
     expect(buffer.readUInt32BE(20)).toBe(1080)
-  }, 15_000)
+  }, 30_000)
+
+  it("requires an owner session and a same-site request to export private totals", async () => {
+    const url = "https://yearbits.test/api/v1/export/github/sample-builder/2025"
+    const ctx = createRouteContext("github", "sample-builder", "2025")
+    const request = (origin: string) => new NextRequest(url, { method: "POST", headers: { origin } })
+    expect((await POST(request("https://elsewhere.test"), ctx)).status).toBe(403)
+    expect((await POST(request("https://yearbits.test"), ctx)).status).toBe(403)
+    mockState.getAuthenticatedGitHubSession.mockResolvedValue({ username: "another-builder" })
+    expect((await POST(request("https://yearbits.test"), ctx)).status).toBe(403)
+    expect(mockState.generateRecapWithMeta).not.toHaveBeenCalled()
+  })
+
+  it("renders the opted-in contribution breakdown and embeds a bounded GitHub avatar", async () => {
+    const avatar = await readFile("public/assets/logos/logo_icon.png")
+    const avatarUrl = "https://avatars.githubusercontent.com/u/123?v=4"
+    const recap = recapSchema.parse({
+      ...SAMPLE_DEMO_RECAP,
+      profile: { ...SAMPLE_DEMO_RECAP.profile, avatarUrl },
+      series: {
+        daily: { label: "Observed days", points: SAMPLE_DEMO_RECAP.series.daily?.points.slice(0, 14) ?? [] },
+      },
+      insights: {
+        overview: {
+          totalContributions: 1482, publicContributions: 1152, privateContributions: 330,
+          privateScopeIncluded: true, commitContributions: 710, independentlyRetrievedCommits: null,
+          pullRequestContributions: 31, issueContributions: 8, pullRequestReviewContributions: 9,
+          repositoriesCreated: 5, activeDays: 224, inactiveDays: 141, longestStreak: 17,
+          currentStreak: 1, consistencyPercent: null, averagePerActiveDay: null,
+          mostActiveDate: null, mostActiveMonth: null, mostActiveWeekday: null,
+          coverage: {
+            status: "complete", source: "GitHub", reportingPeriod: SAMPLE_DEMO_RECAP.period,
+            truncated: false, explanation: "Owner aggregates", retrievedAt: SAMPLE_DEMO_RECAP.generatedAt,
+          },
+        },
+      },
+    })
+    const request = new NextRequest("https://yearbits.test/api/v1/export/github/sample-builder/2025", {
+      method: "POST", headers: { origin: "https://yearbits.test" },
+    })
+    const ctx = createRouteContext("github", "sample-builder", "2025")
+    mockState.getAuthenticatedGitHubSession.mockResolvedValue({ username: "Sample-Builder" })
+    mockState.generateRecapWithMeta.mockResolvedValue({ recap, cacheStatus: "bypass" })
+    const fetchAvatar = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(new Uint8Array(avatar), { headers: { "Content-Type": "image/png" } })
+    )
+    try {
+      const response = await POST(request, ctx)
+      expect(response.status).toBe(200)
+      expect(response.headers.get("cache-control")).toBe("private, no-store")
+      expect(response.headers.get("content-disposition")).toContain("sample-builder-2025-private-totals.png")
+      expect(mockState.generateRecapWithMeta).toHaveBeenCalledWith(
+        expect.objectContaining({ username: "sample-builder" }),
+        expect.objectContaining({ includeOwnerAggregate: true })
+      )
+      expect(fetchAvatar).toHaveBeenCalledWith(
+        expect.stringContaining("s=160"), expect.objectContaining({ redirect: "error" })
+      )
+      const png = Buffer.from(await response.arrayBuffer())
+      expect(Array.from(png.subarray(0, 8))).toEqual(PNG_MAGIC)
+      const html = renderToStaticMarkup(buildSquareExportElement({ recap, size: "square", canonicalUrl: "https://yearbits.test" }))
+      expect(html).toContain("1,152 public contributions · 330 private contributions")
+
+      const publicResponse = await GET(new NextRequest(request.url), ctx)
+      expect(publicResponse.status).toBe(403)
+      expect(fetchAvatar).toHaveBeenCalledOnce()
+    } finally {
+      fetchAvatar.mockRestore()
+    }
+  }, 45_000)
 
   it("rejects unsupported format/size, disabled platform, invalid input, and rate-limit exhaustions cleanly", async () => {
     const unsupportedSizeReq = new NextRequest(
