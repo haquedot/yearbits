@@ -31,6 +31,10 @@ export class StoryAudioPlayer {
     return this.context.resume()
   }
 
+  get isRunning() {
+    return this.context.state === "running"
+  }
+
   async load(timeline: StoryAudioTimeline, signal: AbortSignal) {
     const assets = [...new Set(timeline.clips.map(({ asset }) => asset))]
     const decoded = await Promise.all(

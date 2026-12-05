@@ -72,7 +72,7 @@ Use compatible pinned versions and one package manager/lockfile. Prefer server c
 | FR-008 | Show animated story with previous/next, pause/resume, restart, progress, keyboard and swipe navigation. | P0 |
 | FR-009 | Provide summary view with metrics, period, coverage and methodology. | P0 |
 | FR-010 | Share canonical live recap URL, copy link, and invoke native share where supported. | P0 |
-| FR-011 | Download public-safe recap PNG; export cannot reveal unavailable or private fields. | P0 |
+| FR-011 | Download a public-safe recap PNG. A matching authenticated GitHub owner may explicitly opt into a private download with authorized aggregate contribution totals. Public exports exclude private data, and both scopes retain coverage disclosures. | P0 |
 | FR-012 | Generate zero-activity and partial-coverage stories without invented metrics. | P0 |
 | FR-013 | Add providers through typed registry and adapter contract; unsupported provider routes show coming-soon or 404. | P0 |
 | FR-014 | Respect reduced-motion preference and keep user in control of playback. | P0 |
@@ -509,7 +509,7 @@ All feature-level visual UI uses official shadcn components and reusable shadcn-
 - Export: square 1080×1080 and portrait 1080×1920 templates (square P0; portrait P1), legible text and brand colors, no controls, date/coverage and optional attribution. ImageResponse uses dedicated compatible markup and shared data/token constants; it does not capture arbitrary DOM or execute Framer Motion.
 
 ### 8.5 Motion and player
-Use `MotionConfig reducedMotion="user"`, AnimatePresence and shared transition presets. Scene transitions 250–450ms, stagger 50–90ms, counters ≤1.2s; suggested autoplay interval 6–8s only after Start. Pause while tab hidden, dialogs open or user pauses; resume only according to documented user intent. Do not restart timers on unrelated renders. Clamp scene index and clear timers on unmount. Keyboard arrows and space only when not editing a control; allow touch swipe without blocking vertical scroll. Do not require gestures; all controls labeled, focus-visible and accessible. Reduced motion replaces transforms/counters with static final values and disables autoplay by default; summary works without animation.
+Use `MotionConfig reducedMotion="user"`, AnimatePresence and shared transition presets. Scene transitions are 250–450ms, stagger is 50–90ms, and counters take at most 1.2s. GitHub cinematic stories autoplay on load with audio enabled. If browser policy blocks sound, a keyboard or pointer interaction enables it. Pause while the tab is hidden, a dialog is open, or the user pauses. Keep timers stable during unrelated renders, clamp scene indexes, and clear timers on unmount. Support arrows and space outside editable controls and allow touch swipe without blocking vertical scroll. All controls are labeled, focus-visible, and accessible. Reduced motion uses static final values and disables autoplay by default. The summary works without animation.
 
 ## 9. Future provider feasibility
 

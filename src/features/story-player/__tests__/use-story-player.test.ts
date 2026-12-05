@@ -67,6 +67,21 @@ describe("useStoryPlayer lifecycle & controls", () => {
     unmount()
   })
 
+  it("autoplays the cinematic opening and lets the center control pause and resume it", () => {
+    const { result } = renderHook(() =>
+      useStoryPlayer({ totalScenes: 3, playOpeningScene: true, autoplayOnMount: true })
+    )
+    act(() => vi.advanceTimersByTime(200))
+    expect(result.current.activeIndex).toBe(0)
+    expect(result.current.isPlaying).toBe(true)
+    act(() => result.current.togglePlayPause())
+    expect(result.current.isPlaying).toBe(false)
+    act(() => vi.advanceTimersByTime(200))
+    expect(result.current.isPlaying).toBe(false)
+    act(() => result.current.togglePlayPause())
+    expect(result.current.isPlaying).toBe(true)
+  })
+
   it("pauses on hidden tab and external modal, and respects manual pause", () => {
     const { result } = renderHook(
       ({ externalPause }: { externalPause: boolean }) =>

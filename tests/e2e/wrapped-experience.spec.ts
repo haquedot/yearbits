@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
 test.describe("GitHub cinematic story", () => {
-  test("opts into audio, seeks the score, and exposes keyboard mix controls", async ({
+  test("unlocks audio from the centered play button and keeps the score synchronized", async ({
     page,
   }) => {
     test.setTimeout(100_000)
@@ -42,16 +42,11 @@ test.describe("GitHub cinematic story", () => {
     ).toBeVisible({ timeout: 60_000 })
     const sound = page.getByRole("button", { name: "Story audio" })
     await expect(sound).toHaveAttribute("aria-pressed", "false")
-    expect(audioRequests).toEqual([])
-
-    await sound.click()
+    await page.getByRole("button", { name: "Play story", exact: true }).click()
     await expect(sound).toHaveAttribute("aria-pressed", "true")
     expect(audioRequests.some((url) => url.endsWith("/garden-score.mp3"))).toBe(
       true
     )
-    expect((await readAudio()).scoreOffsets).toEqual([])
-    await page.getByRole("button", { name: "Start Story" }).click()
-    await page.getByRole("button", { name: "Play story autoplay" }).click()
     await expect
       .poll(async () => (await readAudio()).scoreOffsets.length)
       .toBe(1)
@@ -62,7 +57,7 @@ test.describe("GitHub cinematic story", () => {
     await expect
       .poll(async () => (await readAudio()).scoreOffsets.at(-1))
       .toBeGreaterThan(10)
-    await page.getByRole("button", { name: "Pause story autoplay" }).click()
+    await page.getByRole("button", { name: "Pause story", exact: true }).click()
     await page.setViewportSize({ width: 320, height: 780 })
     await page.getByRole("button", { name: "Audio settings" }).click()
     await page.getByRole("button", { name: "Music", exact: true }).click()
@@ -78,7 +73,7 @@ test.describe("GitHub cinematic story", () => {
     ).toBeVisible()
 
     const startsBeforeResume = (await readAudio()).scoreOffsets.length
-    await page.getByRole("button", { name: "Play story autoplay" }).click()
+    await page.getByRole("button", { name: "Play story", exact: true }).click()
     await expect
       .poll(async () => (await readAudio()).scoreOffsets.length)
       .toBeGreaterThan(startsBeforeResume)
@@ -104,7 +99,7 @@ test.describe("GitHub cinematic story", () => {
       page.getByRole("heading", { level: 1, name: "2025 on GitHub" })
     ).toBeVisible({ timeout: 60_000 })
     await expect(
-      page.getByRole("button", { name: "Start Story" })
+      page.getByRole("button", { name: "Pause story", exact: true })
     ).toBeVisible()
 
     await page.goto("/github/octocat/1999")
@@ -144,7 +139,7 @@ test.describe("GitHub cinematic story", () => {
     await scan()
 
     await page.getByRole("button", { name: "Start Story" }).click()
-    await expect(page.getByRole("status")).toContainText(
+    await expect(page.getByRole("status").filter({ hasText: "It all started with a bit" })).toContainText(
       "It all started with a bit"
     )
     await expect(

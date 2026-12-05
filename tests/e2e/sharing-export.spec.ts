@@ -161,31 +161,32 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     await expect(page.locator("html")).not.toHaveClass(/dark/)
   })
 
-  test("Download Video dialog displays configuration controls, living vignette, and passes WCAG 2.2 AA axe scan", async ({
+  test("Download Video starts the animated portrait render and downloads automatically", async ({
     page,
   }) => {
     test.setTimeout(90_000)
-    await page.goto("/github/torvalds/2025/summary", { waitUntil: "load" })
+    await page.route("**/api/v1/export/video", async (route) => {
+      expect(route.request().postDataJSON()).toMatchObject({
+        aspect: "portrait", resolution: "1080p", duration: "full", motion: "animated", includePrivate: false,
+      })
+      await route.fulfill({ status: 202, json: { id: "public-job", status: "queued", progress: 0, expiresAt: null } })
+    })
+    await page.route("**/api/v1/export/video/public-job", (route) =>
+      route.fulfill({ json: { id: "public-job", status: "ready", progress: 100, expiresAt: Date.now() + 60_000 } })
+    )
+    await page.route("**/api/v1/export/video/public-job?download=1", (route) =>
+      route.fulfill({
+        headers: { "Content-Type": "video/mp4", "Content-Disposition": 'attachment; filename="yearbits.mp4"' },
+        body: Buffer.from("fixture"),
+      })
+    )
+    await page.goto("/github/torvalds/2025/summary", { waitUntil: "networkidle" })
     const trigger = page.getByRole("button", { name: "Download Video" })
     await expect(trigger).toBeVisible({ timeout: 25_000 })
-    await trigger.click()
-
-    const dialog = page.getByRole("dialog", { name: "Download your Yearbits video" })
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByText("2025 (UTC)")).toBeVisible()
-    await expect(dialog.getByText("~73s full story")).toBeVisible()
-    await expect(dialog.getByRole("button", { name: "Music" })).toBeVisible()
-    await expect(dialog.getByRole("button", { name: "Ambience" })).toBeVisible()
-    await expect(dialog.getByRole("button", { name: "Sound effects" })).toBeVisible()
-    await expect(dialog.getByRole("button", { name: "Render MP4" })).toBeVisible()
-
-    const dialogScan = await new AxeBuilder({ page })
-      .include('[role="dialog"]')
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze()
-    expect(dialogScan.violations).toEqual([])
-
-    await page.keyboard.press("Escape")
-    await expect(dialog).toBeHidden()
+    const [download] = await Promise.all([page.waitForEvent("download"), trigger.click()])
+    expect(new URL(download.url()).pathname).toBe("/api/v1/export/video/public-job")
+    expect(new URL(download.url()).searchParams.get("download")).toBe("1")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect(page.getByRole("link", { name: "Download MP4" })).toBeVisible()
   })
 })

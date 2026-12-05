@@ -68,13 +68,16 @@ describe("frame-driven cinematic environment", () => {
       ...input,
       sceneId: "bridge",
       previousId: "seasons",
-      progress: 0.85,
+      progress: 0.93,
       world: { ...state, bridge: 6 },
       targetWorld: { ...state, bridge: 6 },
     })
     expect(midCrossing.actor.x).toBeGreaterThanOrEqual(137)
     expect(midCrossing.actor.x).toBeLessThanOrEqual(205)
     expect(midCrossing.actor.y).toBeLessThanOrEqual(132)
+    expect(midCrossing.cat.x).toBeLessThan(midCrossing.actor.x)
+    expect(midCrossing.cat.x).toBeGreaterThanOrEqual(137)
+    expect(midCrossing.cat.y).toBeLessThanOrEqual(133)
 
     const rhythmSettled = sampleEnvironmentFrame({
       ...input,
@@ -95,6 +98,13 @@ describe("frame-driven cinematic environment", () => {
       )
     expect(renderAtTime(1.5)).not.toBe(renderAtTime(4.2))
     expect(renderAtTime(1.5)).toBe(renderAtTime(1.5))
+    const firstBird = (time: number) =>
+      renderAtTime(time).match(/translate\(([^ ]+) (\d+)\)" data-story-bird=""><path d="([^"]+)"[^>]*><\/path><path d="([^"]+)"/)?.slice(2)
+    const early = firstBird(1.5)
+    const later = firstBird(1.6)
+    expect(early).toBeDefined()
+    expect(later?.slice(0, 2)).toEqual(early?.slice(0, 2))
+    expect(later?.[2]).not.toBe(early?.[2])
 
     const withSceneStats = renderToStaticMarkup(
       createElement(CinematicLandscape, {

@@ -18,9 +18,9 @@ This runbook documents production environment configuration, security controls, 
 
 ### Local video renders
 
-The renderer processes one job at a time. The dialog defaults to **Animated story**, which captures every 30 FPS frame and uses hardware H.264 encoding when available. **Still scenes** captures one image per scene and uses FFmpeg's `setts` bitstream filter to preserve the scene duration and audio. Longer animated videos can capture frames in parallel. On Windows, HyperFrames probes for hardware rendering and falls back to software when needed. You can set `PRODUCER_BROWSER_GPU_MODE=software` to use software capture explicitly when troubleshooting. Videos longer than 30 seconds have a 30-minute render deadline. Shorter exports have a 10-minute deadline. Completed files expire after 15 minutes.
+**Download Video** queues the full animated story as a 1080 × 1920 MP4 at 30 FPS and starts the download when the file is ready. It includes private aggregate totals only for a matching connected GitHub owner. The renderer processes one job at a time and uses hardware H.264 encoding when available. On Windows, HyperFrames probes for hardware rendering and falls back to software when needed. You can set `PRODUCER_BROWSER_GPU_MODE=software` when troubleshooting. Videos longer than 30 seconds have a 30-minute render deadline. Shorter API exports have a 10-minute deadline. Completed files expire after 15 minutes.
 
-When verifying changes to the queue in development, restart `npm run dev` before starting the next export. Render jobs and their settings live in the current Node process. A shorter duration or 720p resolution reduces local render time.
+When verifying changes to the queue in development, restart `npm run dev` before starting the next export. Render jobs and their settings live in the current Node process.
 
 ---
 

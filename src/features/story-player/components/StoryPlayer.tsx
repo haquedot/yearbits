@@ -99,6 +99,7 @@ export function StoryPlayer({
     totalScenes: scenes.length,
     sceneDurationsMs,
     playOpeningScene: Boolean(manifest),
+    autoplayOnMount: Boolean(manifest),
     externalPause: helpOpen,
     startAtIntro: true,
   })

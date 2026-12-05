@@ -301,15 +301,16 @@ export function CinematicLandscape({
         {!isNight && (
           <g fill="none" stroke="var(--story-bird)" strokeWidth=".85" strokeLinecap="square">
             {Array.from({ length: 3 }, (_, i) => {
-              const x = 46 + i * 9 + Math.sin(t * 0.22 + i * 0.25) * 34
-              const y = 56 + i * 2 + Math.sin(t * 0.8 + i) * 1.6
-              const flap = Math.sin(t * 8 + i * 1.4) * 1.4
+              const x = -28 + (76 + t * 8 - i * 9) % 374
+              const y = 56 + i * 2
+              const stroke = Math.sin(t * 9 + i * 1.4)
+              const tipY = -1.2 - stroke * 2.05
+              const elbowY = -0.62 - stroke * 0.92
               return (
-                <path
-                  key={i}
-                  d={`M${x - 3} ${y + flap}l1.4 .4 1.6 1.1 1.6-1.1 1.4-.4`}
-                  transform={`translate(0 ${-flap * 0.4})`}
-                />
+                <g key={i} transform={`translate(${x} ${y})`} data-story-bird="">
+                  <path d="M-.65 0 0 .25 .75-.15" />
+                  <path d={`M-.35 0-1.6 ${elbowY}-3.45 ${tipY}M.35 0 1.65 ${elbowY} 3.55 ${tipY + 0.2}`} />
+                </g>
               )
             })}
           </g>

@@ -35,7 +35,7 @@ import {
   buildCanonicalRecapPath,
   buildSafeExportFilename,
 } from "@/features/sharing/lib/canonical-url"
-import { VideoExportDialog } from "@/features/video-export/components/VideoExportDialog"
+import { VideoExportAction } from "@/features/video-export/components/VideoExportAction"
 import type { PlatformId, Recap } from "@/features/wrapped"
 import { getBrowserLocalTimezone } from "@/lib/timezone"
 
@@ -48,7 +48,7 @@ export interface ShareExportActionsProps {
   canonicalShareUrl?: string
   appBaseUrl?: string
   recap?: Recap
-  onVideoDialogOpen?: () => void
+  onVideoExportStart?: () => void
   compact?: boolean
 }
 
@@ -119,7 +119,7 @@ export function ShareExportActions({
   canonicalShareUrl,
   appBaseUrl,
   recap,
-  onVideoDialogOpen,
+  onVideoExportStart,
   compact = false,
 }: ShareExportActionsProps) {
   const normalizedUsername = username.toLowerCase()
@@ -419,11 +419,11 @@ export function ShareExportActions({
         </Grid>
 
         {platform === "github" && recap && (
-          <VideoExportDialog
+          <VideoExportAction
             username={normalizedUsername}
             year={year}
             canIncludePrivate={canIncludePrivate}
-            onOpen={onVideoDialogOpen}
+            onStart={onVideoExportStart}
           />
         )}
       </Surface>

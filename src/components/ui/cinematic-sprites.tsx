@@ -1,9 +1,24 @@
+import { useId } from "react"
+
 import type { EnvironmentFrame } from "@/features/environment/story-environment"
 import { StoryImage, art } from "./cinematic-art"
 
 type MotionOptions = { animationTimeSeconds?: number; reducedMotion?: boolean }
 const wave = (t: number, period: number) =>
   Math.sin((t / period) * Math.PI * 2)
+
+function footCycle(cycle: number, reach: number, lift: number) {
+  const phase = cycle % 1
+  if (phase < 0.6) return { x: reach * (1 - 2 * phase / 0.6), lift: 0 }
+  const swing = (phase - 0.6) / 0.4
+  return { x: -reach * Math.cos(Math.PI * swing), lift: lift * Math.sin(Math.PI * swing) }
+}
+
+function developerLeg(foot: ReturnType<typeof footCycle>, hip: number) {
+  const angle = -Math.asin(foot.x / 12)
+  const vertical = 56 * (1 - Math.cos(angle)) - foot.lift / 0.22
+  return `translate(0 ${vertical}) rotate(${angle * 180 / Math.PI} ${hip} -56)`
+}
 
 /**
  * World-space coordinates remain aligned with the 320 × 180 stage.
@@ -14,6 +29,7 @@ export function DeveloperSprite({
   y,
   facing,
   step,
+  stridePhase,
   walking,
   seated,
   badge,
@@ -23,15 +39,16 @@ export function DeveloperSprite({
   reducedMotion = false,
 }: EnvironmentFrame["actor"] & MotionOptions) {
   const t = animationTimeSeconds ?? step / 8
-  const stride = reducedMotion || !walking ? 0 : wave(t, 0.72)
-  const strideCos = reducedMotion || !walking ? 0 : Math.cos((t / 0.72) * Math.PI * 2)
-  const rightLift = walking ? Math.max(0, strideCos) * -2.6 : 0
-  const leftLift = walking ? Math.max(0, -strideCos) * -2.6 : 0
-  const torsoSway = reducedMotion ? 0 : walking ? stride * 2.2 : wave(t, 3.6) * 0.45
+  const moving = walking && !reducedMotion
+  const stride = moving ? wave(stridePhase, 1) : 0
+  const planted = { x: 0, lift: 0 }
+  const rightFoot = moving ? footCycle(stridePhase, 3.6, 1.6) : planted
+  const leftFoot = moving ? footCycle(stridePhase + 0.5, 3.6, 1.6) : planted
+  const torsoSway = reducedMotion ? 0 : walking ? 2 + stride * 1.4 : wave(t, 3.6) * 0.45
   const bob = reducedMotion
     ? 0
     : walking
-      ? -Math.abs(stride) * 0.75
+      ? -Math.abs(stride) * 0.52
       : wave(t, 3.6) * 0.14
   const keyTap = !reducedMotion && typing ? Math.abs(wave(t, 0.24)) : 0
   const blink = !reducedMotion && seated && (t % 4.5) > 4.34 ? 0.92 : 1
@@ -102,9 +119,9 @@ export function DeveloperSprite({
           </g>
         </g>
       ) : (
-        <g transform={`translate(0 ${bob}) scale(.22)`}>
+        <g transform="scale(.22)">
           {/* Independently articulated legs with alternating foot lift and forward swing */}
-          <g transform={`translate(${stride * -3.5} ${rightLift}) rotate(${stride * -14} -1 -56)`}>
+          <g transform={developerLeg(rightFoot, -1)}>
             <StoryImage
               name="developer-leg-right"
               x={-6}
@@ -113,7 +130,7 @@ export function DeveloperSprite({
               height={60}
             />
           </g>
-          <g transform={`translate(${stride * 3.5} ${leftLift}) rotate(${stride * 14} -8 -56)`}>
+          <g transform={developerLeg(leftFoot, -8)}>
             <StoryImage
               name="developer-leg-left"
               x={-30}
@@ -122,7 +139,7 @@ export function DeveloperSprite({
               height={61}
             />
           </g>
-          <g transform={`rotate(${torsoSway} -2 -70)`}>
+          <g transform={`translate(0 ${bob / 0.22}) rotate(${torsoSway} -2 -70)`}>
             <StoryImage
               name="developer-walk-body"
               x={-32}
@@ -149,20 +166,20 @@ export function CatSprite({
   facing,
   pose,
   step,
+  stridePhase,
   animationTimeSeconds,
   reducedMotion = false,
 }: EnvironmentFrame["cat"] & MotionOptions) {
   const t = animationTimeSeconds ?? step / 8
+  const bodyClipId = useId()
   const resting = pose === "sleep" || pose === "tap" || pose === "sit"
   const breath = reducedMotion ? 1 : 1 + wave(t, 3.8) * 0.022
   const tap =
     !reducedMotion && pose === "tap" ? Math.max(0, wave(t, 0.7)) * 0.75 : 0
   const sitTail =
     !reducedMotion && pose === "sit" ? wave(t, 2.2) * 0.45 : 0
-  const walkSin = reducedMotion || pose !== "walk" ? 0 : wave(t, 0.38)
-  const bounce =
-    !reducedMotion && pose === "walk" ? -Math.abs(walkSin) * 0.55 : 0
-  const trotTilt = !reducedMotion && pose === "walk" ? walkSin * 3.2 : 0
+  const walking = !reducedMotion && pose === "walk"
+  const bounce = walking ? -Math.abs(wave(stridePhase, 1)) * 0.28 : 0
   const stretch =
     !reducedMotion && pose === "stretch"
       ? 1 + Math.max(0, wave(t, 2)) * 0.11
@@ -180,7 +197,7 @@ export function CatSprite({
       <ellipse
         cx={0}
         cy={0.6}
-        rx={pose === "walk" ? 6.6 - Math.abs(walkSin) * 0.6 : 7}
+        rx={pose === "walk" ? 6.6 : 7}
         ry={1.45}
         fill={art.ink}
         opacity={0.21}
@@ -206,9 +223,32 @@ export function CatSprite({
             />
           </g>
         </g>
+      ) : pose === "walk" ? (
+        <>
+          <clipPath id={bodyClipId}>
+            <rect x={-7} y={-15} width={14} height={11.4} />
+          </clipPath>
+          {[
+            { x: -3.8, phase: 0.5, color: art.wood },
+            { x: 3.1, phase: 0, color: art.wood },
+            { x: -2.9, phase: 0, color: art.gold },
+            { x: 4.1, phase: 0.5, color: art.goldLight },
+          ].map((paw) => {
+            const foot = walking ? footCycle(stridePhase + paw.phase, 2.4, 1.25) : { x: 0, lift: 0 }
+            const joint = paw.x + foot.x * 0.55 - 0.4
+            const toes = paw.x + foot.x
+            return (
+              <path key={paw.x} d={`M${paw.x} -5.1 L${joint} -2.1 L${toes} ${-foot.lift} h.65`}
+                fill="none" stroke={paw.color} strokeWidth={1.25} strokeLinecap="round" />
+            )
+          })}
+          <g transform={`translate(0 ${bounce})`} clipPath={`url(#${bodyClipId})`}>
+            <StoryImage name="cat-walk" x={-7} y={-14.8} width={14} height={14.8} />
+          </g>
+        </>
       ) : (
         <g
-          transform={`translate(0 ${bounce + stretchDip}) rotate(${trotTilt} 0 -6) scale(${stretch} ${pose === "stretch" ? 1 / Math.sqrt(stretch) : 1})`}
+          transform={`translate(0 ${stretchDip}) scale(${stretch} ${1 / Math.sqrt(stretch)})`}
         >
           <StoryImage
             name="cat-walk"
