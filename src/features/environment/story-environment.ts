@@ -45,6 +45,13 @@ const BRIDGE_START_X = 137
 const BRIDGE_END_X = 205
 const BRIDGE_SPAN = BRIDGE_END_X - BRIDGE_START_X
 
+// The cat waits beside the developer on shore and follows the same bridge deck.
+function catRestX(actorX: number) {
+  return actorX > BRIDGE_END_X
+    ? Math.max(BRIDGE_END_X + 1, actorX - 17)
+    : Math.max(0, actorX - 17)
+}
+
 function interpolateActorPosition(
   fromX: number,
   fromY: number,
@@ -148,8 +155,13 @@ export function sampleEnvironmentFrame({
   )
   const walking =
     walk > 0 && walk < 1 && (actorFromX !== actorToX || actorFromY !== actorToY)
-  const facing = actorFromX > actorToX && walking ? -1 : 1
+  const facing = actorFromX > actorToX ? -1 : 1
   const step = Math.floor(seconds * 8) % 4
+  const actorDistance = Math.hypot(actorToX - actorFromX, actorToY - actorFromY)
+  const catFromX = catRestX(actorFromX)
+  const catToX = catRestX(actorToX)
+  const catWalk = walk - 0.16 * Math.sin(Math.PI * walk)
+  const [catX, catY] = interpolateActorPosition(catFromX, actorFromY, catToX, actorToY, catWalk)
   const isNight = world.sky === "night"
 
   const catPose =
@@ -219,6 +231,7 @@ export function sampleEnvironmentFrame({
       y,
       facing,
       step,
+      stridePhase: walk * actorDistance / 12,
       walking,
       seated,
       badge: Boolean(world.badge),
@@ -226,11 +239,12 @@ export function sampleEnvironmentFrame({
       night: isNight,
     },
     cat: {
-      x: x - (walking ? facing * 19 : 17),
-      y: y + 1,
+      x: catX,
+      y: catY + 1,
       facing,
       pose: catPose,
       step,
+      stridePhase: catWalk * Math.hypot(catToX - catFromX, actorToY - actorFromY) / 8,
     },
     foliage: SEASON_FLORA[world.season],
     flowers,

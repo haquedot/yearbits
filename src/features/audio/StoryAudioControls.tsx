@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { SlidersHorizontal, Volume2, VolumeX } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -29,14 +29,14 @@ const labels = {
 
 export function StoryAudioControls({
   manifest,
-  controller: { activeIndex, isPlaying, getSceneElapsedMs, seekRevision },
+  controller: { activeIndex, isPlaying, getSceneElapsedMs, seekRevision, isReducedMotion },
 }: {
   manifest: StoryManifest
   controller: StoryPlayerController
 }) {
   const [status, setStatus] = useState<
-    "muted" | "loading" | "enabled" | "failed"
-  >("muted")
+    "muted" | "loading" | "blocked" | "enabled" | "failed"
+  >("loading")
   const [volume, setVolume] = useState(65)
   const [mix, setMix] = useState(DEFAULT_AUDIO_MIX)
   const [open, setOpen] = useState(false)
@@ -46,15 +46,6 @@ export function StoryAudioControls({
   const request = useRef<AbortController | null>(null)
   const timeline = useMemo(() => buildStoryAudioTimeline(manifest), [manifest])
   const sceneStart = manifest.scenes[activeIndex].startFrame / manifest.fps
-
-  useEffect(
-    () => () => {
-      request.current?.abort()
-      engine.current?.dispose()
-      engine.current = null
-    },
-    []
-  )
 
   useEffect(() => {
     if (status === "enabled") engine.current?.mix(volume / 100, mix)
@@ -79,26 +70,24 @@ export function StoryAudioControls({
     return () => window.clearInterval(timer)
   }, [getSceneElapsedMs, isPlaying, sceneStart, seekRevision, status, timeline])
 
-  async function toggleAudio() {
-    if (status === "enabled" || status === "loading") {
-      request.current?.abort()
-      engine.current?.pause()
-      setStatus("muted")
-      return
-    }
-
+  const enableAudio = useCallback(async () => {
+    request.current?.abort()
     const attempt = new AbortController()
     request.current = attempt
     setStatus("loading")
     try {
       const player = engine.current ?? new StoryAudioPlayer(new AudioContext())
       engine.current = player
-      // Resume inside the click so browsers can observe the user's opt-in.
+      const assets = player.load(timeline, attempt.signal).then(() => {
+        if (!attempt.signal.aborted && !player.isRunning) setStatus("blocked")
+      })
       await Promise.all([
-        player.resume(),
-        player.load(timeline, attempt.signal),
+        player.resume().catch((error: unknown) => {
+          if (!(error instanceof DOMException && error.name === "NotAllowedError")) throw error
+        }),
+        assets,
       ])
-      if (!attempt.signal.aborted) setStatus("enabled")
+      if (!attempt.signal.aborted && player.isRunning) setStatus("enabled")
     } catch {
       if (!attempt.signal.aborted) {
         attempt.abort()
@@ -106,6 +95,47 @@ export function StoryAudioControls({
         engine.current = null
         setStatus("failed")
       }
+    }
+  }, [timeline])
+
+  useEffect(() => {
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) void enableAudio()
+    })
+    return () => {
+      cancelled = true
+      request.current?.abort()
+      engine.current?.dispose()
+      engine.current = null
+    }
+  }, [enableAudio])
+
+  useEffect(() => {
+    if (status !== "loading" && status !== "blocked") return
+    const unlock = () => {
+      const player = engine.current
+      if (player && !player.isRunning) {
+        void player.resume().then(() => {
+          if (status === "blocked" && player.isRunning && engine.current === player) setStatus("enabled")
+        }).catch(() => undefined)
+      }
+    }
+    window.addEventListener("pointerup", unlock, true)
+    window.addEventListener("keydown", unlock, true)
+    return () => {
+      window.removeEventListener("pointerup", unlock, true)
+      window.removeEventListener("keydown", unlock, true)
+    }
+  }, [status])
+
+  function toggleAudio() {
+    if (status === "enabled") {
+      request.current?.abort()
+      engine.current?.pause()
+      setStatus("muted")
+    } else {
+      void enableAudio()
     }
   }
 
@@ -144,6 +174,11 @@ export function StoryAudioControls({
         {status === "loading" && (
           <Text size="xs" tone="muted" role="status">
             Loading story audio…
+          </Text>
+        )}
+        {status === "blocked" && !isReducedMotion && (
+          <Text size="xs" tone="muted" role="status">
+            Select the scene or Story audio to enable sound.
           </Text>
         )}
         {status === "failed" && (

@@ -14,6 +14,7 @@ export interface UseStoryPlayerOptions {
   playOpeningScene?: boolean
   externalPause?: boolean
   startAtIntro?: boolean
+  autoplayOnMount?: boolean
 }
 
 export interface StoryPlayerController {
@@ -56,6 +57,7 @@ export function useStoryPlayer({
   playOpeningScene = false,
   externalPause = false,
   startAtIntro = true,
+  autoplayOnMount = false,
 }: UseStoryPlayerOptions): StoryPlayerController {
   const reducedMotionPreference = useReducedMotion()
   const prefersReducedMotion = React.useSyncExternalStore(
@@ -187,6 +189,12 @@ export function useStoryPlayer({
     )
   }, [playOpeningScene, prefersReducedMotion, resetProgress, safeTotal])
 
+  React.useEffect(() => {
+    if (!autoplayOnMount || hasStarted || reducedMotionPreference) return
+    const frame = window.requestAnimationFrame(start)
+    return () => window.cancelAnimationFrame(frame)
+  }, [autoplayOnMount, hasStarted, reducedMotionPreference, start])
+
   const goTo = React.useCallback(
     (index: number) => {
       const target = clampIndex(index, safeTotal)
@@ -262,6 +270,7 @@ export function useStoryPlayer({
   const togglePlayPause = React.useCallback(() => {
     if (!hasStarted) {
       start()
+      if (playOpeningScene) setIsPlaying(true)
       return
     }
     if (isPlaying && !isManualPause) {
@@ -269,7 +278,7 @@ export function useStoryPlayer({
     } else {
       resume()
     }
-  }, [hasStarted, isManualPause, isPlaying, pause, resume, start])
+  }, [hasStarted, isManualPause, isPlaying, pause, playOpeningScene, resume, start])
 
   return {
     activeIndex,
