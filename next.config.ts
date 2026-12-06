@@ -19,6 +19,13 @@ const CONTENT_SECURITY_POLICY = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@hyperframes/producer", "esbuild"],
+  outputFileTracingIncludes: {
+    "/api/v1/export/*/*/*": [
+      "./public/assets/export/github/*.png",
+      "./src/features/sharing/server/export-tokens.css",
+      "./src/styles/tokens.css",
+    ],
+  },
   images: {
     remotePatterns: [
       {

@@ -6,8 +6,10 @@ import {
   Check,
   Copy,
   Download,
+  ImageIcon,
   Share2,
 } from "lucide-react"
+import Image from "next/image"
 import { toast } from "sonner"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -18,6 +20,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Flex } from "@/components/ui/flex"
 import { Grid } from "@/components/ui/grid"
@@ -190,9 +193,18 @@ export function ShareExportActions({
   const [shareDialogOpen, setShareDialogOpen] = React.useState(false)
   const [isDownloading, setIsDownloading] = React.useState(false)
   const [downloadError, setDownloadError] = React.useState<string | null>(null)
+  const [previewOpen, setPreviewOpen] = React.useState(false)
+  const [preview, setPreview] = React.useState<{ url: string; filename: string } | null>(null)
+  const previewRequest = React.useRef<AbortController | null>(null)
   const [includePrivatePng, setIncludePrivatePng] = React.useState(false)
   const privatePngDescription = React.useId()
   const canIncludePrivate = platform === "github" && recap?.insights?.overview?.privateScopeIncluded === true
+  React.useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview.url)
+    }
+  }, [preview])
+  React.useEffect(() => () => previewRequest.current?.abort(), [])
   const copyTextSafe = async (value: string): Promise<boolean> => {
     if (
       typeof navigator === "undefined" ||
@@ -277,7 +289,7 @@ export function ShareExportActions({
     }
   }
 
-  const handleDownloadPng = async () => {
+  const requestPng = async (mode: "download" | "preview", signal?: AbortSignal) => {
     if (isDownloading) {
       return
     }
@@ -293,6 +305,7 @@ export function ShareExportActions({
       const response = await fetch(url, {
         method: includeOwnerAggregate ? "POST" : "GET",
         headers: { Accept: "image/png" },
+        ...(signal ? { signal } : {}),
       })
 
       const contentType = response.headers.get("content-type") ?? ""
@@ -311,31 +324,43 @@ export function ShareExportActions({
         } catch {
           // Non-JSON error body
         }
+        if (signal?.aborted) return
         setDownloadError(message)
         toast.error(message)
         return
       }
 
       const blob = await response.blob()
+      if (signal?.aborted) return
       const objectUrl = window.URL.createObjectURL(blob)
-      const anchor = document.createElement("a")
-      anchor.href = objectUrl
-      anchor.download = includeOwnerAggregate
+      const requestedFilename = includeOwnerAggregate
         ? buildSafeExportFilename(platform, normalizedUsername, year, true)
         : filename
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
+      if (mode === "preview") {
+        setPreview({ url: objectUrl, filename: requestedFilename })
+        return
+      }
+      downloadPng(objectUrl, requestedFilename)
       window.URL.revokeObjectURL(objectUrl)
-      toast.success(`Downloaded ${anchor.download}`)
     } catch {
+      if (signal?.aborted) return
       const fallback = "Network interruption while downloading PNG. Please retry."
       setDownloadError(fallback)
       toast.error(fallback)
     } finally {
       setIsDownloading(false)
-      setIncludePrivatePng(false)
+      if (mode === "download") setIncludePrivatePng(false)
     }
+  }
+
+  const downloadPng = (url: string, name: string) => {
+    const anchor = document.createElement("a")
+    anchor.href = url
+    anchor.download = name
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    toast.success(`Downloaded ${name}`)
   }
 
   return (
@@ -368,7 +393,7 @@ export function ShareExportActions({
           variant="default"
           size="default"
           disabled={isDownloading}
-          onClick={handleDownloadPng}
+          onClick={() => void requestPng("download")}
           className="w-full gap-2 rounded-full px-5 sm:w-auto"
         >
           {isDownloading ? (
@@ -385,6 +410,54 @@ export function ShareExportActions({
             {isDownloading ? "Preparing PNG..." : canIncludePrivate && includePrivatePng ? "Download PNG with Private Totals" : "Download Your Yearbits"}
           </Text>
         </Button>
+
+        <Dialog open={previewOpen} onOpenChange={(open) => {
+          setPreviewOpen(open)
+          setPreview(null)
+          if (open) {
+            previewRequest.current = new AbortController()
+            void requestPng("preview", previewRequest.current.signal)
+          } else {
+            previewRequest.current?.abort()
+          }
+        }}>
+          <DialogTrigger render={<Button type="button" variant="outline"
+            className="w-full gap-2 rounded-full px-4 sm:w-auto" disabled={isDownloading} />}>
+            <ImageIcon className="size-4" aria-hidden="true" />
+            Preview PNG
+          </DialogTrigger>
+          <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>PNG preview</DialogTitle>
+              <DialogDescription>
+                {canIncludePrivate && includePrivatePng
+                  ? "This image includes authorized private contribution totals."
+                  : "This image includes publicly available contribution data."}
+              </DialogDescription>
+            </DialogHeader>
+            {preview && (
+              <>
+                <Image unoptimized src={preview.url} width={1080} height={1080}
+                  alt={`${displayName}'s ${year} Yearbits export. Recap statistics are available in the summary.`}
+                  className="h-auto w-full rounded-xl border shadow-tactile" />
+                <Button type="button" onClick={() => {
+                  downloadPng(preview.url, preview.filename)
+                  setPreviewOpen(false)
+                  setPreview(null)
+                  setIncludePrivatePng(false)
+                }}>
+                  Download PNG
+                </Button>
+              </>
+            )}
+            {isDownloading && <Text role="status">Preparing PNG…</Text>}
+            {downloadError && <Alert variant="destructive">
+              <AlertTriangle className="size-4" aria-hidden="true" />
+              <AlertTitle>PNG preview unavailable</AlertTitle>
+              <AlertDescription>{downloadError}</AlertDescription>
+            </Alert>}
+          </DialogContent>
+        </Dialog>
 
         <Grid columns={2} gap="xs" className="grid-cols-2 sm:contents">
           <Button
