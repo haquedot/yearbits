@@ -13,7 +13,6 @@ import {
   APP_NAME,
   DEFAULT_APP_URL,
   normalizeAppUrl,
-  OG_IMAGE_PATH,
 } from "@/config/app"
 import { cn } from "@/lib/utils"
 
@@ -62,7 +61,11 @@ const pixelifySans = localFont({
 
 const resolvedAppUrl = normalizeAppUrl(
   process.env.APP_URL ??
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : DEFAULT_APP_URL)
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : DEFAULT_APP_URL)
 )
 
 export const metadata: Metadata = {
@@ -72,25 +75,20 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME}`,
   },
   description: APP_DESCRIPTION,
+  icons: {
+    icon: "/icon.png",
+    apple: "/apple-icon.png",
+  },
   openGraph: {
     type: "website",
     siteName: APP_NAME,
     title: `${APP_NAME} — Your GitHub, bit by bit.`,
     description: APP_DESCRIPTION,
-    images: [
-      {
-        url: OG_IMAGE_PATH,
-        width: 1200,
-        height: 630,
-        alt: "Yearbits — Your GitHub, bit by bit.",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `${APP_NAME} — Your GitHub, bit by bit.`,
     description: APP_DESCRIPTION,
-    images: [OG_IMAGE_PATH],
   },
 }
 
