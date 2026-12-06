@@ -1,6 +1,6 @@
-﻿import "server-only"
+import "server-only"
 
-import { classifyDeveloperPersonality } from "@/features/github/analytics/personality.analytics"
+import { localizeVideoRecap } from "../video-recap"
 import { buildGitHubStoryManifest } from "@/features/github/scenes/build-story-manifest"
 import type { getAuthenticatedGitHubSession } from "@/features/github/server/github-oauth"
 import { createGitHubProvider } from "@/features/github/server/github.provider"
@@ -9,28 +9,7 @@ import { getPlatformMetadata, parseProfileUsernameInput, validateRecap, type Rec
 import { generateRecap } from "@/features/wrapped/server/generate-recap"
 import { buildUtcYearPeriod, parseSupportedYear } from "@/lib/dates"
 import { AppError } from "@/lib/errors"
-import { rebucketTimestampsByTimezone } from "@/lib/timezone"
 
-function inTimezone(recap: Recap, timezone: string): Recap {
-  const insights = recap.insights
-  if (!insights?.commitTime?.authoredTimestamps.length) return recap
-  const { overview, pullRequests, collaboration, repositories } = insights
-  const rhythm = rebucketTimestampsByTimezone(insights.commitTime.authoredTimestamps, timezone)
-  const commitTime = { ...insights.commitTime, ...rhythm, accessibleCommitCount: rhythm.sampleCount }
-  const personality = overview && pullRequests && collaboration && repositories
-    ? classifyDeveloperPersonality({
-        commitTime, pullRequests, collaboration, repositories, calendarCoverage: recap.coverage,
-        isPreAccountYear: recap.coverage === "unavailable",
-        streaks: {
-          activeDays: overview.activeDays ?? 0,
-          consistencyPercent: overview.consistencyPercent,
-          longestStreak: { length: overview.longestStreak ?? 0, startDate: null, endDate: null },
-          endingStreak: overview.currentStreak ?? 0,
-        },
-      })
-    : insights.personality
-  return { ...recap, insights: { ...insights, commitTime, personality } }
-}
 
 export async function loadVideoComposition(
   options: VideoExportOptions,
@@ -57,7 +36,7 @@ export async function loadVideoComposition(
   } else {
     recap = await generateRecap({ platform: "github", username, year }, { now: () => now })
   }
-  const manifest = buildGitHubStoryManifest(inTimezone(recap, options.timezone))
+  const manifest = buildGitHubStoryManifest(localizeVideoRecap(recap, options.timezone))
   if (manifest.scope === "owner-aggregate" && !options.includePrivate) {
     throw new AppError({ code: "ACCESS_DENIED", message: "Private totals require explicit export consent." })
   }

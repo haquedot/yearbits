@@ -12,6 +12,7 @@ import {
   APP_DESCRIPTION,
   APP_NAME,
   DEFAULT_APP_URL,
+  normalizeAppUrl,
   OG_IMAGE_PATH,
 } from "@/config/app"
 import { cn } from "@/lib/utils"
@@ -59,8 +60,13 @@ const pixelifySans = localFont({
   display: "swap",
 })
 
+const resolvedAppUrl = normalizeAppUrl(
+  process.env.APP_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : DEFAULT_APP_URL)
+)
+
 export const metadata: Metadata = {
-  metadataBase: new URL(DEFAULT_APP_URL),
+  metadataBase: new URL(resolvedAppUrl),
   title: {
     default: `${APP_NAME} — Your GitHub, bit by bit.`,
     template: `%s · ${APP_NAME}`,

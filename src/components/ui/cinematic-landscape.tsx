@@ -34,6 +34,7 @@ export interface CinematicLandscapeProps extends EnvironmentFrameInput {
   year?: number
   facts?: readonly StoryFact[]
   timezone?: string
+  showOverlay?: boolean
 }
 
 export function CinematicLandscape({
@@ -44,6 +45,7 @@ export function CinematicLandscape({
   year,
   facts = [],
   timezone,
+  showOverlay = true,
   ...input
 }: CinematicLandscapeProps) {
   const { world, sceneId, progress, seed, targetWorld, reducedMotion } = input
@@ -87,7 +89,7 @@ export function CinematicLandscape({
     0
   )
 
-  const hasIdentityOrFacts = Boolean(displayName || username || facts.length > 0)
+  const hasIdentityOrFacts = showOverlay && Boolean(displayName || username || facts.length > 0)
   const isSummaryScene = sceneId === "finale" || sceneId === "departure"
   const { hero, secondary } = splitSceneFacts({
     id: sceneId,
