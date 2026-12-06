@@ -190,32 +190,49 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     await expect(page.locator("html")).not.toHaveClass(/dark/)
   })
 
-  test("Download Video starts the animated portrait render and downloads automatically", async ({
-    page,
-  }) => {
-    test.setTimeout(90_000)
-    await page.route("**/api/v1/export/video", async (route) => {
-      expect(route.request().postDataJSON()).toMatchObject({
-        aspect: "portrait", resolution: "1080p", duration: "full", motion: "animated", includePrivate: false,
-      })
-      await route.fulfill({ status: 202, json: { id: "public-job", status: "queued", progress: 0, expiresAt: null } })
+  test("Download Video records a moving portrait with audio without the video API", async ({ page }, testInfo) => {
+    test.setTimeout(180_000)
+    const serverRequests: string[] = []
+    await page.route("**/api/v1/export/video**", (route) => {
+      serverRequests.push(route.request().url())
+      return route.fulfill({ status: 503, json: { error: { message: "Renderer unavailable" } } })
     })
-    await page.route("**/api/v1/export/video/public-job", (route) =>
-      route.fulfill({ json: { id: "public-job", status: "ready", progress: 100, expiresAt: Date.now() + 60_000 } })
-    )
-    await page.route("**/api/v1/export/video/public-job?download=1", (route) =>
-      route.fulfill({
-        headers: { "Content-Type": "video/mp4", "Content-Disposition": 'attachment; filename="yearbits.mp4"' },
-        body: Buffer.from("fixture"),
-      })
-    )
-    await page.goto("/github/torvalds/2025/summary", { waitUntil: "networkidle" })
+    await page.goto("/github/torvalds/2025/summary")
     const trigger = page.getByRole("button", { name: "Download Video" })
-    await expect(trigger).toBeVisible({ timeout: 25_000 })
-    const [download] = await Promise.all([page.waitForEvent("download"), trigger.click()])
-    expect(new URL(download.url()).pathname).toBe("/api/v1/export/video/public-job")
-    expect(new URL(download.url()).searchParams.get("download")).toBe("1")
+    await expect(trigger).toBeVisible({ timeout: 45_000 })
+    const pendingDownload = page.waitForEvent("download", { timeout: 135_000 })
+    await trigger.click()
+    await expect(page.getByRole("progressbar", { name: "Video recording progress" })).toBeVisible({ timeout: 30_000 })
+    const download = await pendingDownload
+    expect(download.url()).toMatch(/^blob:/)
+    expect(download.suggestedFilename()).toMatch(/torvalds-2025\.(mp4|webm)$/)
+    expect(serverRequests).toEqual([])
+    const savedPath = testInfo.outputPath(download.suggestedFilename())
+    await download.saveAs(savedPath)
+    expect((await readFile(savedPath)).byteLength).toBeGreaterThan(100_000)
+    const details = await page.getByRole("link", { name: "Save Video" }).evaluate(async (link) => {
+      const video = document.createElement("video")
+      video.preload = "auto"
+      video.src = (link as HTMLAnchorElement).href
+      await new Promise<void>((resolve, reject) => {
+        video.onloadeddata = () => resolve()
+        video.onerror = () => reject(new Error("The downloaded file could not be decoded"))
+      })
+      const canvas = document.createElement("canvas")
+      canvas.width = 108
+      canvas.height = 192
+      const context = canvas.getContext("2d")!
+      context.drawImage(video, 0, 0, 108, 192)
+      const first = context.getImageData(8, 34, 92, 48).data
+      const seeked = new Promise<void>((resolve) => { video.onseeked = () => resolve() })
+      video.currentTime = 2
+      await seeked
+      context.drawImage(video, 0, 0, 108, 192)
+      const next = context.getImageData(8, 34, 92, 48).data
+      return { width: video.videoWidth, height: video.videoHeight,
+        changed: first.some((value, index) => Math.abs(value - next[index]) > 10) }
+    })
+    expect(details).toEqual({ width: 1080, height: 1920, changed: true })
     await expect(page.getByRole("dialog")).toHaveCount(0)
-    await expect(page.getByRole("link", { name: "Download MP4" })).toBeVisible()
   })
 })

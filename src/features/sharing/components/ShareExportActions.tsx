@@ -493,9 +493,7 @@ export function ShareExportActions({
 
         {platform === "github" && recap && (
           <VideoExportAction
-            username={normalizedUsername}
-            year={year}
-            canIncludePrivate={canIncludePrivate}
+            recap={recap}
             onStart={onVideoExportStart}
           />
         )}

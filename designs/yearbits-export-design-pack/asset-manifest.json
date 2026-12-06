@@ -1,0 +1,50 @@
+[
+  {
+    "file": "assets/sakura-top-left.png",
+    "width": 1288,
+    "height": 724,
+    "transparent": true
+  },
+  {
+    "file": "assets/sakura-top-right.png",
+    "width": 1037,
+    "height": 1276,
+    "transparent": true
+  },
+  {
+    "file": "assets/sunrise-lake.png",
+    "width": 1632,
+    "height": 454,
+    "transparent": true
+  },
+  {
+    "file": "assets/contribution-emblem.png",
+    "width": 993,
+    "height": 995,
+    "transparent": true
+  },
+  {
+    "file": "assets/sleeping-cat-garden.png",
+    "width": 1337,
+    "height": 843,
+    "transparent": true
+  },
+  {
+    "file": "assets/garden-path.png",
+    "width": 2145,
+    "height": 299,
+    "transparent": true
+  },
+  {
+    "file": "assets/lantern-garden.png",
+    "width": 1307,
+    "height": 628,
+    "transparent": true
+  },
+  {
+    "file": "assets/petal-overlay.png",
+    "width": 1152,
+    "height": 1101,
+    "transparent": true
+  }
+]

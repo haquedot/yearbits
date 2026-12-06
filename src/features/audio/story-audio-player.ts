@@ -15,10 +15,10 @@ export class StoryAudioPlayer {
   private anchor: { time: number; position: number; revision: number } | null =
     null
 
-  constructor(private readonly context: AudioContext) {
+  constructor(private readonly context: AudioContext, destination: AudioNode = context.destination) {
     this.master = context.createGain()
     this.master.gain.value = 0
-    this.master.connect(context.destination)
+    this.master.connect(destination)
     this.tracks = {
       music: context.createGain(),
       ambience: context.createGain(),

@@ -10,178 +10,116 @@ import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { Stack } from "@/components/ui/stack"
 import { Text } from "@/components/ui/text"
-import { DEFAULT_AUDIO_MIX } from "@/features/audio/story-audio-timeline"
+import type { Recap } from "@/features/wrapped"
 import { getBrowserLocalTimezone } from "@/lib/timezone"
 
-import type { VideoExportOptions, VideoJobView } from "../video-export"
+import type { BrowserVideoInput } from "../client/render-browser-video"
 
-const endpoint = "/api/v1/export/video"
-
-async function requestJob(url: string, options?: RequestInit): Promise<VideoJobView> {
-  const response = await fetch(url, { cache: "no-store", ...options })
-  const result = await response.json().catch(() => null)
-  if (!response.ok || !result?.id) {
-    throw new Error(result?.error?.message ?? "Unable to reach the video renderer. Please retry.")
-  }
-  return result as VideoJobView
-}
-
-export function VideoExportAction({ username, year, canIncludePrivate, onStart }: {
-  username: string
-  year: number
-  canIncludePrivate: boolean
-  onStart?: () => void
-}) {
-  const [job, setJob] = useState<VideoJobView | null>(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [cancelling, setCancelling] = useState(false)
+export function VideoExportAction({ recap, onStart }: { recap: Recap; onStart?: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
+  const [download, setDownload] = useState<{ url: string; filename: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const privateDescription = useId()
+  const [canceled, setCanceled] = useState(false)
+  const active = useRef<AbortController | null>(null)
   const downloadLink = useRef<HTMLAnchorElement>(null)
-  const startedDownload = useRef<string | null>(null)
-  const rendering = job?.status === "queued" || job?.status === "rendering"
-  const busy = submitting || rendering
-  const jobId = job?.id
-  const expiresAt = job?.status === "ready" ? job.expiresAt : null
-  const downloadUrl = job?.status === "ready" ? `${endpoint}/${job.id}?download=1` : null
+  const privateDescription = useId()
+  const includesPrivate = recap.insights?.overview?.privateScopeIncluded === true
+
+  useEffect(() => () => {
+    const controller = active.current
+    active.current = null
+    controller?.abort()
+  }, [])
 
   useEffect(() => {
-    if (!rendering || !jobId) return
-    const query = new AbortController()
-    let timer: ReturnType<typeof setTimeout>
-    let failures = 0
-    const refresh = async () => {
-      try {
-        const updated = await requestJob(`${endpoint}/${jobId}`, { signal: query.signal })
-        if (query.signal.aborted) return
-        failures = 0
-        setJob(updated)
-        setError(null)
-        if (updated.status === "queued" || updated.status === "rendering") {
-          timer = setTimeout(refresh, 1800)
-        } else {
-          setCancelling(false)
-        }
-      } catch (problem) {
-        if (query.signal.aborted) return
-        failures += 1
-        if (failures < 3) {
-          timer = setTimeout(refresh, 3000)
-        } else {
-          setJob(null)
-          setCancelling(false)
-          setError(problem instanceof Error ? problem.message : "Unable to check the video export.")
-        }
-      }
-    }
-    timer = setTimeout(refresh, 900)
-    return () => {
-      query.abort()
-      clearTimeout(timer)
-    }
-  }, [jobId, rendering])
-
-  useEffect(() => {
-    if (!downloadUrl || !jobId || startedDownload.current === jobId) return
-    startedDownload.current = jobId
+    if (!download) return
     downloadLink.current?.click()
-  }, [downloadUrl, jobId])
-
-  useEffect(() => {
-    if (!expiresAt) return
-    const timer = setTimeout(() => {
-      setJob(null)
-      setError("The download expired. Render a new video to get another link.")
-    }, Math.max(0, expiresAt - Date.now()))
-    return () => clearTimeout(timer)
-  }, [expiresAt])
+    return () => URL.revokeObjectURL(download.url)
+  }, [download])
 
   async function startRender() {
-    if (busy) return
-    onStart?.()
-    setSubmitting(true)
+    if (active.current) return
+    const controller = new AbortController()
+    active.current = controller
+    setBusy(true)
+    setProgress(null)
+    setDownload(null)
     setError(null)
-    setJob(null)
-    const options: VideoExportOptions = {
-      username, year, aspect: "portrait", resolution: "1080p", duration: "full",
-      motion: "animated", timezone: getBrowserLocalTimezone(),
-      includePrivate: canIncludePrivate, audio: DEFAULT_AUDIO_MIX,
-    }
+    setCanceled(false)
+    let audioContext: AudioContext | undefined
     try {
-      setJob(await requestJob(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(options),
-      }))
+      if (typeof AudioContext === "undefined" || typeof MediaRecorder === "undefined") {
+        throw new Error("This browser cannot record a video. Try a current version of Chrome, Edge, Firefox, or Safari.")
+      }
+      audioContext = new AudioContext()
+      // Request audio access in the original click, before loading the encoder.
+      const resumeAudio = audioContext.resume()
+      onStart?.()
+      const [{ renderBrowserVideo }, { buildGitHubStoryManifest }, { localizeVideoRecap }] = await Promise.all([
+        import("../client/render-browser-video"),
+        import("@/features/github/scenes/build-story-manifest"),
+        import("../video-recap"),
+        resumeAudio,
+      ])
+      controller.signal.throwIfAborted()
+      const input: BrowserVideoInput = {
+        manifest: buildGitHubStoryManifest(localizeVideoRecap(recap, getBrowserLocalTimezone())),
+        username: recap.profile.username,
+        displayName: recap.profile.displayName,
+        asOf: recap.period.asOf.slice(0, 10),
+      }
+      const blob = await renderBrowserVideo(input, audioContext, controller.signal, setProgress)
+      controller.signal.throwIfAborted()
+      const extension = blob.type.startsWith("video/mp4") ? "mp4" : "webm"
+      const username = recap.profile.username.toLowerCase().replace(/[^a-z0-9-]/g, "-")
+      setDownload({
+        url: URL.createObjectURL(blob),
+        filename: `yearbits-github-${username}-${input.manifest.year}${includesPrivate ? "-private-totals" : ""}.${extension}`,
+      })
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Unable to start the video export.")
+      if (active.current === controller) {
+        if (controller.signal.aborted) setCanceled(true)
+        else setError(problem instanceof Error ? problem.message : "Unable to record the video. Please retry.")
+      }
     } finally {
-      setSubmitting(false)
+      if (audioContext && audioContext.state !== "closed") void audioContext.close().catch(() => {})
+      if (active.current === controller) {
+        active.current = null
+        setBusy(false)
+      }
     }
   }
-
-  async function cancelRender() {
-    if (!jobId || cancelling) return
-    // A ready response may arrive while cancellation is in flight.
-    startedDownload.current = jobId
-    setCancelling(true)
-    try {
-      const result = await requestJob(`${endpoint}/${jobId}`, { method: "DELETE" })
-      setJob(result)
-      if (result.status !== "rendering") setCancelling(false)
-    } catch (problem) {
-      setCancelling(false)
-      setError(problem instanceof Error ? problem.message : "Unable to cancel the video export.")
-    }
-  }
-
-  const status = submitting ? "Preparing the video request…"
-    : cancelling ? "Canceling video render…"
-    : job?.status === "queued" ? "Waiting in the render queue…"
-    : job?.status === "rendering"
-      ? job.progress > 0 ? `Rendering your video… ${job.progress}%` : "Preparing the video renderer…"
-    : job?.status === "ready" ? "Your video is ready."
-    : job?.status === "cancelled" ? "Video render canceled." : null
-  const failure = error ?? (job?.status === "failed" ? job.error ?? "The video render failed. Please retry." : null)
 
   return (
     <Stack gap="xs" align="start" className="w-full min-w-0 sm:w-auto" data-story-interactive="">
-      <Button
-        type="button"
-        variant="secondary"
-        className="w-full rounded-full sm:w-auto"
-        disabled={busy}
-        onClick={startRender}
-        aria-describedby={canIncludePrivate ? privateDescription : undefined}
-      >
-        {submitting ? <Spinner aria-hidden="true" /> : <Film aria-hidden="true" />}
-        {failure && !busy ? "Retry Video Download" : "Download Video"}
+      <Button type="button" variant="secondary" className="w-full rounded-full sm:w-auto"
+        disabled={busy} onClick={startRender} aria-describedby={includesPrivate ? privateDescription : undefined}>
+        {busy ? <Spinner aria-hidden="true" /> : <Film aria-hidden="true" />}
+        {error && !busy ? "Retry Video Download" : "Download Video"}
       </Button>
-      {canIncludePrivate && (
-        <Text id={privateDescription} size="xs" tone="muted">
-          Your video includes private contribution totals.
+      {includesPrivate && <Text id={privateDescription} size="xs" tone="muted">
+        Your video includes private contribution totals.
+      </Text>}
+      {busy && <>
+        <Text size="sm" tone="muted" role="status">
+          {progress === null ? "Preparing story assets…" : `Recording your video… ${progress}%`}
         </Text>
-      )}
-      {status && <Text size="sm" tone="muted" role="status">{status}</Text>}
-      {job?.status === "rendering" && job.progress > 0 && (
-        <Progress value={job.progress} aria-label="Video render progress" />
-      )}
-      {rendering && (
-        <Button type="button" variant="outline" size="sm" disabled={cancelling} onClick={cancelRender}>
-          Cancel render
+        <Text size="xs" tone="muted">Keep this tab open until recording finishes.</Text>
+        {progress !== null && <Progress className="w-full min-w-32" value={progress} aria-label="Video recording progress" />}
+        <Button type="button" variant="outline" size="sm" onClick={() => active.current?.abort()}>
+          Cancel recording
         </Button>
-      )}
-      {downloadUrl && (
-        <AppLink ref={downloadLink} href={downloadUrl} native download variant="outline" size="sm">
-          <Download className="size-4" aria-hidden="true" /> Download MP4
-        </AppLink>
-      )}
-      {failure && (
-        <Alert variant="destructive">
-          <AlertTitle>Video export</AlertTitle>
-          <AlertDescription>{failure}</AlertDescription>
-        </Alert>
-      )}
+      </>}
+      {canceled && <Text size="sm" tone="muted" role="status">Video recording canceled.</Text>}
+      {download && <AppLink ref={downloadLink} href={download.url} native
+        download={download.filename} variant="outline" size="sm">
+        <Download className="size-4" aria-hidden="true" /> Save Video
+      </AppLink>}
+      {error && <Alert variant="destructive">
+        <AlertTitle>Video export</AlertTitle>
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>}
     </Stack>
   )
 }

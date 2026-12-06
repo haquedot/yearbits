@@ -1,14 +1,21 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { VideoExportAction } from "@/features/video-export/components/VideoExportAction"
+import { SAMPLE_DEMO_RECAP } from "@/features/wrapped/fixtures/sample-recap"
 
-function jobResponse(status: string, progress = 0) {
-  return Response.json({
-    id: "job-123", status, progress,
-    expiresAt: status === "ready" ? Date.now() + 60_000 : null,
+const { record } = vi.hoisted(() => ({ record: vi.fn() }))
+vi.mock("@/features/video-export/client/render-browser-video", () => ({ renderBrowserVideo: record }))
+
+beforeEach(() => {
+  record.mockReset()
+  vi.stubGlobal("MediaRecorder", class {})
+  vi.stubGlobal("AudioContext", class {
+    state = "running"
+    resume = vi.fn().mockResolvedValue(undefined)
+    close = vi.fn().mockResolvedValue(undefined)
   })
-}
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -16,44 +23,57 @@ afterEach(() => {
 })
 
 describe("VideoExportAction", () => {
-  it("starts a full animated portrait render with owner totals and downloads when ready", async () => {
+  it("records the authorized recap in the browser and saves its exact output", async () => {
+    const recap = {
+      ...SAMPLE_DEMO_RECAP,
+      insights: { overview: {
+        totalContributions: 1482, publicContributions: 1152, privateContributions: 330,
+        privateScopeIncluded: true, commitContributions: 710, independentlyRetrievedCommits: null,
+        pullRequestContributions: 31, issueContributions: 8, pullRequestReviewContributions: 9,
+        repositoriesCreated: 5, activeDays: 224, inactiveDays: 141, longestStreak: 17,
+        currentStreak: 1, consistencyPercent: null, averagePerActiveDay: null,
+        mostActiveDate: null, mostActiveMonth: null, mostActiveWeekday: null,
+        coverage: {
+          status: "complete" as const, source: "GitHub", reportingPeriod: SAMPLE_DEMO_RECAP.period,
+          truncated: false, explanation: "Owner aggregates", retrievedAt: SAMPLE_DEMO_RECAP.generatedAt,
+        },
+      } },
+    }
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(jobResponse("queued"))
-      .mockResolvedValueOnce(jobResponse("ready", 100))
     vi.stubGlobal("fetch", fetchMock)
     const start = vi.fn()
     const autoDownload = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
-    render(<VideoExportAction username="octocat" year={2025} canIncludePrivate onStart={start} />)
+    const clip = new Blob(["video bytes"], { type: "video/mp4" })
+    record.mockResolvedValue(clip)
+    const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:recording")
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {})
 
+    render(<VideoExportAction recap={recap} onStart={start} />)
     const button = screen.getByRole("button", { name: "Download Video" })
     expect(button).toHaveAccessibleDescription("Your video includes private contribution totals.")
     fireEvent.click(button)
-    expect(start).toHaveBeenCalledOnce()
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/export/video")
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toMatchObject({
-      username: "octocat", year: 2025, aspect: "portrait", resolution: "1080p",
-      duration: "full", motion: "animated", includePrivate: true,
-      audio: { music: true, ambience: true, effects: true },
-    })
-    const fallback = await screen.findByRole("link", { name: "Download MP4" }, { timeout: 8000 })
-    expect(fallback).toHaveAttribute("href", "/api/v1/export/video/job-123?download=1")
+    const link = await screen.findByRole("link", { name: "Save Video" })
+    expect(link).toHaveAttribute("download", expect.stringMatching(/-private-totals\.mp4$/))
+    expect(record.mock.calls[0][0].manifest.scope).toBe("owner-aggregate")
+    expect(createObjectURL).toHaveBeenCalledWith(clip)
     expect(autoDownload).toHaveBeenCalledOnce()
-  }, 12_000)
+    expect(start).toHaveBeenCalledOnce()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 
-  it("keeps visitor exports public and lets visitors retry or cancel", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ error: { message: "The video renderer is unavailable." } }, { status: 503 }))
-      .mockResolvedValueOnce(jobResponse("rendering", 35))
-      .mockResolvedValueOnce(jobResponse("cancelled", 35))
-    vi.stubGlobal("fetch", fetchMock)
-    render(<VideoExportAction username="octocat" year={2025} canIncludePrivate={false} />)
+  it("keeps visitors public and allows failed exports to be retried and canceled", async () => {
+    record.mockRejectedValueOnce(new Error("A story illustration could not load."))
+      .mockImplementationOnce((_input, _audio, signal: AbortSignal) => new Promise((_resolve, reject) => {
+        if (signal.aborted) reject(signal.reason)
+        else signal.addEventListener("abort", () => reject(signal.reason), { once: true })
+      }))
 
+    render(<VideoExportAction recap={SAMPLE_DEMO_RECAP} />)
     fireEvent.click(screen.getByRole("button", { name: "Download Video" }))
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).includePrivate).toBe(false)
-    await screen.findByText("The video renderer is unavailable.")
+    await screen.findByText("A story illustration could not load.")
+    expect(record.mock.calls[0][0].manifest.scope).toBe("public")
     fireEvent.click(screen.getByRole("button", { name: "Retry Video Download" }))
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel render" }))
-    expect(await screen.findByText("Video render canceled.")).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel recording" }))
+    expect(await screen.findByText("Video recording canceled.")).toBeInTheDocument()
   })
 })
