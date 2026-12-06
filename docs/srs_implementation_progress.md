@@ -682,6 +682,8 @@ The deployment trace includes the supplied artwork sized for the postcard canvas
 
 **Verification, 2026-12-06:** ESLint, TypeScript, the production build, 66 unit tests, and 26 integration tests passed. Two opt-in render smokes were skipped by default. The Chromium PNG test passed against the production build, including a real export, byte-for-byte preview download parity, five viewport widths, and a dialog axe scan. The broader run passed 18 of 20 tests before the PNG test was updated to reuse the real response. The updated PNG test passed on rerun. The remaining cinematic story axe failure is on an unchanged metric tile with a 4.44:1 contrast ratio against a 4.5:1 requirement. The production build emitted existing video file-tracing warnings.
 
+**Story review follow-up:** Story cards wrap long profile and repository text, and the centered play control appears while paused or at the end. The separate pause control and Space shortcut remain available. The focused Chromium suite passed all three tests, including the responsive axe checks that previously flagged the arrival metric text. The four targeted story and environment tests passed.
+
 ## 10. Requirement traceability matrix
 
 Maintain links to actual code/tests/PRs in the Evidence column during implementation. Planned phase coverage below is not proof of completion.

@@ -1,4 +1,4 @@
-import { useId } from "react"
+import { useId, type CSSProperties } from "react"
 import { sampleEnvironmentFrame, seeded, type EnvironmentFrameInput } from "@/features/environment/story-environment"
 import {
   buildSummaryDeck,
@@ -14,6 +14,17 @@ import { CatSprite, DeveloperSprite } from "./cinematic-sprites"
 import { art, StoryImage, Stone, Lantern, Cottage, CameraIsland, WoodenBridge, PixelFlower } from "./cinematic-art"
 
 const blossom = ["var(--brand-coral)", art.rose, art.cream]
+
+const overlayCard: CSSProperties = {
+  minWidth: 0,
+  padding: "3px 6px",
+  border: "0.65px solid var(--border)",
+  borderRadius: 4.5,
+  background: "var(--card)",
+  color: "var(--foreground)",
+  overflowWrap: "anywhere",
+  lineHeight: 1.25,
+}
 
 export interface CinematicLandscapeProps extends EnvironmentFrameInput {
   calendar: SeriesPoint[]
@@ -544,216 +555,80 @@ export function CinematicLandscape({
 
       {/* Screen-space storybook HUD inside the SVG landscape (never obscured by camera pan) */}
       {hasIdentityOrFacts && isSummaryScene && summaryDeck && (
-        <g>
-          <rect
-            x="10"
-            y="6"
-            width="300"
-            height={summaryCells.length > 0 ? "44" : "22"}
-            rx="5"
-            fill="var(--card)"
-            fillOpacity={isNight ? "0.9" : "0.94"}
-            stroke="var(--border)"
-            strokeWidth="0.7"
-          />
-          <rect x="14" y="10" width="2.4" height="10" rx="1.2" fill="var(--brand-deep-red)" />
-          <text
-            x="19.5"
-            y="14.5"
-            fill="var(--foreground)"
-            fontSize="6.4"
-            fontWeight="800"
-            fontFamily={headingFont}
-          >
-            {displayName || username || meta.chapter}
-          </text>
-          <text
-            x="19.5"
-            y="19.8"
-            fill="var(--muted-foreground)"
-            fontSize="4.2"
-            fontFamily={monoFont}
-          >
-            {`${username ? `@${username}` : ""}${year ? ` · ${year}` : ""}${timezone ? ` · ${timezone}` : ""}`.replace(/^ · /, "")}
-          </text>
-          {summaryDeck.personality && (
-            <text
-              x="303"
-              y="16.2"
-              textAnchor="end"
-              fill="var(--primary)"
-              fontSize="6.2"
-              fontWeight="700"
-              fontFamily={pixelFont}
-            >
-              {String(summaryDeck.personality.value)}
-            </text>
-          )}
-          {summaryCells.length > 0 && (
-            <>
-              <line
-                x1="15"
-                y1="23.5"
-                x2="305"
-                y2="23.5"
-                stroke="var(--border)"
-                strokeWidth="0.45"
-              />
-              {summaryCells.map((cell, index) => {
-                const slotWidth = 286 / summaryCells.length
-                const cx = 17 + slotWidth * index + slotWidth / 2
-                return (
-                  <g key={cell.label}>
-                    {index > 0 && (
-                      <line
-                        x1={17 + slotWidth * index}
-                        y1="26"
-                        x2={17 + slotWidth * index}
-                        y2="46.5"
-                        stroke="var(--border)"
-                        strokeWidth="0.4"
-                      />
-                    )}
-                    <text
-                      x={cx}
-                      y="32"
-                      textAnchor="middle"
-                      fill="var(--muted-foreground)"
-                      fontSize="3.8"
-                      fontWeight="600"
-                      fontFamily={monoFont}
-                    >
-                      {cell.label.toUpperCase()}
-                    </text>
-                    <text
-                      x={cx}
-                      y="41.5"
-                      textAnchor="middle"
-                      fill={index === 0 ? "var(--primary)" : "var(--foreground)"}
-                      fontSize={cell.value.length > 14 ? "5.2" : "7"}
-                      fontWeight="800"
-                      fontFamily={headingFont}
-                    >
-                      {cell.value}
-                    </text>
-                  </g>
-                )
-              })}
-            </>
-          )}
-        </g>
+        <foreignObject x="10" y="6" width="300" height="90">
+          <div data-story-overlay="summary" style={overlayCard}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 6.4, fontWeight: 800, fontFamily: headingFont }}>
+                  {displayName || username || meta.chapter}
+                </div>
+                <div style={{ fontSize: 4.2, color: "var(--muted-foreground)", fontFamily: monoFont }}>
+                  {[username ? `@${username}` : "", year, timezone].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              {summaryDeck.personality && (
+                <div style={{ maxWidth: "40%", textAlign: "right", fontSize: 6.2, fontWeight: 700,
+                  color: "var(--primary)", fontFamily: pixelFont }}>
+                  {String(summaryDeck.personality.value)}
+                </div>
+              )}
+            </div>
+            {summaryCells.length > 0 && (
+              <div style={{ display: "grid", gridTemplateColumns: `repeat(${summaryCells.length}, minmax(0, 1fr))`,
+                marginTop: 3, paddingTop: 3, borderTop: "0.45px solid var(--border)" }}>
+                {summaryCells.map((cell, index) => (
+                  <div key={cell.label} style={{ textAlign: "center", padding: "1px 2px",
+                    borderInlineStart: index ? "0.4px solid var(--border)" : undefined }}>
+                    <div style={{ fontSize: 3.8, fontWeight: 600, fontFamily: monoFont,
+                      color: "var(--muted-foreground)", textTransform: "uppercase" }}>{cell.label}</div>
+                    <div style={{ fontSize: cell.value.length > 14 ? 5.2 : 7, fontWeight: 800,
+                      fontFamily: headingFont, color: index === 0 ? "var(--primary)" : "var(--foreground)" }}>{cell.value}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </foreignObject>
       )}
 
-      {hasIdentityOrFacts && !isSummaryScene && (() => {
-        const nameText = displayName || (username ? `@${username}` : "")
-        const metaText = `${username ? `@${username}` : ""}${year ? ` · ${year}` : ""}`.replace(/^ · /, "")
-        const leftWidth = Math.min(164, Math.max(106, Math.max(nameText.length * 3.5, metaText.length * 2.6) + 18))
-        const heroTitle = hero ? hero.label.toUpperCase() : ""
-        const heroValue = hero ? formatStoryFactValue(hero) : ""
-        const secondaryText = secondary
-          .slice(0, 2)
-          .map((item) => `${item.label.split(" ")[0]}: ${formatStoryFactValue(item)}`)
-          .join(" · ")
-        const rightWidth = hero
-          ? Math.min(
-              140,
-              Math.max(
-                104,
-                Math.max(heroTitle.length * 2.55, heroValue.length * 4.8, secondaryText.length * 2.3) + 14
-              )
-            )
-          : 0
-        const rightX = 312 - rightWidth
-
-        return (
-          <g>
+      {hasIdentityOrFacts && !isSummaryScene && (
+        <foreignObject x="8" y="7" width="304" height="90">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
             {(displayName || username) && (
-              <g>
-                <rect
-                  x="8"
-                  y="7"
-                  width={leftWidth}
-                  height="20"
-                  rx="4.5"
-                  fill="var(--card)"
-                  fillOpacity={isNight ? "0.9" : "0.94"}
-                  stroke="var(--border)"
-                  strokeWidth="0.65"
-                />
-                <rect x="11.5" y="10.5" width="2.2" height="13" rx="1.1" fill="var(--brand-deep-red)" />
-                <text
-                  x="16.5"
-                  y="15.8"
-                  fill="var(--foreground)"
-                  fontSize={nameText.length > 30 ? "4.7" : "5.8"}
-                  fontWeight="800"
-                  fontFamily={headingFont}
-                >
-                  {nameText}
-                </text>
-                <text
-                  x="16.5"
-                  y="22.8"
-                  fill="var(--muted-foreground)"
-                  fontSize="4.1"
-                  fontFamily={monoFont}
-                >
-                  {metaText}
-                </text>
-              </g>
+              <div data-story-overlay="profile" style={{
+                ...overlayCard, width: "42%", borderInlineStart: "2px solid var(--brand-deep-red)",
+                boxSizing: "border-box", fontFamily: monoFont,
+              }}>
+                <div style={{ fontFamily: headingFont, fontSize: 5.8, fontWeight: 800 }}>
+                  {displayName || `@${username}`}
+                </div>
+                <div style={{ fontSize: 4.1, color: "var(--muted-foreground)" }}>
+                  {[username ? `@${username}` : "", year].filter(Boolean).join(" · ")}
+                </div>
+              </div>
             )}
             {hero && (
-              <g>
-                <rect
-                  x={rightX}
-                  y="7"
-                  width={rightWidth}
-                  height={secondary.length > 0 ? "27" : "21"}
-                  rx="4.5"
-                  fill="var(--card)"
-                  fillOpacity={isNight ? "0.9" : "0.94"}
-                  stroke="var(--border)"
-                  strokeWidth="0.65"
-                />
-                <text
-                  x="306"
-                  y="13.5"
-                  textAnchor="end"
-                  fill="var(--primary)"
-                  fontSize="3.8"
-                  fontWeight="700"
-                  fontFamily={monoFont}
-                >
-                  {heroTitle}
-                </text>
-                <text
-                  x="306"
-                  y="23"
-                  textAnchor="end"
-                  fill="var(--foreground)"
-                  fontSize={heroValue.length > 14 ? "6" : "8.4"}
-                  fontWeight="800"
-                  fontFamily={sceneId === "badge" ? pixelFont : headingFont}
-                >
-                  {heroValue}
-                </text>
-                {secondary.length > 0 && (
-                  <text
-                    x="306"
-                    y="30.2"
-                    textAnchor="end"
-                    fill="var(--muted-foreground)"
-                    fontSize="3.9"
-                    fontFamily={monoFont}
-                  >
-                    {secondaryText}
-                  </text>
-                )}
-              </g>
+              <div data-story-overlay="metric" style={{
+                ...overlayCard, width: "48%", boxSizing: "border-box", marginInlineStart: "auto", textAlign: "right",
+              }}>
+                <div style={{ fontSize: 3.8, fontWeight: 700, color: "var(--primary)", fontFamily: monoFont, textTransform: "uppercase" }}>
+                  {hero.label}
+                </div>
+                <div style={{ fontSize: formatStoryFactValue(hero).length > 14 ? 6 : 8.4, fontWeight: 800,
+                  fontFamily: sceneId === "badge" ? pixelFont : headingFont }}>
+                  {formatStoryFactValue(hero)}
+                </div>
+                {secondary.slice(0, 2).map((item) => (
+                  <div key={item.label} style={{ fontSize: 3.9, color: "var(--muted-foreground)", fontFamily: monoFont }}>
+                    {`${item.label.split(" ")[0]}: ${formatStoryFactValue(item)}`}
+                  </div>
+                ))}
+              </div>
             )}
-          </g>
-        )
-      })()}
+          </div>
+        </foreignObject>
+      )}
+
     </svg>
   )
 }

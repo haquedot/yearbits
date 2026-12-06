@@ -9,7 +9,6 @@ import {
   Clock,
   Flame,
   FolderGit2,
-  Pause,
   GitPullRequest,
   Play,
   Sparkles,
@@ -290,7 +289,7 @@ export function CinematicStage({
   const isSummaryScene = scene.id === "finale" || scene.id === "departure"
   const summaryDeck = isSummaryScene ? buildSummaryDeck(scene.facts) : null
   const finished = controller.isLast && controller.sceneProgress >= 1
-  const playbackLabel = controller.isPlaying ? "Pause story" : finished ? "Replay story" : "Play story"
+  const playbackLabel = finished ? "Replay story" : "Play story"
 
   return (
     <Stack gap="sm">
@@ -314,17 +313,19 @@ export function CinematicStage({
           facts={scene.facts}
           timezone={activeTimezone}
         />
-        <Button
-          type="button"
-          size="icon-lg"
-          variant="secondary"
-          className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-card text-primary shadow-tactile"
-          aria-label={playbackLabel}
-          title={playbackLabel}
-          onClick={finished ? controller.start : controller.togglePlayPause}
-        >
-          {controller.isPlaying ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-        </Button>
+        {!controller.isPlaying && (
+          <Button
+            type="button"
+            size="icon-lg"
+            variant="secondary"
+            className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-card text-primary shadow-tactile"
+            aria-label={playbackLabel}
+            title={playbackLabel}
+            onClick={finished ? controller.start : controller.togglePlayPause}
+          >
+            <Play aria-hidden="true" />
+          </Button>
+        )}
       </Surface>
 
       <Surface variant="card" padding="md">
@@ -338,8 +339,8 @@ export function CinematicStage({
               <SceneIcon className="size-3.5" aria-hidden="true" />
               {sceneMeta.chapter}
             </Badge>
-            <Flex gap="xs" align="center" className="min-w-0">
-              <Text size="xs" weight="semibold" className="truncate">
+            <Flex gap="xs" align="center" wrap="wrap" className="min-w-0">
+              <Text size="xs" weight="semibold" className="wrap-anywhere">
                 {recap.profile.displayName}
               </Text>
               <Text
@@ -347,7 +348,7 @@ export function CinematicStage({
                 size="xs"
                 font="mono"
                 tone="muted"
-                className="truncate"
+                className="wrap-anywhere"
               >
                 @{recap.profile.username} · {manifest.year}
               </Text>
@@ -404,7 +405,7 @@ export function CinematicStage({
                           size="xs"
                           tone="muted"
                           weight="semibold"
-                          className="truncate uppercase tracking-wider"
+                          className="wrap-anywhere uppercase tracking-wider"
                         >
                           {fact.label}
                         </Text>
@@ -412,9 +413,8 @@ export function CinematicStage({
                           font="heading"
                           size="lg"
                           weight="bold"
-                          tone="primary"
                           tabular
-                          className="truncate leading-tight"
+                          className="wrap-anywhere leading-tight"
                         >
                           {formatStoryFactValue(fact)}
                         </Text>
@@ -500,14 +500,14 @@ export function CinematicStage({
                       >
                         {manifest.year} Year in Review
                       </Text>
-                      <Text weight="bold" className="truncate">
+                      <Text weight="bold" className="wrap-anywhere">
                         {recap.profile.displayName}
                       </Text>
                       <Text
                         size="xs"
                         font="mono"
                         tone="muted"
-                        className="truncate"
+                        className="wrap-anywhere"
                       >
                         @{recap.profile.username} · {activeTimezone}
                       </Text>
@@ -609,7 +609,7 @@ export function CinematicStage({
                                 <Text
                                   size="xs"
                                   tone="muted"
-                                  className="min-w-0 truncate"
+                                  className="min-w-0 wrap-anywhere"
                                 >
                                   {item.label}
                                 </Text>
@@ -619,7 +619,7 @@ export function CinematicStage({
                                   size={item.mono ? "xs" : "sm"}
                                   weight="bold"
                                   tabular
-                                  className="max-w-[60%] shrink-0 truncate text-right text-foreground"
+                                  className="max-w-[60%] min-w-0 wrap-anywhere text-right text-foreground"
                                 >
                                   {item.value}
                                 </Text>
@@ -681,7 +681,7 @@ export function CinematicStage({
                           size="xs"
                           tone="muted"
                           weight="semibold"
-                          className="truncate uppercase tracking-wider"
+                          className="wrap-anywhere uppercase tracking-wider"
                         >
                           {hero.label}
                         </Text>
@@ -737,7 +737,7 @@ export function CinematicStage({
                                 size="xs"
                                 font="mono"
                                 weight="semibold"
-                                className="min-w-0 truncate"
+                                className="min-w-0 wrap-anywhere"
                               >
                                 {fact.label}
                               </Text>
@@ -782,7 +782,7 @@ export function CinematicStage({
                             size="xs"
                             weight="semibold"
                             tone={isPeak ? "primary" : "muted"}
-                            className="truncate uppercase tracking-wider"
+                            className="wrap-anywhere uppercase tracking-wider"
                           >
                             {fact.label.slice(0, 3)}
                           </Text>
