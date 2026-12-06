@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
+import { readFile } from "node:fs/promises"
 
 const VIEWPORTS = [
   { name: "mobile-min-320", width: 320, height: 568 },
@@ -14,7 +15,7 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     page,
     request,
   }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(120_000)
     // Canonical uppercase redirect on /summary
     await page.goto("/github/Torvalds/2025/summary")
     await expect(page).toHaveURL(/\/github\/torvalds\/2025\/summary$/)
@@ -103,6 +104,34 @@ test.describe("Phase 04 Summary, Sharing & PNG Export", () => {
     ])
     expect(pngBytes.readUInt32BE(16)).toBe(1080)
     expect(pngBytes.readUInt32BE(20)).toBe(1080)
+
+    // Exercise the native download with the real response above, without
+    // rendering the same postcard twice in a single browser test.
+    await page.route("**/api/v1/export/github/torvalds/2025?*", async (route) => {
+      expect(route.request().method()).toBe("GET")
+      await route.fulfill({ status: 200, contentType: "image/png", body: pngBytes })
+    })
+    const previewTrigger = page.getByRole("button", { name: "Preview PNG" })
+    await previewTrigger.click()
+    const preview = page.getByRole("dialog", { name: "PNG preview" })
+    const image = preview.getByRole("img", { name: /Yearbits export/ })
+    await expect(image).toBeVisible({ timeout: 45_000 })
+    await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(1080)
+    const viewport = page.viewportSize()
+    for (const { width, height } of VIEWPORTS) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(() => preview.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+    }
+    if (viewport) await page.setViewportSize(viewport)
+    const previewAxe = await new AxeBuilder({ page }).include('[role="dialog"]')
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()
+    expect(previewAxe.violations).toEqual([])
+    const downloadEvent = page.waitForEvent("download")
+    await preview.getByRole("button", { name: "Download PNG" }).click()
+    const download = await downloadEvent
+    expect(download.suggestedFilename()).toMatch(/torvalds-2025\.png$/)
+    expect(await readFile(await download.path())).toEqual(pngBytes)
+    await expect(preview).toBeHidden()
 
     // Methodology & legal pages render cleanly
     await page.goto("/about")

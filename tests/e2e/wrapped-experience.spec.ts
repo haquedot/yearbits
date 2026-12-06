@@ -43,6 +43,7 @@ test.describe("GitHub cinematic story", () => {
     const sound = page.getByRole("button", { name: "Story audio" })
     await expect(sound).toHaveAttribute("aria-pressed", "false")
     await page.getByRole("button", { name: "Play story", exact: true }).click()
+    await expect(page.getByRole("button", { name: "Play story", exact: true })).toHaveCount(0)
     await expect(sound).toHaveAttribute("aria-pressed", "true")
     expect(audioRequests.some((url) => url.endsWith("/garden-score.mp3"))).toBe(
       true
@@ -57,7 +58,8 @@ test.describe("GitHub cinematic story", () => {
     await expect
       .poll(async () => (await readAudio()).scoreOffsets.at(-1))
       .toBeGreaterThan(10)
-    await page.getByRole("button", { name: "Pause story", exact: true }).click()
+    await page.getByRole("button", { name: "Pause story autoplay", exact: true }).click()
+    await expect(page.getByRole("button", { name: "Play story", exact: true })).toBeVisible()
     await page.setViewportSize({ width: 320, height: 780 })
     await page.getByRole("button", { name: "Audio settings" }).click()
     await page.getByRole("button", { name: "Music", exact: true }).click()
@@ -99,8 +101,9 @@ test.describe("GitHub cinematic story", () => {
       page.getByRole("heading", { level: 1, name: "2025 on GitHub" })
     ).toBeVisible({ timeout: 60_000 })
     await expect(
-      page.getByRole("button", { name: "Pause story", exact: true })
+      page.getByRole("button", { name: "Pause story autoplay", exact: true })
     ).toBeVisible()
+    await expect(page.getByRole("button", { name: "Play story", exact: true })).toHaveCount(0)
 
     await page.goto("/github/octocat/1999")
     await expect(
@@ -137,6 +140,27 @@ test.describe("GitHub cinematic story", () => {
       expect(violations).toEqual([])
     }
     await scan()
+
+    const overlayCards = page.locator("[data-story-overlay]")
+    await expect(overlayCards).toHaveCount(2)
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 780 })
+      expect(await overlayCards.evaluateAll((cards) => cards.every((card) => {
+        const text = card.firstElementChild
+        if (!text) return false
+        const original = text.textContent
+        text.textContent = "very-long-github-owner/".repeat(6)
+        const bounds = card.getBoundingClientRect()
+        const range = document.createRange()
+        range.selectNodeContents(text)
+        const lines = [...range.getClientRects()]
+        const wrapsInside = lines.length > 1 && lines.every((line) =>
+          line.left >= bounds.left && line.right <= bounds.right &&
+          line.top >= bounds.top && line.bottom <= bounds.bottom)
+        text.textContent = original
+        return wrapsInside
+      }))).toBe(true)
+    }
 
     await page.getByRole("button", { name: "Start Story" }).click()
     await expect(page.getByRole("status").filter({ hasText: "It all started with a bit" })).toContainText(

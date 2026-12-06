@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import "server-only"
 
+import type { CSSProperties } from "react"
 import fs from "node:fs"
 import path from "node:path"
 
@@ -11,8 +12,18 @@ import {
 } from "@/components/ui/heatmap"
 import { TRUSTED_AVATAR_HOSTS } from "@/config/app"
 import { EXPORT_LIMITS } from "@/config/limits"
-import type { Metric, Recap, SeriesPoint } from "@/features/wrapped"
-import { formatHour12, normalizeTimezone, rebucketTimestampsByTimezone } from "@/lib/timezone"
+import type { Metric, Recap } from "@/features/wrapped"
+import {
+  formatHour12,
+  normalizeTimezone,
+  rebucketTimestampsByTimezone,
+} from "@/lib/timezone"
+
+import {
+  ExportArt,
+  getExportPalette,
+  loadExportArtwork,
+} from "./render-image-artwork"
 
 export interface ExportCardRenderInput {
   recap: Recap
@@ -22,28 +33,9 @@ export interface ExportCardRenderInput {
   timezone?: string
 }
 
-const COLORS = {
-  cream: "#EAEBD0",
-  card: "#FAF4E4",
-  panelBg: "rgba(253, 248, 236, 0.94)",
-  pillBg: "rgba(253, 248, 236, 0.96)",
-  border: "rgba(41, 37, 31, 0.12)",
-  divider: "rgba(41, 37, 31, 0.14)",
-  frameBorder: "rgba(41, 37, 31, 0.16)",
-  foreground: "#29251F",
-  mutedForeground: "#4A473B",
-  deepRed: "#AF3E3E",
-  red: "#CD5656",
-  coral: "#DA6C6C",
-  heatmap0: "#E4E2CE",
-  heatmapUnknown: "#D4D4BD",
-  heatmapFuture: "#ECECD9",
-  white: "#FFFFFF",
-} as const
-
 interface CachedAssets {
   logoDataUri: string
-  modalBgDataUri: string
+  artwork: ReturnType<typeof loadExportArtwork>
   fonts: {
     name: string
     data: ArrayBuffer
@@ -53,6 +45,7 @@ interface CachedAssets {
 }
 
 let cachedAssets: CachedAssets | null = null
+const COLORS = getExportPalette()
 const avatarMaxBytes = 1_500_000
 
 function readFileAsArrayBuffer(filePath: string): ArrayBuffer {
@@ -69,16 +62,6 @@ function getBundledAssets(): CachedAssets {
   const logoBuf = fs.readFileSync(
     path.join(root, "public", "assets", "logos", "logo_icon.png")
   )
-  const modalBgBuf = fs.readFileSync(
-    path.join(
-      root,
-      "public",
-      "assets",
-      "home",
-      "yearbits-modal-background-export.png"
-    )
-  )
-
   const fontsDir = path.join(
     root,
     "src",
@@ -90,7 +73,7 @@ function getBundledAssets(): CachedAssets {
 
   cachedAssets = {
     logoDataUri: `data:image/png;base64,${logoBuf.toString("base64")}`,
-    modalBgDataUri: `data:image/png;base64,${modalBgBuf.toString("base64")}`,
+    artwork: loadExportArtwork(root),
     fonts: [
       {
         name: "Outfit",
@@ -156,7 +139,9 @@ export async function loadTrustedAvatarDataUri(
   }
   if (
     parsed.protocol !== "https:" ||
-    parsed.port || parsed.username || parsed.password ||
+    parsed.port ||
+    parsed.username ||
+    parsed.password ||
     !TRUSTED_AVATAR_HOSTS.some((host) => host === parsed.hostname)
   ) {
     return undefined
@@ -169,10 +154,17 @@ export async function loadTrustedAvatarDataUri(
       redirect: "error",
       signal: AbortSignal.timeout(6000),
     })
-    if (!response.ok || !response.body || Number(response.headers.get("content-length")) > avatarMaxBytes) {
+    if (
+      !response.ok ||
+      !response.body ||
+      Number(response.headers.get("content-length")) > avatarMaxBytes
+    ) {
       return undefined
     }
-    const contentType = response.headers.get("content-type")?.split(";")[0]?.trim()
+    const contentType = response.headers
+      .get("content-type")
+      ?.split(";")[0]
+      ?.trim()
     if (contentType !== "image/png" && contentType !== "image/jpeg") {
       return undefined
     }
@@ -200,7 +192,10 @@ export async function loadTrustedAvatarDataUri(
   }
 }
 
-function pickMetric(metrics: readonly Metric[], id: string): Metric | undefined {
+function pickMetric(
+  metrics: readonly Metric[],
+  id: string
+): Metric | undefined {
   return metrics.find((metric) => metric.id === id)
 }
 
@@ -221,38 +216,13 @@ function formatCoverageText(recap: Recap): string {
     return "Calendar Unavailable"
   }
   if (recap.coverage === "partial") {
-    return recap.period.isYearToDate ? "Year to Date · Partial" : "Partial Coverage"
+    return recap.period.isYearToDate
+      ? "Year to Date · Partial"
+      : "Partial Coverage"
   }
-  return recap.period.isYearToDate ? "Year to Date (UTC)" : "Complete Year (UTC)"
-}
-
-function blendHex(baseHex: string, accentHex: string, fraction: number): string {
-  const clamped = Math.max(0, Math.min(1, fraction))
-  const parse = (hex: string) => [
-    parseInt(hex.slice(1, 3), 16),
-    parseInt(hex.slice(3, 5), 16),
-    parseInt(hex.slice(5, 7), 16),
-  ]
-  const [r1, g1, b1] = parse(baseHex)
-  const [r2, g2, b2] = parse(accentHex)
-  const r = Math.round(r1 + (r2 - r1) * clamped)
-  const g = Math.round(g1 + (g2 - g1) * clamped)
-  const b = Math.round(b1 + (b2 - b1) * clamped)
-  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`
-}
-
-function resolveHeatmapCellColor(point: SeriesPoint, maxCount: number): string {
-  if (point.level === "future") {
-    return COLORS.heatmapFuture
-  }
-  if (point.level === "unknown" || point.y === null) {
-    return COLORS.heatmapUnknown
-  }
-  if (point.y <= 0) {
-    return COLORS.heatmap0
-  }
-  const density = computeCommitDensityPercent(point.y, maxCount)
-  return blendHex(COLORS.heatmap0, COLORS.deepRed, density / 100)
+  return recap.period.isYearToDate
+    ? "Year to Date (UTC)"
+    : "Complete Year (UTC)"
 }
 
 type KpiIconKind = "code" | "commit" | "pr" | "calendar" | "flame" | "award"
@@ -262,7 +232,16 @@ function renderKpiIcon(kind: KpiIconKind, color: string) {
   switch (kind) {
     case "code":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="m18 16 4-4-4-4" />
           <path d="m6 8-4 4 4 4" />
           <path d="m14.5 4-5 16" />
@@ -270,7 +249,16 @@ function renderKpiIcon(kind: KpiIconKind, color: string) {
       )
     case "commit":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <circle cx="12" cy="12" r="3" />
           <line x1="3" x2="9" y1="12" y2="12" />
           <line x1="15" x2="21" y1="12" y2="12" />
@@ -278,7 +266,16 @@ function renderKpiIcon(kind: KpiIconKind, color: string) {
       )
     case "pr":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <circle cx="18" cy="18" r="3" />
           <circle cx="6" cy="6" r="3" />
           <path d="M13 6h3a2 2 0 0 1 2 2v7" />
@@ -287,7 +284,16 @@ function renderKpiIcon(kind: KpiIconKind, color: string) {
       )
     case "calendar":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M8 2v4" />
           <path d="M16 2v4" />
           <rect width="18" height="18" x="3" y="4" rx="2" />
@@ -297,13 +303,31 @@ function renderKpiIcon(kind: KpiIconKind, color: string) {
       )
     case "flame":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
         </svg>
       )
     case "award":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <circle cx="12" cy="8" r="6" />
           <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
         </svg>
@@ -315,7 +339,16 @@ function renderHighlightIcon(kind: HighlightIconKind, color: string) {
   switch (kind) {
     case "trophy":
       return (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
           <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
           <path d="M4 22h16" />
@@ -326,14 +359,32 @@ function renderHighlightIcon(kind: HighlightIconKind, color: string) {
       )
     case "trend":
       return (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
           <polyline points="16 7 22 7 22 13" />
         </svg>
       )
     case "target":
       return (
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={color}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <circle cx="12" cy="12" r="10" />
           <circle cx="12" cy="12" r="6" />
           <circle cx="12" cy="12" r="2" />
@@ -361,9 +412,15 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
   const overview = recap.insights?.overview
   const ownerBreakdown = overview?.privateScopeIncluded
     ? [
-        overview.publicContributions === null ? null : `${overview.publicContributions.toLocaleString("en-US")} public contributions`,
-        overview.privateContributions === null ? null : `${overview.privateContributions.toLocaleString("en-US")} private contributions`,
-      ].filter(Boolean).join(" · ") || "Includes authorized private activity"
+        overview.publicContributions === null
+          ? null
+          : `${overview.publicContributions.toLocaleString("en-US")} public contributions`,
+        overview.privateContributions === null
+          ? null
+          : `${overview.privateContributions.toLocaleString("en-US")} private contributions`,
+      ]
+        .filter(Boolean)
+        .join(" · ") || "Includes authorized private activity"
     : null
 
   const annual = pickMetric(recap.metrics, "annual-contributions")
@@ -377,6 +434,8 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
   const busiestMonth = pickMetric(recap.metrics, "busiest-month")
 
   const displayName = recap.profile.displayName || recap.profile.username
+  const nameFontSize =
+    displayName.length > 70 ? 19 : displayName.length > 27 ? 24 : 32
   const usernameLine = `@${recap.profile.username}`
   const initials = recap.profile.username.slice(0, 2).toUpperCase() || "YB"
   const coverageText = formatCoverageText(recap)
@@ -384,687 +443,653 @@ export function buildSquareExportElement(input: ExportCardRenderInput) {
   const dailyPoints = recap.series.daily?.points ?? []
   const weeks = alignCalendarWeeks(dailyPoints)
   const monthLabels = computeWeekMonthLabels(weeks)
-  const maxDailyCount = dailyPoints.reduce(
-    (max, p) => (typeof p.y === "number" && p.y > max ? p.y : max),
-    0
-  )
-
   const personalityLabel = recap.insights?.personality?.label
   const commitTime = recap.insights?.commitTime
   const timezone = normalizeTimezone(input.timezone, commitTime?.timezone)
-  const rhythm = commitTime?.authoredTimestamps.length && timezone !== commitTime.timezone
-    ? rebucketTimestampsByTimezone(commitTime.authoredTimestamps, timezone)
-    : commitTime
+  const rhythm =
+    commitTime?.authoredTimestamps.length && timezone !== commitTime.timezone
+      ? rebucketTimestampsByTimezone(commitTime.authoredTimestamps, timezone)
+      : commitTime
   const peakHour = rhythm?.mostActiveHour
   const topRepo = recap.insights?.repositories?.topRepositories.find(
     (repository) => repository.visibility === "public"
   )?.nameWithOwner
   const cleanCanonical = canonicalUrl.replace(/^https?:\/\//, "")
 
-  const row1Cards: {
-    label: string
-    value: string
-    cardBg: string
-    cardBorder: string
-    iconBg: string
-    iconColor: string
-    icon: KpiIconKind
-    hero?: boolean
-  }[] = [
-      {
-        label: "Total Contributions",
-        value: formatStat(annual),
-        cardBg: "#FCEEEB",
-        cardBorder: "#EED0C8",
-        iconBg: "#F7DAD3",
-        iconColor: "#AF3E3E",
-        icon: "code",
-        hero: true,
-      },
-      {
-        label: "Commits",
-        value: formatStat(commits),
-        cardBg: "#EDF4FC",
-        cardBorder: "#CADDF1",
-        iconBg: "#DCEAF8",
-        iconColor: "#265E97",
-        icon: "commit",
-      },
-      {
-        label: "Active Days",
-        value: formatStat(activeDays),
-        cardBg: "#DCE9D5",
-        cardBorder: "#B9D4AD",
-        iconBg: "#C9DFBF",
-        iconColor: "#1E4627",
-        icon: "calendar",
-      },
-    ]
+  const hero = formatStat(annual)
+  const cards = [
+    {
+      label: "Commits",
+      value: formatStat(commits),
+      icon: "commit",
+      tone: "blue",
+    },
+    {
+      label: "Active Days",
+      value: formatStat(activeDays),
+      icon: "calendar",
+      tone: "sage",
+    },
+    {
+      label: "Pull Requests",
+      value: formatStat(prs),
+      icon: "pr",
+      tone: "gold",
+    },
+    {
+      label: "Longest Streak",
+      value:
+        typeof longestStreak?.value === "number" &&
+        longestStreak.coverage !== "unavailable"
+          ? `${formatStat(longestStreak)} days`
+          : formatStat(longestStreak),
+      icon: "flame",
+      tone: "rose",
+    },
+    {
+      label: personalityLabel ? "Developer Archetype" : "Pull Request Reviews",
+      value: personalityLabel ?? formatStat(prReviews),
+      icon: "award",
+      tone: "paper",
+    },
+  ] as const
 
-  const row2Cards: {
-    label: string
-    value: string
-    cardBg: string
-    cardBorder: string
-    iconBg: string
-    iconColor: string
-    icon: KpiIconKind
-  }[] = [
-      {
-        label: "Pull Requests",
-        value: formatStat(prs),
-        cardBg: "#FDF5E0",
-        cardBorder: "#ECE0BD",
-        iconBg: "#F7EAC6",
-        iconColor: "#9A6C12",
-        icon: "pr",
-      },
-      {
-        label: "Longest Streak",
-        value:
-          longestStreak && typeof longestStreak.value === "number"
-            ? `${formatStat(longestStreak)} days`
-            : formatStat(longestStreak),
-        cardBg: "#FDECEB",
-        cardBorder: "#F0CDCB",
-        iconBg: "#F9D8D6",
-        iconColor: "#AF3E3E",
-        icon: "flame",
-      },
-      personalityLabel
-        ? {
-          label: "Developer Archetype",
-          value: personalityLabel,
-          cardBg: "#F5F5E3",
-          cardBorder: "#CACBB3",
-          iconBg: "#F0D0C1",
-          iconColor: "#AF3E3E",
-          icon: "award",
-        }
-        : {
-          label: "Pull Request Reviews",
-          value: formatStat(prReviews),
-          cardBg: "#F2ECFA",
-          cardBorder: "#DCD0EE",
-          iconBg: "#E6DAF6",
-          iconColor: "#6B439B",
-          icon: "award",
-        },
-    ]
-
-  const highlights: {
-    title: string
-    subtitle: string
-    icon: HighlightIconKind
-    iconBg: string
-    iconColor: string
-  }[] = [
-      {
-        title:
-          consistency && consistency.value !== null
-            ? `${formatStat(consistency)}% Active`
-            : `${formatStat(prReviews)} Reviews`,
-        subtitle:
-          consistency && consistency.value !== null
-            ? "Year consistency"
-            : "Pull request reviews",
-        icon: "trophy",
-        iconBg: "#F7EAC6",
-        iconColor: "#9A6C12",
-      },
-      {
-        title:
-          favoriteWeekday && favoriteWeekday.value !== null
-            ? `${formatStat(favoriteWeekday)}s`
-            : "Quiet",
-        subtitle: "Most active weekday (UTC)",
-        icon: "trend",
-        iconBg: "#DCE9D5",
-        iconColor: "#1E4627",
-      },
-      rhythm && peakHour
-        ? {
-          title: formatHour12(peakHour.hour),
-          subtitle: `Peak commit hour · ${rhythm.timezone}`,
-          icon: "target",
-          iconBg: "#F7DAD3",
-          iconColor: "#AF3E3E",
-        }
-        : {
-          title:
-            busiestMonth && busiestMonth.value !== null
-              ? `${formatStat(busiestMonth)} ${recap.period.year}`
-              : `${recap.period.year} UTC`,
-          subtitle: topRepo ? `Top: ${topRepo}` : "Most active month",
-          icon: "target",
-          iconBg: "#F7DAD3",
-          iconColor: "#AF3E3E",
-        },
-    ]
-
-  const nameFontSize =
-    displayName.length > 36 ? "20px" : displayName.length > 24 ? "24px" : "28px"
+  const highlights = [
+    {
+      title:
+        consistency && formatStat(consistency) !== "—"
+          ? `${formatStat(consistency)}% Active`
+          : `${formatStat(prReviews)} Reviews`,
+      label:
+        consistency && formatStat(consistency) !== "—"
+          ? "Year consistency"
+          : "Pull request reviews",
+      icon: "trophy",
+      tone: "gold",
+    },
+    {
+      title: formatStat(favoriteWeekday),
+      label: "Most active weekday (UTC)",
+      icon: "trend",
+      tone: "sage",
+    },
+    {
+      title:
+        rhythm && peakHour
+          ? formatHour12(peakHour.hour)
+          : formatStat(busiestMonth),
+      label:
+        rhythm && peakHour
+          ? `Peak commit hour · ${rhythm.timezone}`
+          : "Most active month (UTC)",
+      icon: "target",
+      tone: "rose",
+    },
+  ] as const
 
   return (
     <div
       style={{
-        width: `${EXPORT_LIMITS.squareWidth}px`,
-        height: `${EXPORT_LIMITS.squareHeight}px`,
-        display: "flex",
+        ...position(
+          0,
+          0,
+          EXPORT_LIMITS.squareWidth,
+          EXPORT_LIMITS.squareHeight
+        ),
         position: "relative",
-        backgroundColor: COLORS.cream,
+        overflow: "hidden",
+        backgroundColor: COLORS.paper,
+        fontFamily: "Plus Jakarta Sans",
         color: COLORS.foreground,
-        padding: "0px",
-        fontFamily: '"Plus Jakarta Sans", sans-serif',
       }}
     >
-      {/* Inner Yearbits modal card (1008 x 1008) */}
+      <ExportArt
+        assets={assets.artwork}
+        name="sunrise-lake"
+        left={364}
+        top={152}
+        width={741}
+      />
+      <ExportArt
+        assets={assets.artwork}
+        name="sakura-top-left"
+        left={-8}
+        top={-13}
+        width={295}
+      />
+      <ExportArt
+        assets={assets.artwork}
+        name="sakura-top-right"
+        left={838}
+        top={-14}
+        width={253}
+      />
+      <ExportArt
+        assets={assets.artwork}
+        name="petal-overlay"
+        left={808}
+        top={108}
+        width={74}
+      />
+      <div style={{ ...position(0, 927, 788, 153), overflow: "hidden" }}>
+        <ExportArt
+          assets={assets.artwork}
+          name="garden-path"
+          left={-54}
+          top={0}
+          width={1188}
+        />
+      </div>
+      <ExportArt
+        assets={assets.artwork}
+        name="sleeping-cat-garden"
+        left={-11}
+        top={889}
+        width={270}
+      />
+      <ExportArt
+        assets={assets.artwork}
+        name="lantern-garden"
+        left={728}
+        top={907}
+        width={377}
+      />
+
       <div
         style={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          position: "relative",
-          width: `${EXPORT_LIMITS.squareWidth}px`,
-          height: `${EXPORT_LIMITS.squareHeight}px`,
-          backgroundColor: COLORS.card,
-          border: `2px solid ${COLORS.frameBorder}`,
-          borderRadius: "0px",
-          overflow: "hidden",
-          padding: "26px 34px 22px 34px",
-          boxShadow: "0 18px 40px rgba(41, 37, 31, 0.14)",
+          ...position(0, 18, 1080, 36),
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 8,
+          fontFamily: "Outfit",
+          fontSize: 33,
+          fontWeight: 800,
+          color: COLORS.deepRed,
         }}
       >
-        <img
-          src={assets.modalBgDataUri}
-          alt=""
-          style={{
-            position: "absolute",
-            top: "0px",
-            left: "0px",
-            width: `${EXPORT_LIMITS.squareWidth}px`,
-            height: `${EXPORT_LIMITS.squareHeight}px`,
-          }}
-        />
+        <img src={assets.logoDataUri} alt="" width={33} height={33} />
+        <span>yearbits.</span>
+      </div>
+      <div
+        style={{
+          ...position(0, 58, 1080, 74),
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 14,
+          fontFamily: "Outfit",
+          fontSize: 65,
+          fontWeight: 800,
+        }}
+      >
+        <span>Your</span>
+        <span style={{ color: COLORS.deepRed }}>{recap.period.year}</span>
+        <span>Yearbits</span>
+      </div>
+      <div
+        style={{ ...position(387, 141, 306, 2), backgroundColor: COLORS.coral }}
+      />
 
-        {/* Brand Header & Centered Headline */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "3px",
-            position: "relative",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <img
-              src={assets.logoDataUri}
-              alt=""
-              width={26}
-              height={26}
-              style={{ width: "26px", height: "26px" }}
-            />
-            <div
-              style={{
-                display: "flex",
-                fontFamily: '"Outfit", sans-serif',
-                fontSize: "22px",
-                fontWeight: 700,
-                color: COLORS.deepRed,
-              }}
-            >
-              yearbits.
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              fontFamily: '"Outfit", sans-serif',
-              fontSize: "46px",
-              fontWeight: 800,
-              color: COLORS.foreground,
-              lineHeight: 1.06,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            <span>Your</span>
-            <span style={{ color: COLORS.red }}>{String(recap.period.year)}</span>
-            <span>Yearbits</span>
-          </div>
-        </div>
-
-        {/* Profile Identity Banner Card (zero word truncation) */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "16px",
-            position: "relative",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "14px",
-              flex: 1,
-              minWidth: 0,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "76px",
-                height: "76px",
-                borderRadius: "20px",
-                backgroundColor: COLORS.white,
-                border: `2.5px solid ${COLORS.border}`,
-                flexShrink: 0,
-              }}
-            >
-              {avatarDataUri ? (
-                <img
-                  src={avatarDataUri}
-                  alt=""
-                  width={66}
-                  height={66}
-                  style={{
-                    width: "66px",
-                    height: "66px",
-                    borderRadius: "14px",
-                    objectFit: "cover",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "66px",
-                    height: "66px",
-                    borderRadius: "14px",
-                    backgroundColor: COLORS.deepRed,
-                    color: COLORS.white,
-                    fontFamily: '"Outfit", sans-serif',
-                    fontSize: "24px",
-                    fontWeight: 800,
-                  }}
-                >
-                  {initials}
-                </div>
-              )}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "2px",
-                flex: 1,
-                minWidth: 0,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                {renderGitHubMark()}
-                <div
-                  style={{
-                    display: "flex",
-                    fontFamily: '"Outfit", sans-serif',
-                    fontSize: nameFontSize,
-                    fontWeight: 800,
-                    color: COLORS.foreground,
-                    lineHeight: 1.15,
-                  }}
-                >
-                  {displayName}
-                </div>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  fontSize: "14px",
-                  fontWeight: 600,
-                  color: COLORS.mutedForeground,
-                }}
-              >
-                {`${usernameLine} · ${recap.period.start.slice(0, 10)} – ${recap.period.asOf.slice(0, 10)} (UTC)`}
-              </div>
-              {ownerBreakdown && (
-                <div style={{ display: "flex", fontSize: "14px", fontWeight: 700, color: COLORS.foreground }}>
-                  {ownerBreakdown}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* 2-Row Spacious Tactile Metrics Grid (zero squeezed labels) */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "10px",
-            position: "relative",
-          }}
-        >
-          {[row1Cards, row2Cards].map((row, rowIndex) => (
-            <div
-              key={rowIndex}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: "10px",
-              }}
-            >
-              {row.map((item) => (
-                <div
-                  key={item.label}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                    flex: "hero" in item && item.hero ? 1.25 : 1,
-                    backgroundColor: item.cardBg,
-                    border: `1.5px solid ${item.cardBorder}`,
-                    borderRadius: "18px",
-                    padding: "12px 14px",
-                    boxShadow: "0 4px 10px rgba(41, 37, 31, 0.06)",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      width: "40px",
-                      height: "40px",
-                      borderRadius: "12px",
-                      backgroundColor: item.iconBg,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {renderKpiIcon(item.icon, item.iconColor)}
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "2px",
-                      minWidth: 0,
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        fontFamily: '"Outfit", sans-serif',
-                        fontSize: item.value.length > 14 ? "18px" : "25px",
-                        fontWeight: 800,
-                        color: "hero" in item && item.hero ? COLORS.deepRed : COLORS.foreground,
-                        lineHeight: 1.08,
-                      }}
-                    >
-                      {item.value}
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                        color: COLORS.mutedForeground,
-                      }}
-                    >
-                      {item.label}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-
-        {/* Weekday-Aligned Annual Heatmap Card with Continuous Per-Commit Density */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            backgroundColor: COLORS.panelBg,
-            border: `1.5px solid ${COLORS.border}`,
-            borderRadius: "22px",
-            padding: "15px 20px",
-            gap: "8px",
-            position: "relative",
-            boxShadow: "0 4px 12px rgba(41, 37, 31, 0.05)",
-          }}
-        >
-          {weeks.length > 0 ? (
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  width: "30px",
-                  paddingTop: "20px",
-                  gap: "3.5px",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: COLORS.mutedForeground,
-                }}
-              >
-                {["", "Mon", "", "Wed", "", "Fri", ""].map((day, row) => (
-                  <span key={row} style={{ height: "12px", lineHeight: "12px" }}>{day}</span>
-                ))}
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "row",
-                  gap: "3.5px",
-                  flex: 1,
-                  justifyContent: "space-between",
-                }}
-              >
-                {weeks.map((week, wIdx) => (
-                  <div
-                    key={week.find(Boolean)?.x ?? `w-${wIdx}`}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "3.5px",
-                    }}
-                  >
-                    <div style={{ display: "flex", position: "relative", height: "16.5px", width: "12px" }}>
-                      <span style={{ position: "absolute", left: 0, top: 0, fontSize: "13px", fontWeight: 600, color: COLORS.mutedForeground }}>
-                        {monthLabels[wIdx]}
-                      </span>
-                    </div>
-                    {week.map((day, rowIdx) =>
-                      day ? (
-                        <div
-                          key={day.x}
-                          style={{
-                            width: "12px",
-                            height: "12px",
-                            borderRadius: "3px",
-                            backgroundColor: resolveHeatmapCellColor(
-                              day,
-                              maxDailyCount
-                            ),
-                          }}
-                        />
-                      ) : (
-                        <div
-                          key={`spacer-${wIdx}-${rowIdx}`}
-                          style={{
-                            width: "12px",
-                            height: "12px",
-                          }}
-                        />
-                      )
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                height: "102px",
-                fontSize: "15px",
-                color: COLORS.mutedForeground,
-              }}
-            >
-              {recap.warnings[0] ?? "Daily public contribution grid summary"}
-            </div>
-          )}
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              paddingLeft: "42px",
-              fontSize: "11px",
-              fontWeight: 600,
-              color: COLORS.mutedForeground,
-            }}
-          >
-            <span>{topRepo ? `Top repository: ${topRepo}` : "Aligned Sun–Sat UTC calendar"}</span>
-            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-              <span>Less</span>
-              {[COLORS.heatmap0, blendHex(COLORS.heatmap0, COLORS.deepRed, 0.25), blendHex(COLORS.heatmap0, COLORS.deepRed, 0.5), blendHex(COLORS.heatmap0, COLORS.deepRed, 0.75), COLORS.deepRed].map(
-                (swatch, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      width: "10px",
-                      height: "10px",
-                      borderRadius: "2.5px",
-                      backgroundColor: swatch,
-                    }}
-                  />
-                )
-              )}
-              <span>More</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 3-Column Highlight Strip */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            backgroundColor: COLORS.panelBg,
-            border: `1.5px solid ${COLORS.border}`,
-            borderRadius: "20px",
-            padding: "13px 18px",
-            position: "relative",
-            boxShadow: "0 4px 12px rgba(41, 37, 31, 0.05)",
-          }}
-        >
-          {highlights.map((h, idx) => (
-            <div
-              key={h.subtitle}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "10px",
-                flex: 1,
-                borderLeft: idx > 0 ? `1.5px solid ${COLORS.divider}` : "none",
-                paddingLeft: idx > 0 ? "12px" : "0px",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: "38px",
-                  height: "38px",
-                  borderRadius: "11px",
-                  backgroundColor: h.iconBg,
-                  flexShrink: 0,
-                }}
-              >
-                {renderHighlightIcon(h.icon, h.iconColor)}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "1px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    fontFamily: '"Outfit", sans-serif',
-                    fontSize: "19px",
-                    fontWeight: 700,
-                    color: COLORS.foreground,
-                  }}
-                >
-                  {h.title}
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    fontSize: "12.5px",
-                    fontWeight: 600,
-                    color: COLORS.mutedForeground,
-                  }}
-                >
-                  {h.subtitle}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Full Non-Truncated Attribution Footer */}
+      <div
+        style={{ ...position(40, 151, 635, 87), gap: 16, alignItems: "center" }}
+      >
         <div
           style={{
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
-            alignSelf: "center",
-            flexWrap: "wrap",
-            gap: "8px",
-            padding: "6px 18px",
-            borderRadius: "999px",
-            backgroundColor: COLORS.pillBg,
-            border: `1px solid ${COLORS.border}`,
-            fontSize: "12px",
-            fontWeight: 600,
-            color: COLORS.mutedForeground,
-            position: "relative",
+            width: 82,
+            height: 82,
+            flexShrink: 0,
+            overflow: "hidden",
+            borderRadius: 22,
+            backgroundColor: COLORS.light,
+            border: `2px solid ${COLORS.infoBg}`,
+            boxShadow: `0 4px 8px ${COLORS.shadow}`,
+            color: COLORS.deepRed,
+            fontFamily: "Outfit",
+            fontSize: 32,
+            fontWeight: 800,
           }}
         >
-          <span>{cleanCanonical}</span>
-          <span>·</span>
-          <span>{`Generated ${generatedDate} · by @haquedot`}</span>
+          {avatarDataUri ? (
+            <img src={avatarDataUri} alt="" width={78} height={78} />
+          ) : (
+            initials
+          )}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            minWidth: 0,
+            gap: 3,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {renderGitHubMark()}
+            <span
+              style={{
+                fontFamily: "Outfit",
+                fontWeight: 800,
+                fontSize: nameFontSize,
+                lineHeight: 1.05,
+                maxWidth: 500,
+                maxHeight: 56,
+                overflow: "hidden",
+                overflowWrap: "break-word",
+              }}
+            >
+              {displayName}
+            </span>
+          </div>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>
+            {`${usernameLine} · ${recap.period.start.slice(0, 10)} – ${recap.period.asOf.slice(0, 10)} (UTC)`}
+          </span>
+          {ownerBreakdown && (
+            <span style={{ fontSize: 13, fontWeight: 700 }}>
+              {ownerBreakdown}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div
+        style={{
+          ...position(28, 255, 454, 186),
+          ...tactile(COLORS.hero, COLORS.deepRed),
+        }}
+      >
+        <ExportArt
+          assets={assets.artwork}
+          name="contribution-emblem"
+          left={8}
+          top={31}
+          width={143}
+        />
+        <div
+          style={{
+            ...position(148, 13, 294, 154),
+            flexDirection: "column",
+            justifyContent: "center",
+          }}
+        >
+          <span style={{ fontFamily: "Outfit", fontSize: 26, fontWeight: 700 }}>
+            Total Contributions
+          </span>
+          <span
+            style={{
+              color: COLORS.deepRed,
+              fontFamily: "Outfit",
+              fontSize: Math.min(114, Math.floor(545 / hero.length)),
+              fontWeight: 800,
+              lineHeight: 1.04,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {hero}
+          </span>
+        </div>
+      </div>
+
+      {cards.map((card, index) => {
+        const upper = index < 2
+        const width = upper ? 274 : index === 4 ? 348 : 324
+        const left = upper ? 494 + index * 284 : [28, 364, 700][index - 2]
+        const colors = metricTones[card.tone]
+        return (
+          <div
+            key={card.label}
+            style={{
+              ...position(left, upper ? 339 : 455, width, upper ? 102 : 103),
+              ...tactile(COLORS[card.tone], colors.edge),
+              alignItems: "center",
+              gap: 14,
+              padding: "0 16px",
+            }}
+          >
+            <div style={iconTile(colors.tile, 54)}>
+              {renderKpiIcon(card.icon, colors.ink)}
+            </div>
+            <div
+              style={{ display: "flex", flexDirection: "column", minWidth: 0 }}
+            >
+              <span
+                style={{
+                  fontFamily: "Outfit",
+                  fontWeight: 800,
+                  fontSize: card.value.length > 15 ? 24 : 34,
+                  lineHeight: 1.08,
+                  overflowWrap: "break-word",
+                }}
+              >
+                {card.value}
+              </span>
+              <span style={{ fontSize: 16, fontWeight: 600 }}>
+                {card.label}
+              </span>
+            </div>
+          </div>
+        )
+      })}
+
+      <ExportCalendar
+        weeks={weeks}
+        monthLabels={monthLabels}
+        coverage={coverageText}
+        topRepo={topRepo}
+      />
+
+      <div
+        style={{
+          ...position(28, 794, 1020, 87),
+          ...tactile(COLORS.panel),
+          alignItems: "center",
+          padding: "0 16px",
+        }}
+      >
+        {highlights.map((item, index) => {
+          const tone = metricTones[item.tone]
+          return (
+            <div
+              key={item.icon}
+              style={{
+                display: "flex",
+                flex: 1,
+                minWidth: 0,
+                alignItems: "center",
+                padding: "0 12px",
+                gap: 13,
+                ...(index ? { borderLeft: `1px solid ${COLORS.edge}` } : {}),
+              }}
+            >
+              <div style={iconTile(tone.tile, 49)}>
+                {renderHighlightIcon(item.icon, tone.ink)}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  minWidth: 0,
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "Outfit",
+                    fontWeight: 800,
+                    fontSize: 27,
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {item.title}
+                </span>
+                <span
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    overflowWrap: "break-word",
+                  }}
+                >
+                  {item.label}
+                </span>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <div
+        style={{
+          ...position(0, 1005, 1080, 54),
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <div
+          style={{
+            ...tactile(COLORS.panel),
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            borderRadius: 18,
+            gap: 2,
+            maxWidth: 900,
+            padding: "5px 20px 7px",
+            textAlign: "center",
+            fontWeight: 600,
+          }}
+        >
+          <span style={{ fontSize: 13, overflowWrap: "break-word" }}>
+            {cleanCanonical}
+          </span>
+          <span
+            style={{ fontSize: 11, color: COLORS.muted }}
+          >{`Generated ${generatedDate} · Yearbits`}</span>
         </div>
       </div>
     </div>
   )
 }
 
+function position(
+  left: number,
+  top: number,
+  width: number,
+  height: number
+): CSSProperties {
+  return { display: "flex", position: "absolute", left, top, width, height }
+}
+
+function tactile(
+  backgroundColor: string,
+  edge: string = COLORS.edge
+): CSSProperties {
+  return {
+    backgroundColor,
+    border: `2px solid ${edge}`,
+    borderRadius: 23,
+    borderBottomWidth: 5,
+    boxShadow: `inset 0 2px 1px ${COLORS.light}, inset 0 -2px 2px ${COLORS.shadow}, 0 5px 9px ${COLORS.shadow}`,
+  }
+}
+
+function iconTile(backgroundColor: string, size: number): CSSProperties {
+  return {
+    ...tactile(backgroundColor, COLORS.shadow),
+    display: "flex",
+    width: size,
+    height: size,
+    borderRadius: 14,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  }
+}
+
+const metricTones = {
+  blue: { edge: COLORS.infoBg, tile: COLORS.infoBg, ink: COLORS.info },
+  sage: { edge: COLORS.successBg, tile: COLORS.successBg, ink: COLORS.success },
+  gold: { edge: COLORS.edge, tile: COLORS.warningBg, ink: COLORS.warning },
+  rose: { edge: COLORS.coral, tile: COLORS.rose, ink: COLORS.deepRed },
+  paper: { edge: COLORS.edge, tile: COLORS.hero, ink: COLORS.deepRed },
+}
+
 export const RENDER_EXPORT_SIZE = {
   width: EXPORT_LIMITS.squareWidth,
   height: EXPORT_LIMITS.squareHeight,
 } as const
+
+function ExportCalendar({
+  weeks,
+  monthLabels,
+  coverage,
+  topRepo,
+}: {
+  weeks: ReturnType<typeof alignCalendarWeeks>
+  monthLabels: string[]
+  coverage: string
+  topRepo?: string
+}) {
+  const gap = 3
+  const cell = 13
+  const step = Math.min(22, Math.floor(917 / Math.max(weeks.length, 1)))
+  const max = Math.max(
+    0,
+    ...weeks.flatMap((week) => week.map((day) => day?.y ?? 0))
+  )
+  const hasState = (state: "unknown" | "future") =>
+    weeks.some((week) =>
+      week.some(
+        (day) =>
+          day &&
+          (day.level === state ||
+            (state === "unknown" && day.y === null && day.level !== "future"))
+      )
+    )
+  const swatch = (backgroundColor: string) => ({
+    width: cell,
+    height: cell,
+    borderRadius: 3,
+    backgroundColor,
+    flexShrink: 0,
+  })
+  return (
+    <div
+      style={{
+        ...position(28, 578, 1020, 198),
+        ...tactile(COLORS.panel),
+        fontSize: 13,
+        fontWeight: 600,
+      }}
+    >
+      <div
+        style={{
+          ...position(18, 10, 977, 20),
+          justifyContent: "space-between",
+        }}
+      >
+        <span style={{ fontFamily: "Outfit", fontSize: 17, fontWeight: 700 }}>
+          Contribution Calendar
+        </span>
+        <span style={{ color: COLORS.muted }}>{coverage}</span>
+      </div>
+      {weeks.length ? (
+        <>
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day, row) => (
+            <span
+              key={day}
+              style={{
+                ...position(21, 58 + row * (cell + gap), 41, cell),
+                fontSize: 11,
+                lineHeight: 1,
+              }}
+            >
+              {day}
+            </span>
+          ))}
+          {weeks.map((week, index) => (
+            <div
+              key={week.find(Boolean)?.x ?? index}
+              style={{
+                ...position(67 + index * step, 35, cell, 132),
+                flexDirection: "column",
+                gap,
+              }}
+            >
+              <span style={{ width: 35, height: 20, fontWeight: 700 }}>
+                {monthLabels[index] ?? ""}
+              </span>
+              {week.map((day, row) => (
+                <div
+                  key={day?.x ?? row}
+                  style={
+                    day
+                      ? swatch(
+                          day.level === "future"
+                            ? COLORS.future
+                            : day.level === "unknown" || day.y === null
+                              ? COLORS.unknown
+                              : contributionColor(day.y, max)
+                        )
+                      : { width: cell, height: cell, flexShrink: 0 }
+                  }
+                />
+              ))}
+            </div>
+          ))}
+        </>
+      ) : (
+        <span
+          style={{ ...position(20, 81, 975, 24), justifyContent: "center" }}
+        >
+          Daily contribution calendar unavailable
+        </span>
+      )}
+      <div
+        style={{
+          ...position(19, 169, 976, 20),
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
+        <span
+          style={{
+            maxWidth: 545,
+            fontSize: topRepo && topRepo.length > 54 ? 10 : 13,
+            overflowWrap: "break-word",
+          }}
+        >
+          {topRepo ? `Top repository: ${topRepo}` : "Sun–Sat · UTC"}
+        </span>
+        {weeks.length > 0 && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              flexShrink: 0,
+            }}
+          >
+            <span>Less</span>
+            {COLORS.heatmap.map((color) => (
+              <div key={color} style={swatch(color)} />
+            ))}
+            <span>More</span>
+            {hasState("unknown") && (
+              <>
+                <div style={swatch(COLORS.unknown)} />
+                <span>Unknown</span>
+              </>
+            )}
+            {hasState("future") && (
+              <>
+                <div style={swatch(COLORS.future)} />
+                <span>Future</span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function contributionColor(count: number, max: number): string {
+  const density = (computeCommitDensityPercent(count, max) / 100) * 4
+  const index = Math.floor(density)
+  const start = COLORS.heatmap[index]
+  const end = COLORS.heatmap[Math.min(index + 1, 4)]
+  return (
+    "#" +
+    [1, 3, 5]
+      .map((offset) => {
+        const a = Number.parseInt(start.slice(offset, offset + 2), 16)
+        const b = Number.parseInt(end.slice(offset, offset + 2), 16)
+        return Math.round(a + (b - a) * (density - index))
+          .toString(16)
+          .padStart(2, "0")
+      })
+      .join("")
+  )
+}

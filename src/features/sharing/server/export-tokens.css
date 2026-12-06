@@ -1,0 +1,14 @@
+/* Paper and pigment for the static, always-light postcard. */
+:root {
+  --export-paper: #fcebd4;
+  --export-panel: #fff4e1;
+  --export-ink: #321d16;
+  --export-edge: #d6aa85;
+  --export-highlight: #fffaf0;
+  --export-shadow: #63402530;
+  --export-hero: #ffe3ca;
+  --export-rose: #fbe3dd;
+  --export-blue: #e9f1f8;
+  --export-sage: #eff1dd;
+  --export-gold: #fff0d3;
+}

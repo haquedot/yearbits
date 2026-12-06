@@ -670,6 +670,20 @@ Phase D includes 12 original CC0 audio files and a reproducible generation scrip
 
 ---
 
+### 9.5 Phase 11 — GitHub PNG export artwork
+
+**Branch:** `phase/11-export-artwork` · **Base:** `b481aff` (merged PR #22) · **Review:** Manual approval required
+
+- [x] **EXP-11-01** Recompose the 1080 × 1080 PNG around the contribution total, profile, tactile metrics, UTC calendar, highlights, and illustrated footer. Use the eight alpha-transparent layers supplied in the export design pack.
+- [x] **EXP-11-02** Keep the ImageResponse route and square preset. Keep direct download, configured canonical URLs, and the matching owner’s explicit opt-in for private totals. The preview downloads the same PNG bytes it displays.
+- [x] **EXP-11-03** Render the live, public `haquedot` 2026 recap and compare the result at full size and a 324 px social-thumbnail size. See the [previous export](../designs/export-current.png), the [target](../designs/export-target.png), and the [rendered PNG](../designs/export-rendered.png).
+
+The deployment trace includes the supplied artwork sized for the postcard canvas and the resolved light-theme token sources. The data comes from the validated recap snapshot. The calendar shows UTC coverage and labels future and unknown dates when such cells occur. Repository names are drawn from the public-visible spotlight only. The comparison PNG was generated locally, so its canonical footer reflects the local `APP_URL`.
+
+**Verification, 2026-12-06:** ESLint, TypeScript, the production build, 66 unit tests, and 26 integration tests passed. Two opt-in render smokes were skipped by default. The Chromium PNG test passed against the production build, including a real export, byte-for-byte preview download parity, five viewport widths, and a dialog axe scan. The broader run passed 18 of 20 tests before the PNG test was updated to reuse the real response. The updated PNG test passed on rerun. The remaining cinematic story axe failure is on an unchanged metric tile with a 4.44:1 contrast ratio against a 4.5:1 requirement. The production build emitted existing video file-tracing warnings.
+
+**Story review follow-up:** Story cards wrap long profile and repository text, and the centered play control appears while paused or at the end. The separate pause control and Space shortcut remain available. The focused Chromium suite passed all three tests, including the responsive axe checks that previously flagged the arrival metric text. The four targeted story and environment tests passed.
+
 ## 10. Requirement traceability matrix
 
 Maintain links to actual code/tests/PRs in the Evidence column during implementation. Planned phase coverage below is not proof of completion.

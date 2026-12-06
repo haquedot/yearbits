@@ -74,7 +74,7 @@ describe("GET /api/v1/export/[platform]/[username]/[year] integration", () => {
         {
           id: "annual-contributions",
           label: "Total public contributions",
-          value: 420,
+          value: 12_345_678,
           unit: "contributions",
           coverage: "partial",
           source: "GitHub calendar",
@@ -155,8 +155,8 @@ describe("GET /api/v1/export/[platform]/[username]/[year] integration", () => {
           label: "Daily",
           points: Array.from({ length: 14 }, (_, idx) => ({
             x: `2025-01-${String(idx + 1).padStart(2, "0")}`,
-            y: idx % 3 === 0 ? 0 : idx,
-            level: (idx % 5) as 0 | 1 | 2 | 3 | 4,
+            y: idx === 1 || idx === 13 ? null : idx % 3 === 0 ? 0 : idx,
+            level: idx === 1 ? "unknown" : idx === 13 ? "future" : undefined,
           })),
         },
         monthly: {
@@ -198,6 +198,24 @@ describe("GET /api/v1/export/[platform]/[username]/[year] integration", () => {
     // IHDR chunk width (bytes 16..19) and height (bytes 20..23)
     expect(buffer.readUInt32BE(16)).toBe(1080)
     expect(buffer.readUInt32BE(20)).toBe(1080)
+
+    const render = (snapshot: typeof recap) => renderToStaticMarkup(buildSquareExportElement({
+      recap: snapshot,
+      size: "square",
+      canonicalUrl: "https://yearbits.test/github/lukasz-very-long-builder-handle-2025/2025",
+    }))
+    const postcard = render(recap)
+    expect(postcard).toContain("12,345,678")
+    expect(postcard).toContain("Partial Coverage")
+    expect(postcard).toContain(">Unknown<")
+    expect(postcard).toContain(">Future<")
+    expect(postcard).toContain("yearbits.test/github/lukasz-very-long-builder-handle-2025/2025")
+    expect(postcard).toContain(">LU<")
+    const zero = render({
+      ...recap,
+      metrics: recap.metrics.map((metric) => metric.id === "annual-contributions" ? { ...metric, value: 0 } : metric),
+    })
+    expect(zero).toContain(">0<")
   }, 30_000)
 
   it("requires an owner session and a same-site request to export private totals", async () => {
